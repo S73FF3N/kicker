@@ -124,3 +124,11 @@ class LoginTests(TestCase):
         resp = self.client.post(reverse("kicker:logout"))
         self.assertRedirects(resp, reverse("kicker:login"))
         self.assertFalse(self.client.session.get("_auth_user_id"))
+
+
+class StaticCacheBustingTests(TestCase):
+    def test_stylesheet_url_carries_content_hash(self):
+        import re
+
+        page = self.client.get(reverse("kicker:login")).content.decode()
+        self.assertRegex(page, re.escape("/static/kicker/kicker.css?v=") + r"[0-9a-f]{10}")
