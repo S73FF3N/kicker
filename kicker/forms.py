@@ -103,3 +103,28 @@ class ClaimPlayerForm(_StyledMixin, forms.Form):
         if not cleaned.get("existing") and name and Player.objects.filter(name__iexact=name).exists():
             raise forms.ValidationError("Diesen Namen gibt es schon.")
         return cleaned
+
+
+class TeamGeneratorForm(forms.Form):
+    players = forms.ModelMultipleChoiceField(
+        queryset=Player.objects.filter(active=True),
+        widget=forms.CheckboxSelectMultiple,
+        label="Wer ist da?",
+    )
+
+    def clean_players(self):
+        from .services.teams import MAX_PLAYERS
+
+        players = self.cleaned_data["players"]
+        if len(players) < 4:
+            raise forms.ValidationError("Wähle mindestens vier Spieler.")
+        if len(players) > MAX_PLAYERS:
+            raise forms.ValidationError(f"Höchstens {MAX_PLAYERS} Spieler.")
+        return players
+
+
+class DisputeForm(_StyledMixin, forms.Form):
+    reason = forms.CharField(
+        label="Was stimmt nicht?", max_length=200, required=False,
+        widget=forms.TextInput(attrs={"placeholder": "z. B. Es stand 10:8, nicht 10:4"}),
+    )

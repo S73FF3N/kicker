@@ -88,8 +88,104 @@ def create_manual_match(*, blue, red, score_blue, score_red, played_at, user, ta
         ended_at=played_at,
         created_by=user,
     )
+    if confirmers(match):
+        match.confirmation = Match.PENDING
+        match.save(update_fields=["confirmation"])
+    else:
+        recompute_all()
+    return match
+
+
+# --------------------------------------------------------------- confirmation
+def _creator_team(match):
+    player = getattr(match.created_by, "kicker_player", None) if match.created_by else None
+    return match.team_of(player) if player else None
+
+
+def confirmers(match):
+    """Players whose user accounts may confirm a manually entered result.
+
+    These are the players of the team opposing the person who entered it. If
+    that person did not play, any other participant may confirm; a staff
+    member who did not play needs no confirmation at all, since staff may
+    confirm any result anyway. Players without a user account cannot
+    confirm; if nobody is left, the result counts without confirmation.
+    """
+    creator_team = _creator_team(match)
+    if creator_team is None and match.created_by is not None and match.created_by.is_staff:
+        return []
+    if creator_team == BLUE:
+        candidates = match.red_players
+    elif creator_team == RED:
+        candidates = match.blue_players
+    else:
+        candidates = match.players
+    return [
+        p for p in candidates if p.user_id is not None and p.user_id != match.created_by_id
+    ]
+
+
+def can_confirm(match, user):
+    if match.status != Match.FINISHED or match.confirmation == Match.CONFIRMED:
+        return False
+    if user.is_staff:
+        return True
+    # A disputed result may only be confirmed by staff.
+    if match.confirmation == Match.DISPUTED:
+        return False
+    return any(p.user_id == user.pk for p in confirmers(match))
+
+
+def can_withdraw(match, user):
+    """The person who entered an unconfirmed result may take it back."""
+    return (
+        match.status == Match.FINISHED
+        and match.confirmation != Match.CONFIRMED
+        and (user.is_staff or match.created_by_id == user.pk)
+    )
+
+
+@transaction.atomic
+def confirm(match, user):
+    match = _lock(match.pk)
+    if not can_confirm(match, user):
+        raise lineup.RuleError("Du kannst dieses Ergebnis nicht bestätigen.")
+    match.confirmation = Match.CONFIRMED
+    match.confirmed_by = user
+    match.confirmed_at = timezone.now()
+    match.save(update_fields=["confirmation", "confirmed_by", "confirmed_at"])
     recompute_all()
     return match
+
+
+@transaction.atomic
+def dispute(match, user, reason=""):
+    match = _lock(match.pk)
+    if match.confirmation != Match.PENDING or not can_confirm(match, user):
+        raise lineup.RuleError("Du kannst dieses Ergebnis nicht ablehnen.")
+    match.confirmation = Match.DISPUTED
+    match.confirmed_by = user
+    match.confirmed_at = timezone.now()
+    match.dispute_reason = reason.strip()[:200]
+    match.save(update_fields=["confirmation", "confirmed_by", "confirmed_at", "dispute_reason"])
+    return match
+
+
+@transaction.atomic
+def withdraw(match, user):
+    match = _lock(match.pk)
+    if not can_withdraw(match, user):
+        raise lineup.RuleError("Du kannst dieses Ergebnis nicht zurückziehen.")
+    # Unconfirmed matches never entered the derived data, so no recompute is needed.
+    match.delete()
+
+
+def awaiting_confirmation(user):
+    """Unconfirmed results ``user`` is asked to confirm."""
+    pending = Match.objects.filter(status=Match.FINISHED, confirmation=Match.PENDING).select_related(
+        "blue_defender", "blue_attacker", "red_defender", "red_attacker", "created_by"
+    )
+    return [m for m in pending if any(p.user_id == user.pk for p in confirmers(m))]
 
 
 # ----------------------------------------------------------------- live play

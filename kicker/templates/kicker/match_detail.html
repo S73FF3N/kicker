@@ -8,6 +8,37 @@
 </div>
 {% endif %}
 
+{% if match.confirmation != 'confirmed' %}
+<div class="k-card k-confirm-card {% if match.confirmation == 'disputed' %}is-disputed{% endif %}">
+  <div class="k-confirm-text">
+    {% if match.confirmation == 'pending' %}
+    <strong>Wartet auf Bestätigung.</strong> Das Ergebnis zählt erst, wenn
+    {% for p in confirmers %}{{ p.display_name }}{% if not forloop.last %} oder {% endif %}{% empty %}ein Admin{% endfor %}
+    es bestätigt.
+    {% else %}
+    <strong>Abgelehnt</strong> von {{ match.confirmed_by.get_full_name|default:match.confirmed_by.get_username }}{% if match.dispute_reason %}: „{{ match.dispute_reason }}“{% endif %}.
+    Das Ergebnis zählt nicht. Ein Admin kann es bestätigen oder löschen; wer es eingetragen hat, kann es zurückziehen.
+    {% endif %}
+  </div>
+  {% if can_confirm or can_withdraw %}
+  <div class="k-confirm-actions">
+    {% if can_confirm %}
+    <form method="post" action="{% url 'kicker:match_confirm' match.pk %}">{% csrf_token %}<button class="btn btn-success btn-sm"><i class="fa-solid fa-check"></i> Ergebnis stimmt</button></form>
+    {% endif %}
+    {% if can_withdraw %}
+    <form method="post" action="{% url 'kicker:match_withdraw' match.pk %}" onsubmit="return confirm('Ergebnis zurückziehen? Das Spiel wird gelöscht.')">{% csrf_token %}<button class="btn btn-outline-light btn-sm"><i class="fa-solid fa-rotate-left"></i> Zurückziehen</button></form>
+    {% endif %}
+  </div>
+  {% if can_confirm and match.confirmation == 'pending' %}
+  <form method="post" action="{% url 'kicker:match_dispute' match.pk %}" class="k-dispute">{% csrf_token %}
+    {{ dispute_form.reason }}
+    <button class="btn btn-outline-danger btn-sm"><i class="fa-solid fa-xmark"></i> Stimmt nicht</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</div>
+{% endif %}
+
 <div class="k-card k-result">
   {% for t in teams %}
   <div class="k-result-team k-team-{{ t.key }} {% if t.won %}is-winner{% endif %}">
@@ -40,6 +71,7 @@
   {{ match.ended_at|date:"l, d.m.Y H:i" }} · {{ match.get_mode_display }}
   {% if match.is_shortened and match.winner %} · verkürzt (bis {{ match.target_score }} geplant){% endif %}
   {% if not match.winner %} · nicht gewertet{% endif %}
+  {% if match.confirmation == 'confirmed' and match.confirmed_by %} · bestätigt von {{ match.confirmed_by.get_full_name|default:match.confirmed_by.get_username }}{% endif %}
 </p>
 
 {% if has_badges %}

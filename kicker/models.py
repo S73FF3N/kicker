@@ -1,4 +1,7 @@
+from datetime import datetime, time, timedelta
+
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
@@ -53,6 +56,21 @@ class Player(models.Model):
         return reverse("kicker:player", args=[self.pk])
 
 
+class MatchQuerySet(models.QuerySet):
+    def counted(self):
+        """Matches that count for ratings, XP, badges and statistics."""
+        return self.filter(status=Match.FINISHED, confirmation=Match.CONFIRMED)
+
+    def involving(self, player):
+        pid = getattr(player, "pk", player)
+        return self.filter(
+            models.Q(blue_defender=pid)
+            | models.Q(blue_attacker=pid)
+            | models.Q(red_defender=pid)
+            | models.Q(red_attacker=pid)
+        )
+
+
 class Match(models.Model):
     LIVE = "live"
     FINISHED = "finished"
@@ -61,6 +79,16 @@ class Match(models.Model):
     MODE_LIVE = "live"
     MODE_MANUAL = "manual"
     MODE_CHOICES = [(MODE_LIVE, "Live erfasst"), (MODE_MANUAL, "Nachgetragen")]
+
+    # Manually entered results need a confirmation by the opposing team.
+    CONFIRMED = "confirmed"
+    PENDING = "pending"
+    DISPUTED = "disputed"
+    CONFIRMATION_CHOICES = [
+        (CONFIRMED, "Bestätigt"),
+        (PENDING, "Wartet auf Bestätigung"),
+        (DISPUTED, "Abgelehnt"),
+    ]
 
     status = models.CharField("Status", max_length=10, choices=STATUS_CHOICES, default=LIVE)
     mode = models.CharField("Erfassung", max_length=10, choices=MODE_CHOICES, default=MODE_LIVE)
@@ -90,6 +118,21 @@ class Match(models.Model):
         related_name="+",
         verbose_name="Erfasst von",
     )
+    confirmation = models.CharField(
+        "Bestätigung", max_length=10, choices=CONFIRMATION_CHOICES, default=CONFIRMED
+    )
+    confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="Bestätigt/abgelehnt von",
+    )
+    confirmed_at = models.DateTimeField("Bestätigt/abgelehnt am", null=True, blank=True)
+    dispute_reason = models.CharField("Grund der Ablehnung", max_length=200, blank=True)
+
+    objects = MatchQuerySet.as_manager()
 
     class Meta:
         ordering = ["-started_at", "-id"]
@@ -143,8 +186,12 @@ class Match(models.Model):
 
     @property
     def is_rated(self):
-        """Only finished matches with a winner count for the rating."""
-        return self.status == self.FINISHED and self.winner is not None
+        """Only finished, confirmed matches with a winner count for the rating."""
+        return self.is_counted and self.winner is not None
+
+    @property
+    def is_counted(self):
+        return self.status == self.FINISHED and self.confirmation == self.CONFIRMED
 
     @property
     def is_shortened(self):
@@ -194,6 +241,69 @@ class MatchEvent(models.Model):
     @property
     def shot_label(self):
         return SHOT_TYPES.get(self.shot_type, ("", ()))[0]
+
+
+class Season(models.Model):
+    """A period with its own leaderboard, in which everyone starts at the default rating.
+
+    Seasons only group the match history; the all-time rating is unaffected.
+    """
+
+    name = models.CharField("Name", max_length=60, unique=True)
+    start_date = models.DateField("Erster Tag")
+    end_date = models.DateField("Letzter Tag")
+    min_matches = models.PositiveSmallIntegerField(
+        "Spiele bis zur Wertung",
+        default=8,
+        help_text="Wer weniger gewertete Spiele in der Saison hat, gilt als vorläufig und wird nicht platziert.",
+    )
+
+    class Meta:
+        ordering = ["-start_date"]
+        verbose_name = "Saison"
+        verbose_name_plural = "Saisons"
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse("kicker:leaderboard") + f"?saison={self.pk}"
+
+    def clean(self):
+        if self.start_date and self.end_date:
+            if self.end_date < self.start_date:
+                raise ValidationError("Der letzte Tag liegt vor dem ersten.")
+            overlapping = Season.objects.filter(
+                start_date__lte=self.end_date, end_date__gte=self.start_date
+            ).exclude(pk=self.pk)
+            if overlapping.exists():
+                raise ValidationError(f"Überschneidet sich mit der Saison „{overlapping.first()}“.")
+
+    @property
+    def starts_at(self):
+        return timezone.make_aware(datetime.combine(self.start_date, time.min))
+
+    @property
+    def ends_before(self):
+        """Start of the first day after the season (exclusive upper bound)."""
+        return timezone.make_aware(datetime.combine(self.end_date + timedelta(days=1), time.min))
+
+    @property
+    def is_running(self):
+        return self.start_date <= timezone.localdate() <= self.end_date
+
+    @property
+    def is_over(self):
+        return self.end_date < timezone.localdate()
+
+    def matches(self, qs=None):
+        qs = Match.objects.all() if qs is None else qs
+        return qs.filter(ended_at__gte=self.starts_at, ended_at__lt=self.ends_before)
+
+    @classmethod
+    def current(cls):
+        today = timezone.localdate()
+        return cls.objects.filter(start_date__lte=today, end_date__gte=today).first()
 
 
 class RatingSnapshot(models.Model):

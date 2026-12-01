@@ -1,0 +1,54 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Teams auslosen{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Teams auslosen</h1>
+
+{% if best %}
+<section class="k-card k-proposal">
+  <header class="k-card-head"><h2>Vorschlag</h2><span class="k-muted small">{% if best.games_today %}{{ best.games_today }} Spiele heute in dieser Runde{% endif %}</span></header>
+  <div class="k-proposal-teams">
+    <div class="k-proposal-team k-team-blue">
+      <div class="k-proposal-label">Blau · {{ best.blue_percent }} %</div>
+      {% for p in best.blue %}<div class="k-proposal-player">{{ p.display_name }}</div>{% endfor %}
+    </div>
+    <div class="k-result-vs">:</div>
+    <div class="k-proposal-team k-team-red">
+      <div class="k-proposal-label">Rot · {{ best.red_percent }} %</div>
+      {% for p in best.red %}<div class="k-proposal-player">{{ p.display_name }}</div>{% endfor %}
+    </div>
+  </div>
+  <div class="k-odds" role="img" aria-label="Siegchance Blau {{ best.blue_percent }} %, Rot {{ best.red_percent }} %">
+    <span class="k-odds-blue" style="width: {{ best.blue_percent }}%"></span>
+  </div>
+  {% if best.repeats %}<p class="k-hint mb-2">Hinweis: {% if best.repeats == 1 %}Ein Team hat{% else %}Diese Teams haben{% endif %} heute schon zusammen gespielt – es gibt keine ausgeglichenere Alternative.</p>{% endif %}
+  {% include "kicker/partials/start_link.html" with pr=best label="Mit diesen Teams starten" big=True %}
+</section>
+
+{% if alternatives %}
+<section class="k-card">
+  <header class="k-card-head"><h2>Alternativen</h2></header>
+  {% for pr in alternatives %}
+  <div class="k-alt">
+    <span class="k-team k-team-blue">{{ pr.blue.0.display_name }} &amp; {{ pr.blue.1.display_name }}</span>
+    <span class="k-score">{{ pr.blue_percent }}<span class="k-colon">:</span>{{ pr.red_percent }}</span>
+    <span class="k-team k-team-red">{{ pr.red.0.display_name }} &amp; {{ pr.red.1.display_name }}</span>
+    {% include "kicker/partials/start_link.html" with pr=pr label="Starten" %}
+  </div>
+  {% endfor %}
+  <p class="k-hint mb-0 mt-2">Die Zahlen sind die Siegchancen in Prozent, geschätzt aus den aktuellen Ratings.</p>
+</section>
+{% endif %}
+{% endif %}
+
+<form method="get" class="k-card">
+  <header class="k-card-head"><h2>{{ form.players.label }}</h2></header>
+  <div class="k-checks">
+    {% for cb in form.players %}
+    <label class="k-check">{{ cb.tag }}<span>{{ cb.choice_label }}</span></label>
+    {% endfor %}
+  </div>
+  {% for e in form.players.errors %}<div class="text-danger small mt-2">{{ e }}</div>{% endfor %}
+  <p class="k-hint mt-3">Bei mehr als vier Spielern sind zuerst die dran, die heute am wenigsten gespielt haben. Danach entscheidet die Ausgeglichenheit, und Paarungen, die heute schon zusammen gespielt haben, werden möglichst vermieden.</p>
+  <button class="k-btn-big w-100"><i class="fa-solid fa-shuffle"></i> {% if best %}Neu auslosen{% else %}Auslosen{% endif %}</button>
+</form>
+{% endblock %}

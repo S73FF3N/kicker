@@ -1,7 +1,7 @@
 # Kickerliga
 
 Django-App, mit der wir unsere Tischfußball-Spiele (2 gegen 2, wechselnde Teams) erfassen.
-Sie erstellt eine Rangliste und soll später Gamification bekommen (Skills, Badges, XP).
+Sie erstellt eine Rangliste mit Saisons, hat Gamification (Skills, Badges, XP) und lost faire Teams aus.
 Die App läuft als Teil von [buzzinga-website](https://github.com/S73FF3N/buzzinga-website) unter `/kicker/`.
 
 ## Funktionen (Phase 1)
@@ -39,6 +39,28 @@ Korrekturen im Admin wirken sich also automatisch auch auf XP und Badges aus.
 - **Ergebnisseite:** zeigt die XP pro Spieler, Level-Aufstiege und neue Badges mit einer Konfetti-Animation.
 
 Katalog und Schwellen stehen in `kicker/gamification.py`, die Vergabelogik in `kicker/services/progress.py`.
+
+## Phase 3: Teams, Saisons, Export, Bestätigung
+
+- **Fairer Team-Generator** (`/kicker/teams/`, „Teams auslosen“ auf der Startseite): Man hakt an, wer da ist (4–12 Spieler).
+  - Zuerst spielen die, die heute die wenigsten Spiele haben. So sitzt niemand zweimal hintereinander draußen.
+  - Unter diesen vier wählt der Generator die Aufteilung mit den ausgeglichensten Siegchancen, berechnet aus μ und σ der aktuellen Ratings.
+  - Paarungen, die heute schon zusammen gespielt haben, bekommen einen kleinen Malus. Bei einer Revanche werden die Teams also gemischt.
+  - Der Vorschlag zeigt die Siegchancen und drei Alternativen. „Mit diesen Teams starten“ füllt das Formular für ein neues Spiel vor.
+- **Saisons:** Ein Admin legt sie im Django-Admin an (Name, erster und letzter Tag, Mindestspiele für die Wertung). Saisons dürfen sich nicht überschneiden.
+  - In jeder Saison starten alle bei 1000. Die Saisonwertung rechnet nur die Spiele der Saison neu durch. Das Gesamt-Rating, XP und Badges laufen unabhängig weiter.
+  - Rangliste und Top 5 zeigen die laufende Saison, wenn es eine gibt. Über die Auswahl kommt man zu früheren Saisons und zur ewigen Tabelle.
+  - `/kicker/saisons/` zeigt das Podest jeder beendeten Saison. Der Saisonsieger bekommt im Profil den Titel „Meister <Saison>“.
+- **Datenexport** (`/kicker/export/`, verlinkt unter der Rangliste):
+  - Spiele, Tore und Rangliste als CSV (Semikolon, UTF-8 mit BOM, öffnet direkt in Excel), wahlweise für eine Saison.
+  - Dazu ein Komplett-Export als JSON zur Sicherung: Spieler, Saisons, Spiele, Tore. Ratings, XP und Badges sind nicht enthalten, weil sie abgeleitet sind.
+- **Bestätigung durch das Gegnerteam:** Nachgetragene Ergebnisse zählen erst, wenn jemand aus dem gegnerischen Team sie bestätigt.
+  - Wer nicht selbst mitgespielt hat, braucht die Bestätigung eines beliebigen Mitspielers. Ausnahme: Ergebnisse, die ein Admin für andere einträgt, zählen sofort.
+  - Die Betroffenen sehen offene Ergebnisse auf der Startseite und können sie mit „Stimmt“ bestätigen oder auf der Spielseite mit Begründung ablehnen.
+  - Abgelehnte Ergebnisse kann nur ein Admin bestätigen (Spielseite oder Admin-Aktion „Ergebnisse bestätigen“) oder löschen. Wer ein unbestätigtes Ergebnis eingetragen hat, kann es zurückziehen.
+  - Hat niemand aus dem Gegnerteam einen Login, zählt das Ergebnis sofort.
+  - Live erfasste Spiele brauchen keine Bestätigung, weil alle am Tisch den Spielstand mitverfolgen.
+  - Ein spät bestätigtes Spiel wird chronologisch nach seinem Spieldatum einsortiert. Ratings, XP und Badges werden dabei neu berechnet.
 
 ## Einbau in buzzinga-website (PythonAnywhere)
 
@@ -84,7 +106,7 @@ cd ~/buzzinga-website/kicker-app && git pull
 cd .. && python manage.py migrate kicker && python manage.py collectstatic --noinput
 python manage.py kicker_recompute
 ```
-Danach die Web-App neu laden. `kicker_recompute` ist nach einem Update nötig, wenn sich Regeln geändert haben oder neue abgeleitete Daten dazukommen, etwa XP und Badges für bestehende Spiele beim Update auf Phase 2.
+Danach die Web-App neu laden. Beim Update auf Phase 3 gelten alle bestehenden Spiele als bestätigt. `kicker_recompute` ist nach einem Update nötig, wenn sich Regeln geändert haben oder neue abgeleitete Daten dazukommen, etwa XP und Badges für bestehende Spiele beim Update auf Phase 2.
 
 ### Spieler anlegen
 
@@ -117,13 +139,15 @@ python manage.py test kicker
 ```
 kicker/
   constants.py         Teams, Positionen, Schussarten, Regeln
-  models.py            Player, Match, MatchEvent (Tore & freiwillige Wechsel), RatingSnapshot
+  models.py            Player, Match, MatchEvent (Tore & freiwillige Wechsel), Season, RatingSnapshot
   services/lineup.py   reine Spiellogik: Spielstand, Positionen, Wechselregeln (ohne Django)
   services/matches.py  Datenbank-Operationen für Live-Spiele (mit Zeilen-Lock gegen Doppel-Taps)
   services/rating.py   OpenSkill-Rating, komplette Neuberechnung aus der Historie
   services/progress.py XP, Level und Badges durch Abspielen der Historie
   gamification.py      Katalog: Level, Titel, Skill-Stufen, Badges
-  services/stats.py    Rangliste und Profilstatistiken
+  services/stats.py    Rangliste, Saisonwertung und Profilstatistiken
+  services/teams.py    fairer Team-Generator
+  services/export.py   CSV- und JSON-Export
   api.py               JSON-Endpunkte für den Live-Bildschirm
   static/kicker/       live.js (Live-Spiel), profile.js (Chart), kicker.css
 ```
@@ -134,4 +158,4 @@ Dadurch nimmt „Rückgängig“ beim 5. Tor auch den automatischen Wechsel korr
 ## Roadmap
 
 - ~~Phase 2: Schuss-Skills, Skill-Kronen, XP und Level, Badges, Ergebnis-Animation~~ ✔
-- **Phase 3:** fairer Team-Generator, Saisons, Datenexport, Bestätigung durch das Gegnerteam
+- ~~Phase 3: fairer Team-Generator, Saisons, Datenexport, Bestätigung durch das Gegnerteam~~ ✔

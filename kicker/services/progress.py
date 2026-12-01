@@ -127,14 +127,14 @@ def _events_by_match(match_ids):
 
 
 def replay_history():
-    """Replay all finished matches. Returns (progress, xp_entries, badges).
+    """Replay all counted matches (finished and confirmed). Returns (progress, xp_entries, badges).
 
     ``xp_entries``: list of dicts per (player, match).
     ``badges``: list of (player_id, key, match, unlocked_at).
     """
     from ..models import Match, RatingSnapshot
 
-    matches = list(Match.objects.filter(status=Match.FINISHED).order_by("ended_at", "id"))
+    matches = list(Match.objects.counted().order_by("ended_at", "id"))
     events = _events_by_match([m.pk for m in matches if m.mode == Match.MODE_LIVE])
     snaps = defaultdict(dict)
     for s in RatingSnapshot.objects.all():

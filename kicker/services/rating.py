@@ -78,7 +78,7 @@ def rated_matches():
     from ..models import Match
 
     return (
-        Match.objects.filter(status=Match.FINISHED)
+        Match.objects.counted()
         .exclude(score_blue=F("score_red"))
         .order_by("ended_at", "id")
     )
