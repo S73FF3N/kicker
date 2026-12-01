@@ -94,20 +94,20 @@ class Match(models.Model):
     mode = models.CharField("Erfassung", max_length=10, choices=MODE_CHOICES, default=MODE_LIVE)
     # Starting lineup. For manually entered matches the positions carry no meaning.
     blue_defender = models.ForeignKey(
-        Player, on_delete=models.PROTECT, related_name="+", verbose_name="Blau hinten (Start)"
+        Player, on_delete=models.PROTECT, related_name="+", verbose_name="Weiß hinten (Start)"
     )
     blue_attacker = models.ForeignKey(
-        Player, on_delete=models.PROTECT, related_name="+", verbose_name="Blau vorne (Start)"
+        Player, on_delete=models.PROTECT, related_name="+", verbose_name="Weiß vorne (Start)"
     )
     red_defender = models.ForeignKey(
-        Player, on_delete=models.PROTECT, related_name="+", verbose_name="Rot hinten (Start)"
+        Player, on_delete=models.PROTECT, related_name="+", verbose_name="Schwarz hinten (Start)"
     )
     red_attacker = models.ForeignKey(
-        Player, on_delete=models.PROTECT, related_name="+", verbose_name="Rot vorne (Start)"
+        Player, on_delete=models.PROTECT, related_name="+", verbose_name="Schwarz vorne (Start)"
     )
     target_score = models.PositiveSmallIntegerField("Torziel", default=DEFAULT_TARGET_SCORE)
-    score_blue = models.PositiveSmallIntegerField("Tore Blau", default=0)
-    score_red = models.PositiveSmallIntegerField("Tore Rot", default=0)
+    score_blue = models.PositiveSmallIntegerField("Tore Weiß", default=0)
+    score_red = models.PositiveSmallIntegerField("Tore Schwarz", default=0)
     started_at = models.DateTimeField("Begonnen", default=timezone.now)
     ended_at = models.DateTimeField("Beendet", null=True, blank=True)
     created_by = models.ForeignKey(

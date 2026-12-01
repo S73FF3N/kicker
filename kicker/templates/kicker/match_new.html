@@ -7,12 +7,12 @@
   {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
   <div class="k-teams-form">
     <fieldset class="k-card k-team-box k-team-blue">
-      <legend>Team Blau</legend>
+      <legend>Team Weiß</legend>
       {% include "kicker/partials/field.html" with f=form.blue_defender %}
       {% include "kicker/partials/field.html" with f=form.blue_attacker %}
     </fieldset>
     <fieldset class="k-card k-team-box k-team-red">
-      <legend>Team Rot</legend>
+      <legend>Team Schwarz</legend>
       {% include "kicker/partials/field.html" with f=form.red_defender %}
       {% include "kicker/partials/field.html" with f=form.red_attacker %}
     </fieldset>

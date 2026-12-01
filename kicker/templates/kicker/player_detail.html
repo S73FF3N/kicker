@@ -102,6 +102,7 @@
   <header class="k-card-head"><h2>Letzte Spiele</h2><a href="{% url 'kicker:matches' %}?spieler={{ player.pk }}">Alle</a></header>
   {% for m in recent_matches %}{% include "kicker/partials/match_row.html" %}{% empty %}<p class="k-empty">Noch keine Spiele.</p>{% endfor %}
 </section>
+{% if player.pk == request.user.kicker_player.pk %}{% include "kicker/partials/logout.html" %}{% endif %}
 {% endblock %}
 
 {% block scripts %}

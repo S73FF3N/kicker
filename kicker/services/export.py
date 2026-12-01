@@ -61,9 +61,9 @@ def matches_csv(season=None):
         )
     header = [
         "Spiel", "Datum", "Erfassung", "Bestätigung",
-        "Blau hinten", "Blau vorne", "Rot hinten", "Rot vorne",
-        "Tore Blau", "Tore Rot", "Sieger", "Gewertet",
-        "Rating Blau hinten", "Rating Blau vorne", "Rating Rot hinten", "Rating Rot vorne",
+        "Weiß hinten", "Weiß vorne", "Schwarz hinten", "Schwarz vorne",
+        "Tore Weiß", "Tore Schwarz", "Sieger", "Gewertet",
+        "Rating Weiß hinten", "Rating Weiß vorne", "Rating Schwarz hinten", "Rating Schwarz vorne",
     ]
     return _csv(header, rows)
 

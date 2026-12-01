@@ -1,10 +1,11 @@
-/* Kickerliga – styles scoped to .kicker, built on top of buzzinga's dark theme. */
+/* Kickerliga – a standalone page in buzzinga's dark look (without the site navbar). */
+.k-body { margin: 0; background: #2b2b2b; color: #eee; }
 .kicker {
-  --k-accent: var(--accent, #f4c430);
-  --k-blue: #3b82f6;
-  --k-blue-soft: rgba(59, 130, 246, 0.16);
-  --k-red: var(--primary, #d9534f);
-  --k-red-soft: rgba(217, 83, 79, 0.16);
+  --k-accent: #f4c430;
+  --k-white: #f1f1f1;
+  --k-white-soft: rgba(255, 255, 255, 0.13);
+  --k-black: #0b0b0b;
+  --k-black-soft: rgba(0, 0, 0, 0.38);
   --k-surface: #333;
   --k-surface-2: #3c3c3c;
   --k-border: rgba(255, 255, 255, 0.08);
@@ -20,9 +21,12 @@
   margin: 0 auto;
   padding: 0.5rem 0 5rem;
 }
-.kicker a { color: var(--k-accent); }
-.kicker h1, .kicker h2 { font-family: "Press Start 2P", "Impact", fantasy, sans-serif; }
-.kicker .k-title { font-size: clamp(1.6rem, 6vw, 2.6rem); text-align: center; margin: 0.75rem 0 1.25rem; }
+.kicker a { color: var(--k-accent); text-decoration: none; }
+.kicker h1, .kicker h2 {
+  font-family: "Press Start 2P", "Impact", fantasy, sans-serif;
+  text-transform: uppercase; text-shadow: 2px 2px 0 #1a1a1a;
+}
+.kicker .k-title { font-size: clamp(1.6rem, 6vw, 2.6rem); text-align: center; margin: 0.75rem 0 1.25rem; color: var(--k-accent); }
 .kicker h2 { font-size: 1rem; letter-spacing: 0.04em; margin: 0; }
 .k-muted { color: var(--k-muted); }
 .k-hint { color: var(--k-muted); font-size: 0.875rem; }
@@ -76,9 +80,18 @@
 .k-pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--k-up); animation: k-pulse 1.4s infinite; flex: none; }
 @keyframes k-pulse { 0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6); } 100% { box-shadow: 0 0 0 10px rgba(74, 222, 128, 0); } }
 
-/* ---- team colours ---- */
-.k-team-blue { --k-team: var(--k-blue); --k-team-soft: var(--k-blue-soft); }
-.k-team-red { --k-team: var(--k-red); --k-team-soft: var(--k-red-soft); }
+/* ---- team colours ----
+   Team "blue" is shown as white, team "red" as black. Black text would be
+   unreadable on the dark page, so team names are shown as pills filled with
+   the team colour (--k-team-on is the text colour on that fill) and scores
+   stay in the normal text colour. */
+.k-team-blue { --k-team: var(--k-white); --k-team-soft: var(--k-white-soft); --k-team-on: #111; }
+.k-team-red { --k-team: var(--k-black); --k-team-soft: var(--k-black-soft); --k-team-on: #fff; }
+.k-team-box legend, .k-sb-label, .k-side-title, .k-result-label, .k-decided-title, .k-proposal-label {
+  display: inline-block; width: auto; background: var(--k-team); color: var(--k-team-on) !important;
+  border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; padding: 0.1rem 0.7rem;
+  text-shadow: none !important;
+}
 
 /* ---- top list & tables ---- */
 .k-top { list-style: none; padding: 0; margin: 0; }
@@ -110,8 +123,8 @@
 .k-match-row:last-child { border-bottom: 0; }
 .k-match-row .k-team { font-size: 0.9rem; color: var(--k-muted); }
 .k-match-row .k-team.is-winner { color: var(--k-text); font-weight: 700; }
-.k-match-row .k-team-blue { text-align: right; border-right: 3px solid var(--k-blue); padding-right: 0.5rem; }
-.k-match-row .k-team-red { border-left: 3px solid var(--k-red); padding-left: 0.5rem; }
+.k-match-row .k-team-blue { text-align: right; border-right: 3px solid var(--k-white); padding-right: 0.5rem; }
+.k-match-row .k-team-red { border-left: 3px solid var(--k-black); padding-left: 0.5rem; }
 .k-score { font-weight: 800; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .k-colon { color: var(--k-muted); padding: 0 0.15rem; }
 .k-meta { grid-column: 1 / -1; text-align: center; font-size: 0.75rem; color: var(--k-muted); }
@@ -123,7 +136,7 @@
 .k-form { max-width: 720px; margin: 0 auto; }
 .k-teams-form { display: grid; gap: 0 1rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .k-team-box { border-top: 4px solid var(--k-team); background: linear-gradient(var(--k-team-soft), transparent 60%), var(--k-surface); }
-.k-team-box legend { font-weight: 800; color: var(--k-team); font-size: 1.1rem; float: none; }
+.k-team-box legend { font-weight: 800; font-size: 1.1rem; float: none; margin-bottom: 0.75rem; }
 .kicker .form-control, .kicker .form-select { background-color: #262626; color: var(--k-text); border-color: #555; }
 .kicker .form-control:focus, .kicker .form-select:focus { border-color: var(--k-accent); box-shadow: 0 0 0 0.2rem rgba(244, 196, 48, 0.25); }
 .kicker .form-label { font-weight: 600; font-size: 0.9rem; }
@@ -131,7 +144,8 @@
 /* ---- avatars ---- */
 .k-avatar {
   display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%;
-  background: var(--k-team, var(--k-accent)); color: #fff; font-weight: 800; font-size: 0.85rem; flex: none;
+  background: var(--k-team, var(--k-accent)); color: var(--k-team-on, #111); font-weight: 800; font-size: 0.85rem; flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.35);
 }
 .k-avatar-lg { width: 3.4rem; height: 3.4rem; font-size: 1.15rem; }
 
@@ -140,12 +154,12 @@
 .k-scoreboard {
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
   background: #1c1c1c; border-radius: var(--k-radius); padding: 0.5rem 1rem; margin-bottom: 0.75rem;
-  position: sticky; top: var(--navbar-height, 70px); z-index: 5; border: 1px solid var(--k-border);
+  position: sticky; top: 0; z-index: 5; border: 1px solid var(--k-border);
 }
 .k-sb-team { display: flex; align-items: center; gap: 0.75rem; }
 .k-sb-team.k-team-blue { justify-content: flex-end; }
-.k-sb-label { font-weight: 800; color: var(--k-team); text-transform: uppercase; letter-spacing: 0.05em; }
-.k-sb-score { font-size: clamp(2.6rem, 12vw, 4rem); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; color: var(--k-team); }
+.k-sb-label { font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+.k-sb-score { font-size: clamp(2.6rem, 12vw, 4rem); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; color: var(--k-text); }
 .k-sb-mid { display: flex; flex-direction: column; align-items: center; padding: 0 0.75rem; }
 .k-sb-colon { font-size: 2.2rem; font-weight: 900; line-height: 1; color: var(--k-muted); }
 .k-sb-target { font-size: 0.7rem; color: var(--k-muted); white-space: nowrap; }
@@ -156,7 +170,7 @@
   border: 1px solid var(--k-border); border-top: 4px solid var(--k-team);
   border-radius: var(--k-radius); padding: 0.6rem; display: flex; flex-direction: column; gap: 0.5rem;
 }
-.k-side-title { text-align: center; color: var(--k-team); font-size: 0.9rem !important; }
+.k-side-title { align-self: center; font-size: 0.9rem !important; margin: 0; }
 .k-player-btn {
   display: flex; flex-direction: column; align-items: center; gap: 0.3rem;
   background: #2a2a2a; border: 2px solid transparent; border-radius: 12px; color: var(--k-text);
@@ -169,7 +183,7 @@
 .k-pos { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--k-muted); }
 .k-dots { display: flex; justify-content: center; gap: 0.3rem; padding: 0.2rem 0; }
 .k-dots span { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #555; }
-.k-dots span.is-on { background: var(--k-team); }
+.k-dots span.is-on { background: var(--k-team); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
 .k-swap-done { text-align: center; color: var(--k-muted); font-size: 0.8rem; }
 .k-swap-btn {
   background: transparent; border: 1px dashed #666; color: var(--k-text); border-radius: 10px;
@@ -183,7 +197,7 @@
   text-align: center; border-radius: var(--k-radius); padding: 1.25rem 1rem; margin-bottom: 0.75rem;
   background: linear-gradient(var(--k-team-soft), transparent), var(--k-surface); border: 2px solid var(--k-team);
 }
-.k-decided-title { font-size: 1.6rem; font-weight: 900; color: var(--k-team); margin-bottom: 0.75rem; }
+.k-decided-title { font-size: 1.6rem; font-weight: 900; margin-bottom: 0.75rem; }
 .k-decided-actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
 
 .k-toolbar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-bottom: 1rem; }
@@ -234,8 +248,8 @@
 .k-result { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 0.5rem; }
 .k-result-team { text-align: center; padding: 0.5rem; border-radius: 12px; }
 .k-result-team.is-winner { background: var(--k-team-soft); }
-.k-result-score { font-size: 3.5rem; font-weight: 900; line-height: 1; color: var(--k-team); font-variant-numeric: tabular-nums; }
-.k-result-label { font-weight: 800; text-transform: uppercase; color: var(--k-team); margin-bottom: 0.5rem; }
+.k-result-score { font-size: 3.5rem; font-weight: 900; line-height: 1; color: var(--k-text); font-variant-numeric: tabular-nums; }
+.k-result-label { font-weight: 800; text-transform: uppercase; margin: 0.35rem 0 0.5rem; }
 .k-result-label .fa-crown { color: var(--k-accent); }
 .k-result-vs { font-size: 2.5rem; font-weight: 900; color: var(--k-muted); padding-top: 0.25rem; }
 .k-result-players { list-style: none; padding: 0; margin: 0; }
@@ -378,10 +392,10 @@
 
 .k-proposal-teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
 .k-proposal-team { background: var(--k-team-soft); border-left: 4px solid var(--k-team); border-radius: 10px; padding: 0.6rem 0.8rem; }
-.k-proposal-label { font-size: 0.8rem; color: var(--k-muted); font-weight: 700; }
+.k-proposal-label { font-size: 0.8rem; font-weight: 700; margin-bottom: 0.3rem; }
 .k-proposal-player { font-size: 1.1rem; font-weight: 700; }
-.k-odds { height: 8px; border-radius: 999px; background: var(--k-red); overflow: hidden; margin-bottom: 1rem; }
-.k-odds-blue { display: block; height: 100%; background: var(--k-blue); }
+.k-odds { height: 10px; border-radius: 999px; background: var(--k-black); border: 1px solid rgba(255, 255, 255, 0.35); overflow: hidden; margin-bottom: 1rem; }
+.k-odds-blue { display: block; height: 100%; background: var(--k-white); }
 .k-alt { display: grid; grid-template-columns: 1fr auto 1fr auto; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--k-border); }
 .k-alt:last-of-type { border-bottom: 0; }
 .k-alt .k-team-blue { text-align: right; }
@@ -397,3 +411,7 @@
 .k-podium-medal { font-size: 1.3rem; }
 
 .k-export-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+/* ---- login / logout ---- */
+.k-login { max-width: 420px; }
+.k-logout { display: flex; justify-content: center; margin: 1rem 0; }

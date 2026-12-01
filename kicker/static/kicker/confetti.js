@@ -4,7 +4,7 @@
   const canvas = document.querySelector("[data-confetti]");
   if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const ctx = canvas.getContext("2d");
-  const colors = ["#f4c430", "#3b82f6", "#d9534f", "#4ade80", "#ffffff"];
+  const colors = ["#f4c430", "#f1f1f1", "#111111", "#4ade80", "#ffffff"];
   const dpr = window.devicePixelRatio || 1;
   function resize() {
     canvas.width = innerWidth * dpr;

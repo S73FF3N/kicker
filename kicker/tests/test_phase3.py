@@ -157,10 +157,10 @@ class ExportTests(TestCase):
 
     def test_matches_csv(self):
         header, row = self.lines("spiele")
-        self.assertEqual(row[header.index("Blau vorne")], "Ben")
-        self.assertEqual(row[header.index("Tore Blau")], "2")
-        self.assertEqual(row[header.index("Sieger")], "Blau")
-        self.assertTrue(row[header.index("Rating Blau hinten")].lstrip("-").isdigit())
+        self.assertEqual(row[header.index("Weiß vorne")], "Ben")
+        self.assertEqual(row[header.index("Tore Weiß")], "2")
+        self.assertEqual(row[header.index("Sieger")], "Weiß")
+        self.assertTrue(row[header.index("Rating Weiß hinten")].lstrip("-").isdigit())
 
     def test_goals_csv_running_score(self):
         rows = self.lines("tore")

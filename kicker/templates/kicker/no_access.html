@@ -1,9 +1,10 @@
-{% extends "index.html" %}
-{% block title %}Kein Zugriff{% endblock %}
-{% block content %}
-<div class="mt-5">
-  <h2>Kickerliga</h2>
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Kein Zugriff{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Kickerliga</h1>
+<div class="k-card k-form text-center">
   <p class="lead">Dir fehlt noch die Berechtigung für die Kickerliga.</p>
   <p>Bitte den Admin, dich freizuschalten.</p>
+  {% include "kicker/partials/logout.html" %}
 </div>
 {% endblock %}
