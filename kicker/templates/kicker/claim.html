@@ -1,0 +1,23 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Profil anlegen{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Profil anlegen</h1>
+<form method="post" class="k-card k-form">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  {% if form.fields.existing.queryset.exists %}
+  <div class="mb-3">
+    <label class="form-label" for="{{ form.existing.id_for_label }}">{{ form.existing.label }}</label>
+    {{ form.existing }}
+  </div>
+  {% endif %}
+  <div class="mb-3">
+    <label class="form-label" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+    {{ form.name }}
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="{{ form.nickname.id_for_label }}">{{ form.nickname.label }}</label>
+    {{ form.nickname }}
+  </div>
+  <button class="k-btn-big w-100">Los geht's</button>
+</form>
+{% endblock %}

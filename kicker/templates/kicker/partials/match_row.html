@@ -1,0 +1,11 @@
+{# A compact one-line summary of a finished match. Expects `m`. #}
+<a class="k-match-row" href="{% url 'kicker:match' m.pk %}">
+  <span class="k-team k-team-blue {% if m.winner == 'blue' %}is-winner{% endif %}">
+    {{ m.blue_defender.display_name }} &amp; {{ m.blue_attacker.display_name }}
+  </span>
+  <span class="k-score">{{ m.score_blue }}<span class="k-colon">:</span>{{ m.score_red }}</span>
+  <span class="k-team k-team-red {% if m.winner == 'red' %}is-winner{% endif %}">
+    {{ m.red_defender.display_name }} &amp; {{ m.red_attacker.display_name }}
+  </span>
+  <span class="k-meta">{{ m.ended_at|date:"d.m. H:i" }}{% if m.mode == 'manual' %} · nachgetragen{% endif %}{% if m.winner is None %} · nicht gewertet{% endif %}</span>
+</a>

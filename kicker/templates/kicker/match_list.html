@@ -1,0 +1,21 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Spiele{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Spiele</h1>
+<form method="get" class="k-filter">
+  <select name="spieler" class="form-select" onchange="this.form.submit()" aria-label="Nach Spieler filtern">
+    <option value="">Alle Spieler</option>
+    {% for p in players %}<option value="{{ p.pk }}" {% if selected.pk == p.pk %}selected{% endif %}>{{ p.display_name }}</option>{% endfor %}
+  </select>
+</form>
+<div class="k-card">
+  {% for m in page %}{% include "kicker/partials/match_row.html" %}{% empty %}<p class="k-empty">Keine Spiele gefunden.</p>{% endfor %}
+</div>
+{% if page.has_other_pages %}
+<nav class="k-pager">
+  {% if page.has_previous %}<a href="?seite={{ page.previous_page_number }}{% if selected %}&spieler={{ selected.pk }}{% endif %}">‹ Neuere</a>{% endif %}
+  <span>Seite {{ page.number }} / {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="?seite={{ page.next_page_number }}{% if selected %}&spieler={{ selected.pk }}{% endif %}">Ältere ›</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

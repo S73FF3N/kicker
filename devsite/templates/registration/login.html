@@ -1,0 +1,8 @@
+{% extends "index.html" %}
+{% block content %}
+<h2 class="mt-4">Login</h2>
+<form method="post" class="mx-auto" style="max-width:320px">{% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn btn-warning">Login</button>
+</form>
+{% endblock %}

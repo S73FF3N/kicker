@@ -1,0 +1,25 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Ergebnis nachtragen{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Nachtragen</h1>
+<p class="k-hint">Nachgetragene Spiele zählen für Rangliste und Statistik, aber nicht für die Schuss-Skills.</p>
+<form method="post" class="k-form">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <div class="k-teams-form">
+    <fieldset class="k-card k-team-box k-team-blue">
+      <legend>Team Blau</legend>
+      {% include "kicker/partials/field.html" with f=form.blue_1 %}
+      {% include "kicker/partials/field.html" with f=form.blue_2 %}
+      {% include "kicker/partials/field.html" with f=form.score_blue %}
+    </fieldset>
+    <fieldset class="k-card k-team-box k-team-red">
+      <legend>Team Rot</legend>
+      {% include "kicker/partials/field.html" with f=form.red_1 %}
+      {% include "kicker/partials/field.html" with f=form.red_2 %}
+      {% include "kicker/partials/field.html" with f=form.score_red %}
+    </fieldset>
+  </div>
+  <div class="k-card">{% include "kicker/partials/field.html" with f=form.played_at %}</div>
+  <button class="k-btn-big w-100"><i class="fa-solid fa-floppy-disk"></i> Speichern</button>
+</form>
+{% endblock %}

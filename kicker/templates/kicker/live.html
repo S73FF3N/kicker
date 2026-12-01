@@ -1,0 +1,60 @@
+{% extends "kicker/base.html" %}
+{% load static %}
+{% block kicker_title %}Live-Spiel{% endblock %}
+{% block kicker_content %}
+<div id="live" class="k-live" data-api="{% url 'kicker:api_state' match.pk %}" data-home="{% url 'kicker:dashboard' %}">
+  {% csrf_token %}
+  {{ initial_state|json_script:"initial-state" }}
+
+  <div class="k-scoreboard" aria-live="polite">
+    <div class="k-sb-team k-team-blue"><span class="k-sb-label">Blau</span><span class="k-sb-score" data-score="blue">0</span></div>
+    <div class="k-sb-mid"><span class="k-sb-colon">:</span><span class="k-sb-target">bis <span data-target></span></span></div>
+    <div class="k-sb-team k-team-red"><span class="k-sb-score" data-score="red">0</span><span class="k-sb-label">Rot</span></div>
+  </div>
+
+  <div class="k-field">
+    <section class="k-side k-team-blue" data-team="blue" aria-label="Team Blau"></section>
+    <section class="k-side k-team-red" data-team="red" aria-label="Team Rot"></section>
+  </div>
+
+  <div class="k-decided" hidden>
+    <div class="k-decided-title"></div>
+    <div class="k-decided-actions">
+      <button type="button" class="k-btn-big" data-action="finish"><i class="fa-solid fa-flag-checkered"></i> Spiel abschließen</button>
+      <button type="button" class="k-btn-secondary" data-action="undo"><i class="fa-solid fa-rotate-left"></i> Letztes Tor zurück</button>
+    </div>
+  </div>
+
+  <div class="k-toolbar">
+    <button type="button" class="k-tool" data-action="undo"><i class="fa-solid fa-rotate-left"></i><span>Rückgängig</span></button>
+    <button type="button" class="k-tool" data-action="finish-early"><i class="fa-solid fa-flag-checkered"></i><span>Beenden</span></button>
+    <button type="button" class="k-tool k-tool-danger" data-action="abort"><i class="fa-solid fa-xmark"></i><span>Abbrechen</span></button>
+  </div>
+
+  <section class="k-card">
+    <header class="k-card-head"><h2>Verlauf</h2></header>
+    <ol class="k-timeline" data-timeline></ol>
+    <p class="k-empty" data-timeline-empty>Noch keine Tore. Tippe auf den Schützen, wenn ein Tor fällt.</p>
+  </section>
+
+  <div class="k-toast" role="status" hidden></div>
+</div>
+
+<div class="modal fade" id="shot-modal" tabindex="-1" aria-labelledby="shot-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content k-modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="shot-title">Tor</h2>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+      </div>
+      <div class="modal-body">
+        <div class="k-shots" data-shots></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'kicker/live.js' %}"></script>
+{% endblock %}

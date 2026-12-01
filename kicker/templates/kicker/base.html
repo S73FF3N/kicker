@@ -1,0 +1,31 @@
+{% extends "index.html" %}
+{% load static %}
+{% block title %}{% block kicker_title %}Kickerliga{% endblock %} · Kickerliga{% endblock %}
+{% block head %}
+<link href="{% static 'kicker/kicker.css' %}" rel="stylesheet">
+{% block kicker_head %}{% endblock %}
+{% endblock %}
+{% block content %}
+<div class="kicker">
+  <nav class="k-subnav" aria-label="Kickerliga">
+    {% with name=request.resolver_match.url_name %}
+    <a href="{% url 'kicker:dashboard' %}" class="{% if name == 'dashboard' %}active{% endif %}"><i class="fa-solid fa-futbol"></i><span>Start</span></a>
+    <a href="{% url 'kicker:leaderboard' %}" class="{% if name == 'leaderboard' %}active{% endif %}"><i class="fa-solid fa-ranking-star"></i><span>Rangliste</span></a>
+    <a href="{% url 'kicker:matches' %}" class="{% if name == 'matches' or name == 'match' %}active{% endif %}"><i class="fa-solid fa-clock-rotate-left"></i><span>Spiele</span></a>
+    {% if request.user.kicker_player %}
+    <a href="{% url 'kicker:player' request.user.kicker_player.pk %}" class="{% if name == 'player' and player.pk == request.user.kicker_player.pk %}active{% endif %}"><i class="fa-solid fa-user"></i><span>Ich</span></a>
+    {% endif %}
+    {% endwith %}
+  </nav>
+
+  {% if messages %}
+  <div class="k-messages">
+    {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} py-2">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% block kicker_content %}{% endblock %}
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "kicker/base.html" %}
+{% load static %}
+{% block kicker_title %}{{ player.display_name }}{% endblock %}
+{% block kicker_content %}
+<header class="k-profile-head">
+  {% include "kicker/partials/avatar.html" with p=player size="k-avatar-lg" %}
+  <div>
+    <h1 class="k-title mb-0">{{ player.display_name }}</h1>
+    {% if player.nickname %}<div class="k-muted">{{ player.name }}</div>{% endif %}
+  </div>
+</header>
+
+<div class="k-stats">
+  <div class="k-stat"><span class="k-stat-value">{{ rating }}</span><span class="k-stat-label">Rating{% if provisional %} (vorläufig){% endif %}</span></div>
+  <div class="k-stat"><span class="k-stat-value">{{ match_count }}</span><span class="k-stat-label">Spiele</span></div>
+  <div class="k-stat"><span class="k-stat-value">{{ win_rate }} %</span><span class="k-stat-label">Siege ({{ wins }}–{{ losses }})</span></div>
+  <div class="k-stat"><span class="k-stat-value">{{ goals }}</span><span class="k-stat-label">Tore (live)</span></div>
+  <div class="k-stat">
+    <span class="k-stat-value">{% if streak > 0 %}🔥 {{ streak }}{% elif streak < 0 %}{{ streak }}{% else %}–{% endif %}</span>
+    <span class="k-stat-label">Serie</span>
+  </div>
+  <div class="k-stat"><span class="k-stat-value">{{ peak_rating }}</span><span class="k-stat-label">Bestwert</span></div>
+</div>
+
+<div class="k-grid">
+  <section class="k-card">
+    <header class="k-card-head"><h2>Rating-Verlauf</h2></header>
+    {% if rating_history|length > 1 %}
+    <div class="k-chart"><canvas id="rating-chart" aria-label="Rating-Verlauf"></canvas></div>
+    {{ rating_history|json_script:"rating-data" }}
+    {% else %}
+    <p class="k-empty">Nach ein paar Spielen erscheint hier die Kurve.</p>
+    {% endif %}
+  </section>
+
+  <section class="k-card">
+    <header class="k-card-head"><h2>Schüsse</h2></header>
+    {% if goals %}
+    <ul class="k-bars">
+      {% for s in shots %}
+      <li>
+        <span class="k-bar-label">{{ s.label }}</span>
+        <span class="k-bar"><span class="k-bar-fill k-shot-{{ s.key }}" style="width: {% widthratio s.count goals 100 %}%"></span></span>
+        <span class="k-bar-value">{{ s.count }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if own_goals %}<p class="k-hint mb-0">Eigentore: {{ own_goals }}</p>{% endif %}
+    {% else %}
+    <p class="k-empty">Noch keine live erfassten Tore.</p>
+    {% endif %}
+  </section>
+
+  <section class="k-card">
+    <header class="k-card-head"><h2>Beste Partner</h2></header>
+    {% for r in best_partners %}
+    <div class="k-pair"><a href="{% url 'kicker:player' r.player.pk %}">{{ r.player.display_name }}</a><span>{{ r.rate }} % Siege · {{ r.games }} Spiele</span></div>
+    {% empty %}<p class="k-empty">Ab 2 gemeinsamen Spielen sichtbar.</p>{% endfor %}
+  </section>
+
+  {% if request.user.kicker_player.pk == player.pk %}
+  <section class="k-card">
+    <header class="k-card-head"><h2>Angstgegner</h2><span class="k-muted small">nur für dich sichtbar</span></header>
+    {% for r in nemeses %}
+    <div class="k-pair"><a href="{% url 'kicker:player' r.player.pk %}">{{ r.player.display_name }}</a><span>{{ r.rate }} % Niederlagen · {{ r.games }} Spiele</span></div>
+    {% empty %}<p class="k-empty">Noch keine.</p>{% endfor %}
+  </section>
+  {% endif %}
+</div>
+
+<section class="k-card">
+  <header class="k-card-head"><h2>Letzte Spiele</h2><a href="{% url 'kicker:matches' %}?spieler={{ player.pk }}">Alle</a></header>
+  {% for m in recent_matches %}{% include "kicker/partials/match_row.html" %}{% empty %}<p class="k-empty">Noch keine Spiele.</p>{% endfor %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if rating_history|length > 1 %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{% static 'kicker/profile.js' %}"></script>
+{% endif %}
+{% endblock %}

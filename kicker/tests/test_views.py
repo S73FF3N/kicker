@@ -1,0 +1,100 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from kicker.models import Match, Player
+from kicker.services import matches as svc
+
+from .test_api import make_member
+
+
+class ViewTests(TestCase):
+    def setUp(self):
+        self.user = make_member()
+        self.client.force_login(self.user)
+        self.players = [Player.objects.create(name=n) for n in ("Anna", "Ben", "Cem", "Dana")]
+
+    def test_pages_render(self):
+        a, b, c, d = self.players
+        m = svc.create_manual_match(
+            blue=[a, b], red=[c, d], score_blue=10, score_red=6, played_at=timezone.now(), user=self.user
+        )
+        for url in [
+            reverse("kicker:dashboard"),
+            reverse("kicker:leaderboard"),
+            reverse("kicker:matches"),
+            reverse("kicker:matches") + f"?spieler={a.pk}",
+            reverse("kicker:new_match"),
+            reverse("kicker:manual_match"),
+            reverse("kicker:match", args=[m.pk]),
+            reverse("kicker:player", args=[a.pk]),
+            reverse("kicker:claim"),
+        ]:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_live_page_renders(self):
+        a, b, c, d = self.players
+        m = svc.create_live_match(
+            blue_defender=a, blue_attacker=b, red_defender=c, red_attacker=d, target_score=10, user=self.user
+        )
+        resp = self.client.get(reverse("kicker:live", args=[m.pk]))
+        self.assertContains(resp, "initial-state")
+
+    def test_manual_match_form(self):
+        a, b, c, d = self.players
+        resp = self.client.post(
+            reverse("kicker:manual_match"),
+            {
+                "blue_1": a.pk, "blue_2": b.pk, "red_1": c.pk, "red_2": d.pk,
+                "score_blue": 7, "score_red": 10,
+                "played_at": timezone.localtime().strftime("%Y-%m-%dT%H:%M"),
+            },
+        )
+        m = Match.objects.get()
+        self.assertRedirects(resp, reverse("kicker:match", args=[m.pk]))
+        self.assertEqual(m.winner, "red")
+
+    def test_manual_match_rejects_duplicates_and_ties(self):
+        a, b, c, _ = self.players
+        resp = self.client.post(
+            reverse("kicker:manual_match"),
+            {
+                "blue_1": a.pk, "blue_2": b.pk, "red_1": c.pk, "red_2": a.pk,
+                "score_blue": 5, "score_red": 5,
+                "played_at": timezone.localtime().strftime("%Y-%m-%dT%H:%M"),
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(Match.objects.exists())
+
+    def test_claim_creates_player(self):
+        self.client.post(reverse("kicker:claim"), {"name": "Neu", "nickname": ""})
+        self.assertEqual(Player.objects.get(name="Neu").user, self.user)
+
+    def test_claim_existing_player(self):
+        a = self.players[0]
+        self.client.post(reverse("kicker:claim"), {"existing": a.pk})
+        a.refresh_from_db()
+        self.assertEqual(a.user, self.user)
+
+    def test_access_requires_permission(self):
+        outsider = get_user_model().objects.create_user("outsider")
+        self.client.force_login(outsider)
+        self.assertEqual(self.client.get(reverse("kicker:dashboard")).status_code, 403)
+        self.client.logout()
+        resp = self.client.get(reverse("kicker:dashboard"))
+        self.assertEqual(resp.status_code, 302)
+
+    def test_only_staff_can_delete(self):
+        a, b, c, d = self.players
+        m = svc.create_manual_match(
+            blue=[a, b], red=[c, d], score_blue=10, score_red=6, played_at=timezone.now(), user=self.user
+        )
+        self.client.post(reverse("kicker:match_delete", args=[m.pk]))
+        self.assertTrue(Match.objects.exists())
+        self.user.is_staff = True
+        self.user.save()
+        self.client.post(reverse("kicker:match_delete", args=[m.pk]))
+        self.assertFalse(Match.objects.exists())

@@ -1,0 +1,65 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Spiel{% endblock %}
+{% block kicker_content %}
+{% if just_finished %}
+<div class="k-finish-banner">
+  {% if match.winner %}<i class="fa-solid fa-trophy"></i> {% if match.winner == 'blue' %}Blau{% else %}Rot{% endif %} gewinnt!{% else %}Unentschieden – nicht gewertet{% endif %}
+</div>
+{% endif %}
+
+<div class="k-card k-result">
+  {% for t in teams %}
+  <div class="k-result-team k-team-{{ t.key }} {% if t.won %}is-winner{% endif %}">
+    <div class="k-result-score">{{ t.score }}</div>
+    <div class="k-result-label">{{ t.label }}{% if t.won %} <i class="fa-solid fa-crown"></i>{% endif %}</div>
+    <ul class="k-result-players">
+      {% for row in t.players %}
+      <li>
+        <a href="{% url 'kicker:player' row.player.pk %}">{{ row.player.display_name }}</a>
+        {% if row.change %}
+        <span class="k-delta {% if row.change.delta >= 0 %}k-up{% else %}k-down{% endif %}">{% if row.change.delta >= 0 %}+{% endif %}{{ row.change.delta }}</span>
+        <span class="k-muted small">→ {{ row.change.rating }}</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% if forloop.first %}<div class="k-result-vs">:</div>{% endif %}
+  {% endfor %}
+</div>
+
+<p class="k-hint text-center">
+  {{ match.ended_at|date:"l, d.m.Y H:i" }} · {{ match.get_mode_display }}
+  {% if match.is_shortened and match.winner %} · verkürzt (bis {{ match.target_score }} geplant){% endif %}
+  {% if not match.winner %} · nicht gewertet{% endif %}
+</p>
+
+{% if events %}
+<section class="k-card">
+  <header class="k-card-head"><h2>Spielverlauf</h2></header>
+  <ol class="k-timeline">
+    {% for e in events %}
+    <li class="k-team-{{ e.team }}">
+      {% if e.kind == 'goal' %}
+      <span class="k-tl-score">{{ e.score.blue }}:{{ e.score.red }}</span>
+      <span class="k-tl-text"><strong>{{ e.scorer.name }}</strong> · {{ e.shot_label }}{% if e.position_label %} <span class="k-muted">({{ e.position_label|lower }})</span>{% endif %}</span>
+      {% if e.forced_swap %}<span class="k-tl-swap" title="Positionswechsel nach 5 Toren"><i class="fa-solid fa-arrows-rotate"></i></span>{% endif %}
+      {% else %}
+      <span class="k-tl-score"><i class="fa-solid fa-arrows-rotate"></i></span>
+      <span class="k-tl-text">{{ e.team_label }} wechselt vorzeitig</span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+<div class="k-actions">
+  <a class="k-btn-big" href="{% url 'kicker:new_match' %}"><i class="fa-solid fa-rotate-right"></i> Neues Spiel</a>
+  {% if request.user.is_staff %}
+  <form method="post" action="{% url 'kicker:match_delete' match.pk %}" onsubmit="return confirm('Spiel wirklich löschen? Die Ratings werden neu berechnet.')">{% csrf_token %}
+    <button class="k-btn-secondary k-btn-danger"><i class="fa-solid fa-trash"></i> Löschen</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

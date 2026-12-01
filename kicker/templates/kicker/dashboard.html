@@ -1,0 +1,53 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Start{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Kickerliga</h1>
+
+{% if not me %}
+<div class="k-card k-callout">
+  <div><strong>Du bist noch kein Spieler.</strong> Verknüpfe dein Konto, damit deine Spiele zählen.</div>
+  <a class="btn btn-warning btn-sm" href="{% url 'kicker:claim' %}">Profil anlegen</a>
+</div>
+{% endif %}
+
+{% for m in live_matches %}
+<a class="k-card k-live-banner" href="{% url 'kicker:live' m.pk %}">
+  <span class="k-pulse" aria-hidden="true"></span>
+  <span class="flex-grow-1">Läuft gerade: {{ m.blue_defender.display_name }} &amp; {{ m.blue_attacker.display_name }}
+    <strong>{{ m.score_blue }}:{{ m.score_red }}</strong>
+    {{ m.red_defender.display_name }} &amp; {{ m.red_attacker.display_name }}</span>
+  <i class="fa-solid fa-chevron-right"></i>
+</a>
+{% endfor %}
+
+<div class="k-actions">
+  <a class="k-btn-big" href="{% url 'kicker:new_match' %}"><i class="fa-solid fa-play"></i> Neues Spiel</a>
+  <a class="k-btn-secondary" href="{% url 'kicker:manual_match' %}"><i class="fa-solid fa-pen"></i> Ergebnis nachtragen</a>
+</div>
+
+<div class="k-grid">
+  <section class="k-card">
+    <header class="k-card-head"><h2>Top 5</h2><a href="{% url 'kicker:leaderboard' %}">Rangliste</a></header>
+    {% if top %}
+    <ol class="k-top">
+      {% for row in top %}
+      <li>
+        <span class="k-rank">{{ row.rank }}</span>
+        <a href="{% url 'kicker:player' row.player.pk %}" class="k-top-name">{{ row.player.display_name }}</a>
+        <span class="k-rating">{{ row.rating }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="k-empty">Noch keine gewerteten Spiele. Zeit für das erste Match!</p>
+    {% endif %}
+  </section>
+
+  <section class="k-card">
+    <header class="k-card-head"><h2>Letzte Spiele</h2><a href="{% url 'kicker:matches' %}">Alle</a></header>
+    {% for m in recent %}{% include "kicker/partials/match_row.html" %}{% empty %}
+    <p class="k-empty">Noch keine Spiele.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

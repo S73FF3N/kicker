@@ -1,0 +1,105 @@
+from django import forms
+from django.utils import timezone
+
+from .constants import DEFAULT_TARGET_SCORE
+from .models import Player
+
+
+class PlayerChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return obj.display_name
+
+
+def _player_field(label):
+    return PlayerChoiceField(
+        queryset=Player.objects.filter(active=True),
+        label=label,
+        empty_label="– Spieler wählen –",
+    )
+
+
+class _StyledMixin:
+    """Add Bootstrap classes to all widgets."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            css = "form-select" if isinstance(field.widget, forms.Select) else "form-control"
+            field.widget.attrs.setdefault("class", css)
+
+
+class _LineupMixin(_StyledMixin):
+    lineup_fields = ()
+
+    def clean(self):
+        cleaned = super().clean()
+        chosen = [cleaned.get(f) for f in self.lineup_fields if cleaned.get(f)]
+        if len(chosen) == len(self.lineup_fields) and len({p.pk for p in chosen}) != len(chosen):
+            raise forms.ValidationError("Jeder Spieler darf nur einmal ausgewählt werden.")
+        return cleaned
+
+
+class NewMatchForm(_LineupMixin, forms.Form):
+    lineup_fields = ("blue_defender", "blue_attacker", "red_defender", "red_attacker")
+
+    blue_defender = _player_field("Blau – startet hinten")
+    blue_attacker = _player_field("Blau – startet vorne")
+    red_defender = _player_field("Rot – startet hinten")
+    red_attacker = _player_field("Rot – startet vorne")
+    target_score = forms.IntegerField(
+        label="Gespielt bis", min_value=1, max_value=20, initial=DEFAULT_TARGET_SCORE
+    )
+
+
+class ManualMatchForm(_LineupMixin, forms.Form):
+    lineup_fields = ("blue_1", "blue_2", "red_1", "red_2")
+
+    blue_1 = _player_field("Blau – Spieler 1")
+    blue_2 = _player_field("Blau – Spieler 2")
+    red_1 = _player_field("Rot – Spieler 1")
+    red_2 = _player_field("Rot – Spieler 2")
+    score_blue = forms.IntegerField(label="Tore Blau", min_value=0, max_value=30)
+    score_red = forms.IntegerField(label="Tore Rot", min_value=0, max_value=30)
+    played_at = forms.DateTimeField(
+        label="Gespielt am",
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
+        input_formats=["%Y-%m-%dT%H:%M"],
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["played_at"].initial = timezone.localtime().strftime("%Y-%m-%dT%H:%M")
+
+    def clean_played_at(self):
+        value = self.cleaned_data["played_at"]
+        if value > timezone.now():
+            raise forms.ValidationError("Das Spiel kann nicht in der Zukunft liegen.")
+        return value
+
+    def clean(self):
+        cleaned = super().clean()
+        blue, red = cleaned.get("score_blue"), cleaned.get("score_red")
+        if blue is not None and red is not None:
+            if blue == red:
+                raise forms.ValidationError("Unentschieden werden nicht gewertet – bitte den Endstand prüfen.")
+        return cleaned
+
+
+class ClaimPlayerForm(_StyledMixin, forms.Form):
+    existing = PlayerChoiceField(
+        queryset=Player.objects.filter(user__isnull=True, active=True),
+        required=False,
+        label="Ich bin schon als Spieler angelegt",
+        empty_label="– nein –",
+    )
+    name = forms.CharField(label="Oder neu anlegen: Name", max_length=60, required=False)
+    nickname = forms.CharField(label="Spitzname (optional)", max_length=40, required=False)
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get("existing") and not cleaned.get("name"):
+            raise forms.ValidationError("Wähle einen bestehenden Spieler oder gib einen Namen ein.")
+        name = cleaned.get("name")
+        if not cleaned.get("existing") and name and Player.objects.filter(name__iexact=name).exists():
+            raise forms.ValidationError("Diesen Namen gibt es schon.")
+        return cleaned
