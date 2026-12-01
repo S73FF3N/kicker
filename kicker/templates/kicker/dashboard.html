@@ -28,6 +28,23 @@
 </a>
 {% endif %}
 
+{% for m in to_confirm %}
+<div class="k-card k-confirm-card">
+  <div class="k-confirm-text">
+    <strong>Bitte bestätigen:</strong>
+    {{ m.blue_defender.display_name }} &amp; {{ m.blue_attacker.display_name }}
+    <strong>{{ m.score_blue }}:{{ m.score_red }}</strong>
+    {{ m.red_defender.display_name }} &amp; {{ m.red_attacker.display_name }}
+    <span class="k-muted">· {{ m.ended_at|date:"d.m. H:i" }}, eingetragen von {{ m.created_by.get_full_name|default:m.created_by.get_username }}</span>
+  </div>
+  <div class="k-confirm-actions">
+    <form method="post" action="{% url 'kicker:match_confirm' m.pk %}">{% csrf_token %}<button class="btn btn-success btn-sm"><i class="fa-solid fa-check"></i> Stimmt</button></form>
+    <a class="btn btn-outline-light btn-sm" href="{% url 'kicker:match' m.pk %}">Stimmt nicht …</a>
+  </div>
+</div>
+{% endfor %}
+{% if to_confirm_more > 0 %}<p class="k-hint text-center">… und {{ to_confirm_more }} weitere unter <a href="{% url 'kicker:matches' %}">Spiele</a>.</p>{% endif %}
+
 {% for m in live_matches %}
 <a class="k-card k-live-banner" href="{% url 'kicker:live' m.pk %}">
   <span class="k-pulse" aria-hidden="true"></span>
@@ -40,12 +57,13 @@
 
 <div class="k-actions">
   <a class="k-btn-big" href="{% url 'kicker:new_match' %}"><i class="fa-solid fa-play"></i> Neues Spiel</a>
+  <a class="k-btn-secondary" href="{% url 'kicker:teams' %}"><i class="fa-solid fa-shuffle"></i> Teams auslosen</a>
   <a class="k-btn-secondary" href="{% url 'kicker:manual_match' %}"><i class="fa-solid fa-pen"></i> Ergebnis nachtragen</a>
 </div>
 
 <div class="k-grid">
   <section class="k-card">
-    <header class="k-card-head"><h2>Top 5</h2><a href="{% url 'kicker:leaderboard' %}">Rangliste</a></header>
+    <header class="k-card-head"><h2>Top 5</h2><a href="{% url 'kicker:leaderboard' %}">{% if season %}{{ season.name }}{% else %}Rangliste{% endif %}</a></header>
     {% if top %}
     <ol class="k-top">
       {% for row in top %}
@@ -57,7 +75,7 @@
       {% endfor %}
     </ol>
     {% else %}
-    <p class="k-empty">Noch keine gewerteten Spiele. Zeit für das erste Match!</p>
+    <p class="k-empty">Noch keine gewerteten Spiele{% if season %} in dieser Saison{% endif %}. Zeit für das erste Match!</p>
     {% endif %}
   </section>
 

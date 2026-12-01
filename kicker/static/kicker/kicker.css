@@ -356,3 +356,44 @@
   .k-subnav a { padding: 0.35rem 0.4rem; }
   .k-skills li { grid-template-columns: 5.2rem 3.6rem 1fr 3rem; }
 }
+
+/* ---- Phase 3: confirmation, team generator, seasons, export ---- */
+.k-pending { color: var(--k-accent); }
+.k-confirm-card { border-color: var(--k-accent); display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.k-confirm-card.is-disputed { border-color: var(--k-down); }
+.k-confirm-text { flex: 1 1 260px; }
+.k-confirm-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.k-confirm-actions form { margin: 0; }
+.k-dispute { display: flex; gap: 0.5rem; flex: 1 1 100%; }
+.k-dispute .form-control { flex: 1; }
+.kicker .form-control::placeholder { color: var(--k-muted); opacity: 1; }
+
+.k-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.5rem; }
+.k-check {
+  display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.75rem; cursor: pointer;
+  background: var(--k-surface-2); border: 1px solid var(--k-border); border-radius: 10px;
+}
+.k-check:has(input:checked) { border-color: var(--k-accent); background: rgba(244, 196, 48, 0.12); }
+.k-check input { accent-color: var(--k-accent); width: 1.1rem; height: 1.1rem; }
+
+.k-proposal-teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+.k-proposal-team { background: var(--k-team-soft); border-left: 4px solid var(--k-team); border-radius: 10px; padding: 0.6rem 0.8rem; }
+.k-proposal-label { font-size: 0.8rem; color: var(--k-muted); font-weight: 700; }
+.k-proposal-player { font-size: 1.1rem; font-weight: 700; }
+.k-odds { height: 8px; border-radius: 999px; background: var(--k-red); overflow: hidden; margin-bottom: 1rem; }
+.k-odds-blue { display: block; height: 100%; background: var(--k-blue); }
+.k-alt { display: grid; grid-template-columns: 1fr auto 1fr auto; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--k-border); }
+.k-alt:last-of-type { border-bottom: 0; }
+.k-alt .k-team-blue { text-align: right; }
+.k-btn-small { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
+@media (max-width: 575.98px) {
+  .k-alt { grid-template-columns: 1fr auto 1fr; }
+  .k-alt > a { grid-column: 1 / -1; justify-self: center; }
+}
+
+.k-podium { list-style: none; padding: 0; margin: 0; }
+.k-podium li { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0; }
+.k-podium li a { flex: 1; font-weight: 700; }
+.k-podium-medal { font-size: 1.3rem; }
+
+.k-export-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }

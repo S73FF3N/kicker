@@ -1,0 +1,31 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Saisons{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Saisons</h1>
+{% for item in items %}
+{% with s=item.season %}
+<section class="k-card">
+  <header class="k-card-head">
+    <h2>{{ s.name }}</h2>
+    <a href="{{ s.get_absolute_url }}">Rangliste</a>
+  </header>
+  <p class="k-muted mb-2">{{ s.start_date|date:"d.m.Y" }} – {{ s.end_date|date:"d.m.Y" }}
+    {% if s.is_running %}<span class="k-chip">läuft</span>{% elif not s.is_over %}<span class="k-badge-soft">kommt noch</span>{% endif %}</p>
+  {% if item.podium %}
+  <ol class="k-podium">
+    {% for row in item.podium %}
+    <li class="k-podium-{{ forloop.counter }}"><span class="k-podium-medal" aria-hidden="true">{% cycle '🥇' '🥈' '🥉' %}</span>
+      <a href="{% url 'kicker:player' row.player.pk %}">{{ row.player.display_name }}</a>
+      <span class="k-rating">{{ row.rating }}</span></li>
+    {% endfor %}
+  </ol>
+  {% elif s.is_over %}
+  <p class="k-empty">Niemand hat genug Spiele für die Wertung.</p>
+  {% endif %}
+</section>
+{% endwith %}
+{% empty %}
+<div class="k-card"><p class="k-empty">Noch keine Saisons. Ein Admin legt sie im Django-Admin unter „Saisons“ an.</p></div>
+{% endfor %}
+<p class="k-hint text-center">In jeder Saison starten alle wieder bei 1000. Das Gesamt-Rating läuft unabhängig davon weiter.</p>
+{% endblock %}

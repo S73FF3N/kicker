@@ -3,7 +3,6 @@
 from collections import defaultdict
 from datetime import timedelta
 
-from django.db.models import Q
 from django.utils import timezone
 
 from ..constants import OWN_GOAL, PROVISIONAL_MATCHES, SHOT_TYPES
@@ -20,47 +19,95 @@ def current_ratings():
 
 
 def _player_matches(player):
-    return Match.objects.filter(
-        Q(blue_defender=player) | Q(blue_attacker=player) | Q(red_defender=player) | Q(red_attacker=player),
-        status=Match.FINISHED,
-    ).select_related("blue_defender", "blue_attacker", "red_defender", "red_attacker")
+    return (
+        Match.objects.counted()
+        .involving(player)
+        .select_related("blue_defender", "blue_attacker", "red_defender", "red_attacker")
+    )
 
 
-def leaderboard(trend_days=7):
-    latest = current_ratings()
-    since = timezone.now() - timedelta(days=trend_days)
-    counts = defaultdict(lambda: {"matches": 0, "wins": 0, "trend": 0})
-    for snap in RatingSnapshot.objects.select_related("match"):
-        c = counts[snap.player_id]
-        c["matches"] += 1
-        if snap.match.winner == snap.match.team_of(snap.player_id):
-            c["wins"] += 1
-        if snap.played_at >= since:
-            c["trend"] += snap.delta
+def _counts():
+    return defaultdict(lambda: {"matches": 0, "wins": 0, "trend": 0})
 
+
+def _count(counts, pid, match, delta, since):
+    c = counts[pid]
+    c["matches"] += 1
+    if match.winner == match.team_of(pid):
+        c["wins"] += 1
+    if match.ended_at >= since:
+        c["trend"] += delta
+
+
+def _board_rows(ratings, counts, min_matches):
+    """Leaderboard rows from player_id -> displayed rating and the match counts."""
     from ..gamification import level_for_xp
 
     xp = player_xp()
     rows = []
-    for player in Player.objects.filter(active=True, pk__in=latest.keys()):
+    for player in Player.objects.filter(active=True, pk__in=ratings.keys()):
         c = counts[player.pk]
         rows.append(
             {
                 "player": player,
-                "rating": latest[player.pk].rating,
+                "rating": ratings[player.pk],
                 "matches": c["matches"],
                 "wins": c["wins"],
                 "win_rate": round(100 * c["wins"] / c["matches"]) if c["matches"] else 0,
                 "trend": c["trend"],
                 "trend_abs": abs(c["trend"]),
                 "level": level_for_xp(xp.get(player.pk, 0)),
-                "provisional": c["matches"] < PROVISIONAL_MATCHES,
+                "provisional": c["matches"] < min_matches,
             }
         )
     rows.sort(key=lambda r: (r["provisional"], -r["rating"]))
     for i, row in enumerate(rows, start=1):
         row["rank"] = i
     return rows
+
+
+def leaderboard(trend_days=7):
+    """All-time leaderboard based on the stored rating snapshots."""
+    latest = current_ratings()
+    since = timezone.now() - timedelta(days=trend_days)
+    counts = _counts()
+    for snap in RatingSnapshot.objects.select_related("match"):
+        _count(counts, snap.player_id, snap.match, snap.delta, since)
+    ratings = {pid: snap.rating for pid, snap in latest.items()}
+    return _board_rows(ratings, counts, PROVISIONAL_MATCHES)
+
+
+def season_leaderboard(season, trend_days=7):
+    """Leaderboard of one season: the season's matches rated from scratch.
+
+    Everyone starts the season at the default rating, so the season ranking
+    is not decided by the all-time rating carried over from earlier years.
+    """
+    from .rating import display_rating, rate_match, rated_matches
+
+    since = timezone.now() - timedelta(days=trend_days)
+    state, ratings, counts = {}, {}, _counts()
+    for match in season.matches(rated_matches()):
+        blue = [match.blue_defender_id, match.blue_attacker_id]
+        red = [match.red_defender_id, match.red_attacker_id]
+        before = {pid: display_rating(*state[pid]) if pid in state else DEFAULT_RATING for pid in blue + red}
+        for pid, (mu, sigma) in rate_match(state, blue, red, match.score_blue, match.score_red).items():
+            ratings[pid] = display_rating(mu, sigma)
+            _count(counts, pid, match, ratings[pid] - before[pid], since)
+    return _board_rows(ratings, counts, season.min_matches)
+
+
+def season_podium(season):
+    """The three best placed (non-provisional) players of a season."""
+    return [r for r in season_leaderboard(season) if not r["provisional"]][:3]
+
+
+def season_titles(player):
+    """Finished seasons that ``player`` won."""
+    from ..models import Season
+
+    return [s for s in Season.objects.filter(end_date__lt=timezone.localdate())
+            if (podium := season_podium(s)) and podium[0]["player"].pk == player.pk]
 
 
 def player_profile(player):
@@ -90,7 +137,7 @@ def player_profile(player):
             opponents[o]["losses"] += int(m.winner is not None and not won)
 
     goals = MatchEvent.objects.filter(
-        kind=MatchEvent.GOAL, scorer=player, match__status=Match.FINISHED
+        kind=MatchEvent.GOAL, scorer=player, match__status=Match.FINISHED, match__confirmation=Match.CONFIRMED
     )
     shot_counts = {key: 0 for key in SHOT_TYPES}
     for shot in goals.values_list("shot_type", flat=True):
@@ -170,7 +217,7 @@ def player_xp(player_ids=None):
 
 def shot_counts(player_ids=None):
     """player_id -> Counter(shot_type) of live goals in finished matches (no own goals)."""
-    qs = MatchEvent.objects.filter(kind=MatchEvent.GOAL, match__status=Match.FINISHED).exclude(
+    qs = MatchEvent.objects.filter(kind=MatchEvent.GOAL, match__status=Match.FINISHED, match__confirmation=Match.CONFIRMED).exclude(
         shot_type=OWN_GOAL
     )
     if player_ids is not None:
@@ -189,7 +236,7 @@ def crowns():
     leader = {}
     goals = (
         MatchEvent.objects.filter(
-            kind=MatchEvent.GOAL, match__status=Match.FINISHED, shot_type__in=SKILL_KEYS
+            kind=MatchEvent.GOAL, match__status=Match.FINISHED, match__confirmation=Match.CONFIRMED, shot_type__in=SKILL_KEYS
         )
         .order_by("match__ended_at", "match_id", "seq")
         .values_list("scorer_id", "shot_type")

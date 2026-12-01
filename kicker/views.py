@@ -1,14 +1,17 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .access import current_player, kicker_required
-from .constants import TEAM_LABELS
-from .forms import ClaimPlayerForm, ManualMatchForm, NewMatchForm
-from .models import Match, Player
+from .constants import PROVISIONAL_MATCHES, TEAM_LABELS
+from .forms import ClaimPlayerForm, DisputeForm, ManualMatchForm, NewMatchForm, TeamGeneratorForm
+from .models import Match, Player, Season
+from .services import export
 from .services import matches as match_service
-from .services import stats
+from .services import stats, teams
 from .services.lineup import RuleError
 
 _MATCH_RELATED = ("blue_defender", "blue_attacker", "red_defender", "red_attacker")
@@ -18,7 +21,9 @@ _MATCH_RELATED = ("blue_defender", "blue_attacker", "red_defender", "red_attacke
 def dashboard(request):
     from .gamification import level_info
 
-    board = stats.leaderboard()
+    season = Season.current()
+    board = stats.season_leaderboard(season) if season else stats.leaderboard()
+    to_confirm = match_service.awaiting_confirmation(request.user)
     me = current_player(request.user)
     progress = None
     if me:
@@ -31,11 +36,14 @@ def dashboard(request):
         "kicker/dashboard.html",
         {
             "me": me,
+            "season": season,
+            "to_confirm": to_confirm[:3],
+            "to_confirm_more": len(to_confirm) - 3,
             "progress": progress,
             "crowns": sorted(stats.crowns().values(), key=lambda c: c["name"]),
             "top": board[:5],
             "live_matches": Match.objects.filter(status=Match.LIVE).select_related(*_MATCH_RELATED),
-            "recent": Match.objects.filter(status=Match.FINISHED)
+            "recent": Match.objects.counted()
             .select_related(*_MATCH_RELATED)
             .order_by("-ended_at")[:5],
         },
@@ -44,7 +52,9 @@ def dashboard(request):
 
 @kicker_required
 def new_match(request):
-    form = NewMatchForm(request.POST or None)
+    # The team generator links here with the line-up as query parameters.
+    prefill = {f: request.GET[f] for f in NewMatchForm.lineup_fields if request.GET.get(f, "").isdigit()}
+    form = NewMatchForm(request.POST or None, initial=prefill)
     if request.method == "POST" and form.is_valid():
         try:
             match = match_service.create_live_match(user=request.user, **form.cleaned_data)
@@ -72,7 +82,10 @@ def manual_match(request):
         except RuleError as exc:
             form.add_error(None, str(exc))
         else:
-            messages.success(request, "Spiel eingetragen.")
+            if match.confirmation == Match.PENDING:
+                messages.info(request, "Spiel eingetragen. Es zählt, sobald das Gegnerteam es bestätigt hat.")
+            else:
+                messages.success(request, "Spiel eingetragen.")
             return redirect("kicker:match", match.pk)
     return render(request, "kicker/match_manual.html", {"form": form})
 
@@ -117,6 +130,10 @@ def match_detail(request, pk):
         {
             "match": match,
             "teams": teams,
+            "confirmers": match_service.confirmers(match) if not match.is_counted else [],
+            "can_confirm": match_service.can_confirm(match, request.user),
+            "can_withdraw": match_service.can_withdraw(match, request.user),
+            "dispute_form": DisputeForm(),
             "events": state["events"] if state else [],
             "just_finished": request.GET.get("neu") == "1",
             "has_badges": any(r["badges"] for r in rewards.values()),
@@ -137,6 +154,47 @@ def match_delete(request, pk):
 
 
 @kicker_required
+@require_POST
+def match_confirm(request, pk):
+    match = get_object_or_404(Match.objects.select_related(*_MATCH_RELATED), pk=pk)
+    try:
+        match_service.confirm(match, request.user)
+    except RuleError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, "Ergebnis bestätigt – es zählt jetzt fürs Rating.")
+    return redirect("kicker:match", pk)
+
+
+@kicker_required
+@require_POST
+def match_dispute(request, pk):
+    match = get_object_or_404(Match.objects.select_related(*_MATCH_RELATED), pk=pk)
+    form = DisputeForm(request.POST)
+    reason = form.cleaned_data["reason"] if form.is_valid() else ""
+    try:
+        match_service.dispute(match, request.user, reason)
+    except RuleError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.warning(request, "Ergebnis abgelehnt. Es zählt nicht, bis ein Admin es klärt.")
+    return redirect("kicker:match", pk)
+
+
+@kicker_required
+@require_POST
+def match_withdraw(request, pk):
+    match = get_object_or_404(Match.objects.select_related(*_MATCH_RELATED), pk=pk)
+    try:
+        match_service.withdraw(match, request.user)
+    except RuleError as exc:
+        messages.error(request, str(exc))
+        return redirect("kicker:match", pk)
+    messages.success(request, "Ergebnis zurückgezogen.")
+    return redirect("kicker:matches")
+
+
+@kicker_required
 def match_list(request):
     qs = Match.objects.filter(status=Match.FINISHED).select_related(*_MATCH_RELATED).order_by("-ended_at")
     player_id = request.GET.get("spieler")
@@ -144,7 +202,7 @@ def match_list(request):
     if player_id and player_id.isdigit():
         selected = Player.objects.filter(pk=player_id).first()
         if selected:
-            qs = stats._player_matches(selected).order_by("-ended_at")
+            qs = qs.involving(selected)
     page = Paginator(qs, 20).get_page(request.GET.get("seite"))
     return render(
         request,
@@ -153,9 +211,89 @@ def match_list(request):
     )
 
 
+def _selected_season(request):
+    """Season chosen via ``?saison=<id>``.
+
+    ``?saison=gesamt`` or an empty value selects the all-time ranking. Without
+    the parameter, the running season is shown, or all-time if none runs.
+    """
+    value = request.GET.get("saison")
+    if value in ("gesamt", ""):
+        return None
+    if value and value.isdigit():
+        return get_object_or_404(Season, pk=value)
+    return Season.current()
+
+
 @kicker_required
 def leaderboard(request):
-    return render(request, "kicker/leaderboard.html", {"rows": stats.leaderboard()})
+    season = _selected_season(request)
+    rows = stats.season_leaderboard(season) if season else stats.leaderboard()
+    if request.GET.get("format") == "csv":
+        name = f"rangliste-{season.name if season else 'gesamt'}"
+        return _download(export.leaderboard_csv(rows), name, "csv")
+    return render(
+        request,
+        "kicker/leaderboard.html",
+        {
+            "rows": rows,
+            "season": season,
+            "seasons": Season.objects.all(),
+            "min_matches": season.min_matches if season else PROVISIONAL_MATCHES,
+        },
+    )
+
+
+@kicker_required
+def seasons(request):
+    items = [
+        {"season": s, "podium": stats.season_podium(s) if s.is_over else None}
+        for s in Season.objects.all()
+    ]
+    return render(request, "kicker/seasons.html", {"items": items})
+
+
+@kicker_required
+def team_generator(request):
+    form = TeamGeneratorForm(request.GET or None)
+    proposals = []
+    if form.is_valid():
+        proposals = teams.generate(form.cleaned_data["players"])[:4]
+    return render(
+        request,
+        "kicker/teams.html",
+        {"form": form, "best": proposals[0] if proposals else None, "alternatives": proposals[1:]},
+    )
+
+
+def _download(content, name, ext):
+    from django.utils.text import slugify
+
+    content_type = {"csv": "text/csv; charset=utf-8", "json": "application/json"}[ext]
+    response = HttpResponse(content, content_type=content_type)
+    response["Content-Disposition"] = f'attachment; filename="kicker-{slugify(name)}.{ext}"'
+    return response
+
+
+@kicker_required
+def export_page(request):
+    return render(request, "kicker/export.html", {"seasons": Season.objects.all()})
+
+
+@kicker_required
+def export_file(request, kind):
+    value = request.GET.get("saison", "")
+    season = get_object_or_404(Season, pk=value) if value.isdigit() else None
+    suffix = f"-{season.name}" if season else ""
+    if kind == "spiele":
+        return _download(export.matches_csv(season), f"spiele{suffix}", "csv")
+    if kind == "tore":
+        return _download(export.goals_csv(season), f"tore{suffix}", "csv")
+    # kind == "komplett" (restricted by the URL pattern)
+    response = JsonResponse(export.full_backup(), json_dumps_params={"ensure_ascii": False, "indent": 1})
+    stamp = timezone.localdate().isoformat()
+    response["Content-Disposition"] = f'attachment; filename="kicker-backup-{stamp}.json"'
+    return response
 
 
 @kicker_required
@@ -164,6 +302,7 @@ def player_detail(request, pk):
     profile = stats.player_profile(player)
     profile["recent_matches"] = profile["matches"][:10]
     profile.update(stats.player_gamification(player, current_player(request.user)))
+    profile["season_titles"] = stats.season_titles(player)
     return render(request, "kicker/player_detail.html", profile)
 
 

@@ -1,6 +1,8 @@
 from django.contrib import admin
 
-from .models import Match, MatchEvent, Player, PlayerBadge, RatingSnapshot, XPEntry
+from django.utils import timezone
+
+from .models import Match, MatchEvent, Player, PlayerBadge, RatingSnapshot, Season, XPEntry
 from .services.recompute import recompute_all
 
 
@@ -21,11 +23,19 @@ class MatchEventInline(admin.TabularInline):
 
 @admin.register(Match)
 class MatchAdmin(admin.ModelAdmin):
-    list_display = ("__str__", "status", "mode", "started_at", "ended_at")
-    list_filter = ("status", "mode")
+    list_display = ("__str__", "status", "mode", "confirmation", "started_at", "ended_at")
+    list_filter = ("status", "mode", "confirmation")
     date_hierarchy = "started_at"
     inlines = [MatchEventInline]
-    actions = ["recompute"]
+    actions = ["confirm", "recompute"]
+
+    @admin.action(description="Ergebnisse bestätigen")
+    def confirm(self, request, queryset):
+        count = queryset.exclude(confirmation=Match.CONFIRMED).update(
+            confirmation=Match.CONFIRMED, confirmed_by=request.user, confirmed_at=timezone.now()
+        )
+        recompute_all()
+        self.message_user(request, f"{count} Ergebnis(se) bestätigt, Ratings neu berechnet.")
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
@@ -46,6 +56,11 @@ class MatchAdmin(admin.ModelAdmin):
             request,
             f"Neu berechnet: {r['ratings']} Rating-Stände, {r['xp_entries']} XP-Einträge, {r['badges']} Badges.",
         )
+
+
+@admin.register(Season)
+class SeasonAdmin(admin.ModelAdmin):
+    list_display = ("name", "start_date", "end_date", "min_matches")
 
 
 @admin.register(RatingSnapshot)

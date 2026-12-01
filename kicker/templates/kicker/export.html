@@ -1,0 +1,23 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Export{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Export</h1>
+<form method="get" class="k-card" id="export-form">
+  <label class="form-label" for="export-season">Zeitraum</label>
+  <select name="saison" id="export-season" class="form-select mb-3">
+    <option value="">Alle Spiele</option>
+    {% for s in seasons %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}
+  </select>
+  <div class="k-export-list">
+    <button class="k-btn-secondary" formaction="{% url 'kicker:export_file' 'spiele' %}"><i class="fa-solid fa-table"></i> Spiele (CSV)</button>
+    <button class="k-btn-secondary" formaction="{% url 'kicker:export_file' 'tore' %}"><i class="fa-solid fa-futbol"></i> Tore (CSV)</button>
+    <button class="k-btn-secondary" formaction="{% url 'kicker:leaderboard' %}" name="format" value="csv"><i class="fa-solid fa-ranking-star"></i> Rangliste (CSV)</button>
+  </div>
+  <p class="k-hint mt-3 mb-0"><strong>Spiele:</strong> eine Zeile pro Spiel mit Aufstellung, Ergebnis und Rating-Änderungen. <strong>Tore:</strong> jedes live erfasste Tor mit Schütze, Schussart und Spielstand. Die Dateien öffnen sich direkt in Excel. „Rangliste“ ohne Saison exportiert die Gesamtwertung.</p>
+</form>
+<section class="k-card">
+  <header class="k-card-head"><h2>Sicherung</h2></header>
+  <p class="mb-3">Alle Spieler, Saisons, Spiele und Tore als JSON-Datei. Ratings, XP und Badges sind nicht enthalten, weil die App sie aus den Spielen neu berechnet.</p>
+  <a class="k-btn-secondary" href="{% url 'kicker:export_file' 'komplett' %}"><i class="fa-solid fa-download"></i> Komplett-Export (JSON)</a>
+</section>
+{% endblock %}

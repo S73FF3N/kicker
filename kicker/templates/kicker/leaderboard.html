@@ -2,6 +2,13 @@
 {% block kicker_title %}Rangliste{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Rangliste</h1>
+<form method="get" class="k-filter">
+  <select name="saison" class="form-select" onchange="this.form.submit()" aria-label="Saison wählen">
+    <option value="gesamt" {% if not season %}selected{% endif %}>Gesamt (ewige Tabelle)</option>
+    {% for s in seasons %}<option value="{{ s.pk }}" {% if season.pk == s.pk %}selected{% endif %}>{{ s.name }}{% if s.is_running %} (läuft){% endif %}</option>{% endfor %}
+  </select>
+</form>
+{% if season %}<p class="text-center k-muted">{{ season.start_date|date:"d.m.Y" }} – {{ season.end_date|date:"d.m.Y" }} · alle starten bei 1000</p>{% endif %}
 {% if rows %}
 <div class="k-card p-0 overflow-hidden">
   <table class="k-table">
@@ -12,7 +19,7 @@
       {% for row in rows %}
       <tr class="{% if row.provisional %}is-provisional{% endif %}{% if row.player.pk == request.user.kicker_player.pk %} is-me{% endif %}">
         <td><span class="k-rank {% if not row.provisional and row.rank <= 3 %}k-rank-{{ row.rank }}{% endif %}">{% if row.provisional %}–{% else %}{{ row.rank }}{% endif %}</span></td>
-        <td><a href="{% url 'kicker:player' row.player.pk %}">{{ row.player.display_name }}</a> <span class="k-lv" title="Level {{ row.level }}">Lv {{ row.level }}</span>{% if row.provisional %} <span class="k-badge-soft" title="Weniger als 8 gewertete Spiele">vorläufig</span>{% endif %}</td>
+        <td><a href="{% url 'kicker:player' row.player.pk %}">{{ row.player.display_name }}</a> <span class="k-lv" title="Level {{ row.level }}">Lv {{ row.level }}</span>{% if row.provisional %} <span class="k-badge-soft" title="Weniger als {{ min_matches }} gewertete Spiele">vorläufig</span>{% endif %}</td>
         <td class="text-end k-rating">{{ row.rating }}</td>
         <td class="text-end d-none d-sm-table-cell">{{ row.matches }}</td>
         <td class="text-end">{{ row.win_rate }} %</td>
@@ -24,8 +31,9 @@
     </tbody>
   </table>
 </div>
-<p class="k-hint mt-2">Rating = vorsichtige Schätzung der Spielstärke (OpenSkill). Neue Spieler starten bei 1000 und bewegen sich anfangs schnell. Ab 8 Spielen zählt man zur Wertung.</p>
+<p class="k-hint mt-2">Rating = vorsichtige Schätzung der Spielstärke (OpenSkill). Neue Spieler starten bei 1000 und bewegen sich anfangs schnell. Ab {{ min_matches }} Spielen zählt man zur Wertung.</p>
 {% else %}
-<div class="k-card"><p class="k-empty">Noch keine gewerteten Spiele.</p></div>
+<div class="k-card"><p class="k-empty">Noch keine gewerteten Spiele{% if season %} in dieser Saison{% endif %}.</p></div>
 {% endif %}
+<p class="k-hint text-center"><a href="{% url 'kicker:seasons' %}">Alle Saisons</a> · <a href="{% url 'kicker:export' %}">Daten exportieren</a></p>
 {% endblock %}

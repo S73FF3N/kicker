@@ -2,6 +2,7 @@
 {% block kicker_title %}Neues Spiel{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Neues Spiel</h1>
+<p class="text-center"><a href="{% url 'kicker:teams' %}"><i class="fa-solid fa-shuffle"></i> Faire Teams auslosen</a></p>
 <form method="post" class="k-form">{% csrf_token %}
   {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
   <div class="k-teams-form">

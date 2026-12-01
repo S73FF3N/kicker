@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, re_path
 
 from . import api, views
 
@@ -15,7 +15,14 @@ urlpatterns = [
     path("spiel/<int:pk>/loeschen/", views.match_delete, name="match_delete"),
     path("spieler/<int:pk>/", views.player_detail, name="player"),
     path("ich/", views.claim_player, name="claim"),
+    path("spiel/<int:pk>/bestaetigen/", views.match_confirm, name="match_confirm"),
+    path("spiel/<int:pk>/ablehnen/", views.match_dispute, name="match_dispute"),
+    path("spiel/<int:pk>/zurueckziehen/", views.match_withdraw, name="match_withdraw"),
     path("badges/", views.badges, name="badges"),
+    path("teams/", views.team_generator, name="teams"),
+    path("saisons/", views.seasons, name="seasons"),
+    path("export/", views.export_page, name="export"),
+    re_path(r"^export/(?P<kind>spiele|tore|komplett)/$", views.export_file, name="export_file"),
     # JSON API for the live screen
     path("api/spiel/<int:pk>/", api.state, name="api_state"),
     path("api/spiel/<int:pk>/tor/", api.goal, name="api_goal"),

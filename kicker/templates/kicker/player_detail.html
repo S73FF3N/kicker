@@ -7,7 +7,7 @@
   <div>
     <h1 class="k-title mb-0">{{ player.display_name }}</h1>
     {% if player.nickname %}<div class="k-muted">{{ player.name }}</div>{% endif %}
-    {% if crowns %}<div class="k-crown-chips">{% for c in crowns %}<span class="k-chip">👑 {{ c.name }}</span>{% endfor %}</div>{% endif %}
+    {% if crowns or season_titles %}<div class="k-crown-chips">{% for s in season_titles %}<a class="k-chip" href="{{ s.get_absolute_url }}">🏆 Meister {{ s.name }}</a>{% endfor %}{% for c in crowns %}<span class="k-chip">👑 {{ c.name }}</span>{% endfor %}</div>{% endif %}
   </div>
 </header>
 
