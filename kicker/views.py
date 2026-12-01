@@ -1,7 +1,9 @@
 from django.contrib import messages
+from django.contrib.auth import views as auth_views
 from django.core.paginator import Paginator
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -332,3 +334,15 @@ def claim_player(request):
         messages.success(request, f"Willkommen in der Kickerliga, {player.display_name}!")
         return redirect("kicker:dashboard")
     return render(request, "kicker/claim.html", {"form": form})
+
+
+class KickerLoginView(auth_views.LoginView):
+    """Login in the Kickerliga's own layout, with the website's user accounts."""
+
+    template_name = "kicker/login.html"
+    redirect_authenticated_user = True
+    next_page = reverse_lazy("kicker:dashboard")
+
+
+class KickerLogoutView(auth_views.LogoutView):
+    next_page = reverse_lazy("kicker:login")

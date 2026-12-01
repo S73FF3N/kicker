@@ -98,3 +98,29 @@ class ViewTests(TestCase):
         self.user.save()
         self.client.post(reverse("kicker:match_delete", args=[m.pk]))
         self.assertFalse(Match.objects.exists())
+
+
+class LoginTests(TestCase):
+    def test_logged_out_lands_on_kicker_login(self):
+        resp = self.client.get(reverse("kicker:leaderboard"))
+        self.assertRedirects(resp, reverse("kicker:login") + "?next=" + reverse("kicker:leaderboard"))
+        page = self.client.get(reverse("kicker:login"))
+        self.assertContains(page, "Anmelden")
+        self.assertNotContains(page, "navbar")
+
+    def test_login_redirects_to_next_and_ich_button(self):
+        user = make_member("anna")  # password "pw"
+        resp = self.client.post(
+            reverse("kicker:login"), {"username": "anna", "password": "pw", "next": reverse("kicker:badges")}
+        )
+        self.assertRedirects(resp, reverse("kicker:badges"))
+        # Without a player, "Ich" leads to the profile set-up …
+        self.assertContains(self.client.get(reverse("kicker:dashboard")), f'href="{reverse("kicker:claim")}"')
+        # … with a player, to the own profile, which offers logging out.
+        player = Player.objects.create(name="Anna", user=user)
+        profile = reverse("kicker:player", args=[player.pk])
+        self.assertContains(self.client.get(reverse("kicker:dashboard")), f'href="{profile}"')
+        self.assertContains(self.client.get(profile), reverse("kicker:logout"))
+        resp = self.client.post(reverse("kicker:logout"))
+        self.assertRedirects(resp, reverse("kicker:login"))
+        self.assertFalse(self.client.session.get("_auth_user_id"))

@@ -1,0 +1,23 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Anmelden{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Kickerliga</h1>
+<form method="post" class="k-card k-form k-login">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger py-2">Benutzername oder Passwort stimmt nicht.</div>{% endif %}
+  <div class="mb-3">
+    <label class="form-label" for="{{ form.username.id_for_label }}">Benutzername</label>
+    <input class="form-control" type="text" name="{{ form.username.html_name }}" id="{{ form.username.id_for_label }}"
+           value="{{ form.username.value|default:'' }}" autocomplete="username" autocapitalize="none" required autofocus>
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="{{ form.password.id_for_label }}">Passwort</label>
+    <input class="form-control" type="password" name="{{ form.password.html_name }}" id="{{ form.password.id_for_label }}"
+           autocomplete="current-password" required>
+  </div>
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="k-btn-big w-100"><i class="fa-solid fa-right-to-bracket"></i> Anmelden</button>
+  {% url 'accounts:password_reset' as reset_url %}
+  {% if reset_url %}<p class="k-hint text-center mt-3 mb-0"><a href="{{ reset_url }}">Passwort vergessen?</a></p>{% endif %}
+</form>
+<p class="k-hint text-center">Es gilt dein Login der buzzinga-Website.</p>
+{% endblock %}

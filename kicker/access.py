@@ -5,6 +5,9 @@ from functools import wraps
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.urls import reverse_lazy
+
+LOGIN_URL = reverse_lazy("kicker:login")
 
 
 def has_access(user):
@@ -12,7 +15,7 @@ def has_access(user):
 
 
 def kicker_required(view):
-    @login_required
+    @login_required(login_url=LOGIN_URL)
     @wraps(view)
     def wrapper(request, *args, **kwargs):
         if not has_access(request.user):

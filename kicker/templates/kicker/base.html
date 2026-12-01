@@ -1,20 +1,31 @@
-{% extends "index.html" %}
-{% load static %}
-{% block title %}{% block kicker_title %}Kickerliga{% endblock %} · Kickerliga{% endblock %}
-{% block head %}
-<link href="{% static 'kicker/kicker.css' %}" rel="stylesheet">
-{% block kicker_head %}{% endblock %}
-{% endblock %}
-{% block content %}
-<div class="kicker">
+{% load static %}<!DOCTYPE html>
+{# A page of its own instead of extending the website's index.html, so the site navbar does not appear in the Kickerliga. #}
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block kicker_title %}Kickerliga{% endblock %} · Kickerliga</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="{% static 'kicker/kicker.css' %}" rel="stylesheet">
+  {% block kicker_head %}{% endblock %}
+</head>
+<body class="k-body">
+<div class="kicker container">
   <nav class="k-subnav" aria-label="Kickerliga">
-    {% with name=request.resolver_match.url_name %}
+    {% with name=request.resolver_match.url_name me=request.user.kicker_player %}
     <a href="{% url 'kicker:dashboard' %}" class="{% if name == 'dashboard' %}active{% endif %}"><i class="fa-solid fa-futbol"></i><span>Start</span></a>
     <a href="{% url 'kicker:leaderboard' %}" class="{% if name == 'leaderboard' %}active{% endif %}"><i class="fa-solid fa-ranking-star"></i><span>Rangliste</span></a>
     <a href="{% url 'kicker:matches' %}" class="{% if name == 'matches' or name == 'match' %}active{% endif %}"><i class="fa-solid fa-clock-rotate-left"></i><span>Spiele</span></a>
     <a href="{% url 'kicker:badges' %}" class="{% if name == 'badges' %}active{% endif %}"><i class="fa-solid fa-medal"></i><span>Badges</span></a>
-    {% if request.user.kicker_player %}
-    <a href="{% url 'kicker:player' request.user.kicker_player.pk %}" class="{% if name == 'player' and player.pk == request.user.kicker_player.pk %}active{% endif %}"><i class="fa-solid fa-user"></i><span>Ich</span></a>
+    {# "Ich" is the login when logged out, the profile set-up without a player, and the own profile otherwise. #}
+    {% if not request.user.is_authenticated %}
+    <a href="{% url 'kicker:login' %}" class="{% if name == 'login' %}active{% endif %}"><i class="fa-solid fa-right-to-bracket"></i><span>Anmelden</span></a>
+    {% elif me %}
+    <a href="{% url 'kicker:player' me.pk %}" class="{% if name == 'player' and player.pk == me.pk %}active{% endif %}"><i class="fa-solid fa-user"></i><span>Ich</span></a>
+    {% else %}
+    <a href="{% url 'kicker:claim' %}" class="{% if name == 'claim' %}active{% endif %}"><i class="fa-solid fa-user"></i><span>Ich</span></a>
     {% endif %}
     {% endwith %}
   </nav>
@@ -29,4 +40,8 @@
 
   {% block kicker_content %}{% endblock %}
 </div>
-{% endblock %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

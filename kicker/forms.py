@@ -42,10 +42,10 @@ class _LineupMixin(_StyledMixin):
 class NewMatchForm(_LineupMixin, forms.Form):
     lineup_fields = ("blue_defender", "blue_attacker", "red_defender", "red_attacker")
 
-    blue_defender = _player_field("Blau – startet hinten")
-    blue_attacker = _player_field("Blau – startet vorne")
-    red_defender = _player_field("Rot – startet hinten")
-    red_attacker = _player_field("Rot – startet vorne")
+    blue_defender = _player_field("Weiß – startet hinten")
+    blue_attacker = _player_field("Weiß – startet vorne")
+    red_defender = _player_field("Schwarz – startet hinten")
+    red_attacker = _player_field("Schwarz – startet vorne")
     target_score = forms.IntegerField(
         label="Gespielt bis", min_value=1, max_value=20, initial=DEFAULT_TARGET_SCORE
     )
@@ -54,12 +54,12 @@ class NewMatchForm(_LineupMixin, forms.Form):
 class ManualMatchForm(_LineupMixin, forms.Form):
     lineup_fields = ("blue_1", "blue_2", "red_1", "red_2")
 
-    blue_1 = _player_field("Blau – Spieler 1")
-    blue_2 = _player_field("Blau – Spieler 2")
-    red_1 = _player_field("Rot – Spieler 1")
-    red_2 = _player_field("Rot – Spieler 2")
-    score_blue = forms.IntegerField(label="Tore Blau", min_value=0, max_value=30)
-    score_red = forms.IntegerField(label="Tore Rot", min_value=0, max_value=30)
+    blue_1 = _player_field("Weiß – Spieler 1")
+    blue_2 = _player_field("Weiß – Spieler 2")
+    red_1 = _player_field("Schwarz – Spieler 1")
+    red_2 = _player_field("Schwarz – Spieler 2")
+    score_blue = forms.IntegerField(label="Tore Weiß", min_value=0, max_value=30)
+    score_red = forms.IntegerField(label="Tore Schwarz", min_value=0, max_value=30)
     played_at = forms.DateTimeField(
         label="Gespielt am",
         widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),

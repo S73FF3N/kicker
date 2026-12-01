@@ -6,6 +6,7 @@ Die App läuft als Teil von [buzzinga-website](https://github.com/S73FF3N/buzzin
 
 ## Funktionen (Phase 1)
 
+- **Teams:** Weiß und Schwarz. Intern heißen sie weiterhin `blue` und `red`, so stehen sie in der Datenbank, der API und den CSS-Klassen.
 - **Live-Spiel:** Mit zwei Taps pro Tor erfasst man Schütze und Schussart: Push, Pull, Bandino, Front-Pin, Snake, Sonstiges oder Eigentor.
   - Die App kennt immer die aktuellen Positionen und zeigt nur Schussarten an, die von dort möglich sind.
   - Nach 5 eigenen Toren wechselt ein Team automatisch. Das zurückliegende Team darf früher wechseln, sobald der Gegner 5 Tore hat. Pro Spiel wechselt jedes Team einmal.
@@ -98,7 +99,11 @@ Katalog und Schwellen stehen in `kicker/gamification.py`, die Vergabelogik in `k
    {% endif %}
    ```
 
-Die Templates erweitern das `index.html` der Website (Blöcke `title`, `head`, `content`, `scripts`) und passen sich damit automatisch an deren Layout an.
+Die Kickerliga hat ein eigenes Seitenlayout ohne die Navbar der Website, im selben dunklen Look. Die einzige Navigation ist die Leiste der Kickerliga (auf dem Handy unten).
+- **Login:** Die Kickerliga hat eine eigene Anmeldeseite unter `/kicker/anmelden/` und nutzt die Benutzerkonten der Website.
+- Wer nicht angemeldet ist, landet dort, und der „Ich“-Button heißt dann „Anmelden“.
+- Angemeldet führt „Ich“ zum eigenen Profil, ohne Spielerprofil zur Seite „Profil anlegen“. Dort gibt es auch „Abmelden“.
+- Gibt es auf der Website die URL `accounts:password_reset`, verlinkt die Anmeldeseite „Passwort vergessen?“.
 
 **Updates:**
 ```bash
@@ -127,7 +132,7 @@ python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
 ```
-Das `devsite/`-Projekt enthält ein Stand-in für das `index.html` der Website. Erreichbar ist die App dann unter http://127.0.0.1:8000/kicker/.
+Erreichbar ist die App dann unter http://127.0.0.1:8000/kicker/.
 
 Tests:
 ```bash

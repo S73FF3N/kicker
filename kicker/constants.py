@@ -1,9 +1,11 @@
 """Shared constants for the kicker league."""
 
+# The keys are stored in the database and used in the API and CSS classes;
+# the teams are shown to players as white and black (TEAM_LABELS).
 BLUE = "blue"
 RED = "red"
 TEAMS = (BLUE, RED)
-TEAM_LABELS = {BLUE: "Blau", RED: "Rot"}
+TEAM_LABELS = {BLUE: "Weiß", RED: "Schwarz"}
 
 DEFENSE = "defense"
 ATTACK = "attack"

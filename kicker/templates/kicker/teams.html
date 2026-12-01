@@ -8,16 +8,16 @@
   <header class="k-card-head"><h2>Vorschlag</h2><span class="k-muted small">{% if best.games_today %}{{ best.games_today }} Spiele heute in dieser Runde{% endif %}</span></header>
   <div class="k-proposal-teams">
     <div class="k-proposal-team k-team-blue">
-      <div class="k-proposal-label">Blau · {{ best.blue_percent }} %</div>
+      <div class="k-proposal-label">Weiß · {{ best.blue_percent }} %</div>
       {% for p in best.blue %}<div class="k-proposal-player">{{ p.display_name }}</div>{% endfor %}
     </div>
     <div class="k-result-vs">:</div>
     <div class="k-proposal-team k-team-red">
-      <div class="k-proposal-label">Rot · {{ best.red_percent }} %</div>
+      <div class="k-proposal-label">Schwarz · {{ best.red_percent }} %</div>
       {% for p in best.red %}<div class="k-proposal-player">{{ p.display_name }}</div>{% endfor %}
     </div>
   </div>
-  <div class="k-odds" role="img" aria-label="Siegchance Blau {{ best.blue_percent }} %, Rot {{ best.red_percent }} %">
+  <div class="k-odds" role="img" aria-label="Siegchance Weiß {{ best.blue_percent }} %, Schwarz {{ best.red_percent }} %">
     <span class="k-odds-blue" style="width: {{ best.blue_percent }}%"></span>
   </div>
   {% if best.repeats %}<p class="k-hint mb-2">Hinweis: {% if best.repeats == 1 %}Ein Team hat{% else %}Diese Teams haben{% endif %} heute schon zusammen gespielt – es gibt keine ausgeglichenere Alternative.</p>{% endif %}
