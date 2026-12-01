@@ -1,6 +1,7 @@
 {% extends "kicker/base.html" %}
 {% block kicker_title %}Spiel{% endblock %}
 {% block kicker_content %}
+{% if just_finished %}<canvas class="k-confetti" data-confetti aria-hidden="true"></canvas>{% endif %}
 {% if just_finished %}
 <div class="k-finish-banner">
   {% if match.winner %}<i class="fa-solid fa-trophy"></i> {% if match.winner == 'blue' %}Blau{% else %}Rot{% endif %} gewinnt!{% else %}Unentschieden – nicht gewertet{% endif %}
@@ -20,6 +21,13 @@
         <span class="k-delta {% if row.change.delta >= 0 %}k-up{% else %}k-down{% endif %}">{% if row.change.delta >= 0 %}+{% endif %}{{ row.change.delta }}</span>
         <span class="k-muted small">→ {{ row.change.rating }}</span>
         {% endif %}
+        {% if row.reward %}
+        <div class="k-reward">
+          <span class="k-xp-chip">+{{ row.reward.xp }} XP</span>
+          {% if row.reward.level_up %}<span class="k-levelup-chip">⬆ Level {{ row.reward.level }} · {{ row.reward.title }}</span>{% endif %}
+          {% for b in row.reward.badges %}{% if not b.private or row.player.pk == request.user.kicker_player.pk %}<span class="k-mini-badge" title="{{ b.name }}: {{ b.description }}">{{ b.icon }}</span>{% endif %}{% endfor %}
+        </div>
+        {% endif %}
       </li>
       {% endfor %}
     </ul>
@@ -33,6 +41,22 @@
   {% if match.is_shortened and match.winner %} · verkürzt (bis {{ match.target_score }} geplant){% endif %}
   {% if not match.winner %} · nicht gewertet{% endif %}
 </p>
+
+{% if has_badges %}
+<section class="k-card">
+  <header class="k-card-head"><h2>Neue Badges</h2></header>
+  <div class="k-badge-grid">
+    {% for t in teams %}{% for row in t.players %}{% for b in row.reward.badges %}
+    {% if not b.private or row.player.pk == request.user.kicker_player.pk %}
+    <div class="k-unlock">
+      {% include "kicker/partials/badge_tile.html" with badge=b owned=True %}
+      <span class="k-unlock-who">{{ row.player.display_name }}</span>
+    </div>
+    {% endif %}
+    {% endfor %}{% endfor %}{% endfor %}
+  </div>
+</section>
+{% endif %}
 
 {% if events %}
 <section class="k-card">
@@ -62,4 +86,8 @@
   </form>
   {% endif %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+{% if just_finished %}{% load static %}<script src="{% static 'kicker/confetti.js' %}"></script>{% endif %}
 {% endblock %}

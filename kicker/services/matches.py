@@ -13,7 +13,7 @@ from ..constants import (
 )
 from ..models import Match, MatchEvent, Player
 from . import lineup
-from .rating import recompute_ratings
+from .recompute import recompute_all
 
 
 class StaleState(Exception):
@@ -88,7 +88,7 @@ def create_manual_match(*, blue, red, score_blue, score_red, played_at, user, ta
         ended_at=played_at,
         created_by=user,
     )
-    recompute_ratings()
+    recompute_all()
     return match
 
 
@@ -155,7 +155,7 @@ def finish(match_id, *, expected_seq=None):
     match.status = Match.FINISHED
     match.ended_at = timezone.now()
     match.save(update_fields=["status", "ended_at"])
-    recompute_ratings()
+    recompute_all()
     return match
 
 
@@ -170,7 +170,7 @@ def abort(match_id):
 @transaction.atomic
 def delete_match(match):
     match.delete()
-    recompute_ratings()
+    recompute_all()
 
 
 # ---------------------------------------------------------------- serialise

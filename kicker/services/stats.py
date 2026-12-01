@@ -38,6 +38,9 @@ def leaderboard(trend_days=7):
         if snap.played_at >= since:
             c["trend"] += snap.delta
 
+    from ..gamification import level_for_xp
+
+    xp = player_xp()
     rows = []
     for player in Player.objects.filter(active=True, pk__in=latest.keys()):
         c = counts[player.pk]
@@ -50,6 +53,7 @@ def leaderboard(trend_days=7):
                 "win_rate": round(100 * c["wins"] / c["matches"]) if c["matches"] else 0,
                 "trend": c["trend"],
                 "trend_abs": abs(c["trend"]),
+                "level": level_for_xp(xp.get(player.pk, 0)),
                 "provisional": c["matches"] < PROVISIONAL_MATCHES,
             }
         )
@@ -149,3 +153,218 @@ def player_profile(player):
 def rating_changes(match):
     """player_id -> RatingSnapshot for one match."""
     return {s.player_id: s for s in match.ratings.all()}
+
+
+# ------------------------------------------------------------------ gamification
+def player_xp(player_ids=None):
+    """player_id -> total XP."""
+    from django.db.models import Sum
+
+    from ..models import XPEntry
+
+    qs = XPEntry.objects.all()
+    if player_ids is not None:
+        qs = qs.filter(player_id__in=player_ids)
+    return {row["player_id"]: row["total"] for row in qs.values("player_id").annotate(total=Sum("xp"))}
+
+
+def shot_counts(player_ids=None):
+    """player_id -> Counter(shot_type) of live goals in finished matches (no own goals)."""
+    qs = MatchEvent.objects.filter(kind=MatchEvent.GOAL, match__status=Match.FINISHED).exclude(
+        shot_type=OWN_GOAL
+    )
+    if player_ids is not None:
+        qs = qs.filter(scorer_id__in=player_ids)
+    counts = defaultdict(lambda: defaultdict(int))
+    for pid, shot in qs.values_list("scorer_id", "shot_type"):
+        counts[pid][shot] += 1
+    return counts
+
+
+def crowns():
+    """shot type -> {"player", "count", "name"}: most goals, first to reach wins ties."""
+    from ..gamification import CROWN_MIN_GOALS, CROWN_NAMES, SKILL_KEYS
+
+    running = defaultdict(lambda: defaultdict(int))
+    leader = {}
+    goals = (
+        MatchEvent.objects.filter(
+            kind=MatchEvent.GOAL, match__status=Match.FINISHED, shot_type__in=SKILL_KEYS
+        )
+        .order_by("match__ended_at", "match_id", "seq")
+        .values_list("scorer_id", "shot_type")
+    )
+    for pid, shot in goals:
+        running[shot][pid] += 1
+        count = running[shot][pid]
+        if count >= CROWN_MIN_GOALS and (shot not in leader or count > leader[shot][1]):
+            leader[shot] = (pid, count)
+    players = Player.objects.in_bulk([pid for pid, _ in leader.values()])
+    return {
+        shot: {"player": players[pid], "count": count, "name": CROWN_NAMES[shot], "shot": shot}
+        for shot, (pid, count) in leader.items()
+    }
+
+
+def visible_badges(player, viewer):
+    """Badges of ``player`` that ``viewer`` may see (private ones only for the owner)."""
+    from ..gamification import BADGES_BY_KEY
+    from ..models import PlayerBadge
+
+    own = viewer is not None and viewer.pk == player.pk
+    out = []
+    for pb in PlayerBadge.objects.filter(player=player).order_by("-unlocked_at"):
+        badge = BADGES_BY_KEY.get(pb.key)
+        if badge and (own or not badge.private):
+            out.append({"badge": badge, "unlocked_at": pb.unlocked_at, "match_id": pb.match_id})
+    return out
+
+
+def player_counters(player):
+    """Values of the badge counters (see Badge.counter) for one player.
+
+    Computed directly from the player's own matches, which is much cheaper
+    than replaying the whole history.
+    """
+    from collections import Counter
+
+    from ..gamification import SKILL_KEYS
+
+    matches = list(_player_matches(player).order_by("ended_at", "id"))
+    wins = streak = close_wins = 0
+    partners_won, duo = set(), Counter()
+    for m in matches:
+        team = m.team_of(player)
+        if m.winner is None:
+            continue
+        if m.winner == team:
+            wins += 1
+            streak += 1
+            mates = m.blue_players if team == "blue" else m.red_players
+            partner = next(p for p in mates if p.pk != player.pk)
+            partners_won.add(partner.pk)
+            duo[partner.pk] += 1
+            if abs(m.score_blue - m.score_red) == 1:
+                close_wins += 1
+        else:
+            streak = 0
+    shots = shot_counts([player.pk]).get(player.pk, {})
+    last = RatingSnapshot.objects.filter(player=player).order_by("-played_at", "-id").first()
+    return {
+        "matches": len(matches),
+        "wins": wins,
+        "streak": streak,
+        "close_wins": close_wins,
+        "partners_won": len(partners_won),
+        "best_duo": max(duo.values(), default=0),
+        "shot_kinds": sum(1 for k in SKILL_KEYS if shots.get(k)),
+        "rating": last.rating if last else None,
+    }
+
+
+def badge_progress(player):
+    """Counter-based badges not yet unlocked, with progress, best first."""
+    from ..gamification import BADGES
+    from ..models import PlayerBadge
+
+    owned = set(PlayerBadge.objects.filter(player=player).values_list("key", flat=True))
+    counters = player_counters(player)
+    out = []
+    for badge in BADGES:
+        if not badge.counter or badge.hidden or badge.key in owned:
+            continue
+        value = counters[badge.counter]
+        if value is None:  # e.g. no rating yet
+            continue
+        current = min(value, badge.target)
+        out.append({"badge": badge, "current": current, "target": badge.target,
+                    "progress": round(100 * current / badge.target)})
+    out.sort(key=lambda r: -r["progress"])
+    return out
+
+
+def player_gamification(player, viewer):
+    from ..gamification import SKILL_KEYS, level_info, skill_info
+
+    xp = player_xp([player.pk]).get(player.pk, 0)
+    counts = shot_counts([player.pk]).get(player.pk, {})
+    skills = [skill_info(k, counts.get(k, 0)) for k in SKILL_KEYS]
+    held = [c for c in crowns().values() if c["player"].pk == player.pk]
+    return {
+        "level": level_info(xp),
+        "skills": skills,
+        "skills_any": any(s["count"] for s in skills),
+        "radar": {"labels": [s["label"] for s in skills], "values": [s["radar"] for s in skills]},
+        "badges": visible_badges(player, viewer),
+        "crowns": held,
+        "attributes": player_attributes(player),
+    }
+
+
+def player_attributes(player):
+    """Derived play-style values: nerves (close games) and teamplay."""
+    matches = list(_player_matches(player))
+    close = [m for m in matches if m.winner and abs(m.score_blue - m.score_red) <= 2]
+    close_wins = sum(1 for m in close if m.winner == m.team_of(player))
+    partners, partners_won = set(), set()
+    for m in matches:
+        team = m.team_of(player)
+        mates = m.blue_players if team == "blue" else m.red_players
+        partner = next(p for p in mates if p.pk != player.pk)
+        partners.add(partner.pk)
+        if m.winner == team:
+            partners_won.add(partner.pk)
+    others = Player.objects.filter(active=True).exclude(pk=player.pk).count()
+    return {
+        "nerves": round(100 * close_wins / len(close)) if len(close) >= 3 else None,
+        "close_games": len(close),
+        "partners": len(partners),
+        "partners_won": len(partners_won),
+        "teamplay": round(100 * len(partners_won) / others) if others else 0,
+    }
+
+
+def badge_gallery(viewer):
+    from ..gamification import BADGES, CATEGORIES
+    from ..models import PlayerBadge
+
+    owners = defaultdict(set)
+    for pid, key in PlayerBadge.objects.values_list("player_id", "key"):
+        owners[key].add(pid)
+    mine = {key for key, pids in owners.items() if viewer is not None and viewer.pk in pids}
+    total = Player.objects.filter(active=True).count() or 1
+    categories = []
+    for cat, label in CATEGORIES:
+        items = []
+        for badge in BADGES:
+            if badge.category != cat:
+                continue
+            owned = badge.key in mine
+            items.append(
+                {
+                    "badge": badge,
+                    "owned": owned,
+                    "secret": badge.hidden and not owned,
+                    "share": round(100 * len(owners[badge.key]) / total),
+                }
+            )
+        categories.append({"key": cat, "label": label, "items": items})
+    return {"categories": categories, "owned": len(mine), "total": len(BADGES)}
+
+
+def match_rewards(match):
+    """player_id -> {"xp", "breakdown", "level_up", "level", "title", "badges"}."""
+    from ..gamification import BADGES_BY_KEY, title_for_level
+
+    rewards = {}
+    for entry in match.xp_entries.all():
+        badges = [BADGES_BY_KEY[b["badge"]] for b in entry.breakdown if b.get("badge") in BADGES_BY_KEY]
+        rewards[entry.player_id] = {
+            "xp": entry.xp,
+            "breakdown": entry.breakdown,
+            "level_up": entry.level_after > entry.level_before,
+            "level": entry.level_after,
+            "title": title_for_level(entry.level_after),
+            "badges": badges,
+        }
+    return rewards

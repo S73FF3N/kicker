@@ -12,6 +12,7 @@
     <a href="{% url 'kicker:dashboard' %}" class="{% if name == 'dashboard' %}active{% endif %}"><i class="fa-solid fa-futbol"></i><span>Start</span></a>
     <a href="{% url 'kicker:leaderboard' %}" class="{% if name == 'leaderboard' %}active{% endif %}"><i class="fa-solid fa-ranking-star"></i><span>Rangliste</span></a>
     <a href="{% url 'kicker:matches' %}" class="{% if name == 'matches' or name == 'match' %}active{% endif %}"><i class="fa-solid fa-clock-rotate-left"></i><span>Spiele</span></a>
+    <a href="{% url 'kicker:badges' %}" class="{% if name == 'badges' %}active{% endif %}"><i class="fa-solid fa-medal"></i><span>Badges</span></a>
     {% if request.user.kicker_player %}
     <a href="{% url 'kicker:player' request.user.kicker_player.pk %}" class="{% if name == 'player' and player.pk == request.user.kicker_player.pk %}active{% endif %}"><i class="fa-solid fa-user"></i><span>Ich</span></a>
     {% endif %}

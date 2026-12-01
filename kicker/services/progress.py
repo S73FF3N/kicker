@@ -1,0 +1,291 @@
+"""XP, levels and badges, derived by replaying the whole match history.
+
+Like ratings, progress is never edited directly: :func:`recompute_progress`
+walks through all finished matches in chronological order and rebuilds
+:class:`XPEntry` and :class:`PlayerBadge`. Corrections in the admin therefore
+fix badges and XP automatically. Must run *after* the ratings are rebuilt,
+because some badges depend on them.
+"""
+
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+
+from django.db import transaction
+from django.utils import timezone
+
+from ..constants import BLUE, OTHER, OWN_GOAL, PROVISIONAL_MATCHES, RED, other_team
+from ..gamification import (
+    BADGES,
+    BADGES_BY_KEY,
+    SKILL_KEYS,
+    XP_FIRST_OF_DAY,
+    XP_GOAL,
+    XP_MATCH,
+    XP_SHUTOUT,
+    XP_WIN,
+    level_for_xp,
+)
+from . import lineup
+
+COMEBACK_DEFICIT = 5
+GIANT_KILLER_GAP = 100
+
+
+@dataclass
+class PlayerProgress:
+    matches: int = 0
+    wins: int = 0
+    streak: int = 0  # current winning streak
+    close_wins: int = 0
+    rating: int = 0
+    rated_matches: int = 0
+    xp: int = 0
+    shot_goals: Counter = field(default_factory=Counter)
+    partners_won: set = field(default_factory=set)
+    duo_wins: Counter = field(default_factory=Counter)
+    games_per_day: Counter = field(default_factory=Counter)
+    frontpin_per_day: Counter = field(default_factory=Counter)
+    own_goals: int = 0
+    badges: dict = field(default_factory=dict)  # key -> (match, datetime)
+
+    # Counters referenced by Badge.counter
+    def counter(self, name):
+        if name == "partners_won":
+            return len(self.partners_won)
+        if name == "best_duo":
+            return max(self.duo_wins.values(), default=0)
+        if name == "shot_kinds":
+            return sum(1 for k in SKILL_KEYS if self.shot_goals[k] > 0)
+        return getattr(self, name)
+
+
+@dataclass
+class LiveFacts:
+    """Facts about a live-recorded match, computed once per match."""
+
+    goals_by: Counter = field(default_factory=Counter)  # player -> goals (no own goals)
+    shots_by: dict = field(default_factory=lambda: defaultdict(Counter))
+    own_goals_by: Counter = field(default_factory=Counter)
+    max_deficit: dict = field(default_factory=lambda: {BLUE: 0, RED: 0})
+    swapped_early: set = field(default_factory=set)
+    winning_goal_by: int | None = None
+    hattrick: set = field(default_factory=set)
+    specialist: set = field(default_factory=set)
+
+
+def live_facts(match, events):
+    facts = LiveFacts()
+    try:
+        state = lineup.replay(match.lineup, events, target=match.target_score)
+    except lineup.RuleError:
+        return facts  # corrupted history (e.g. edited in the admin): skip live badges
+    run_player, run_len, run_shot, run_shot_len = None, 0, None, 0
+    for record in state.records:
+        ev = record.event
+        if ev.kind == lineup.SWAP:
+            facts.swapped_early.add(ev.team)
+            continue
+        for team in (BLUE, RED):
+            deficit = record.score[other_team(team)] - record.score[team]
+            facts.max_deficit[team] = max(facts.max_deficit[team], deficit)
+        if ev.shot_type == OWN_GOAL:
+            facts.own_goals_by[ev.scorer] += 1
+            run_player, run_len, run_shot, run_shot_len = None, 0, None, 0
+            continue
+        facts.goals_by[ev.scorer] += 1
+        facts.shots_by[ev.scorer][ev.shot_type] += 1
+        # consecutive goals of the match by the same player
+        if ev.scorer == run_player:
+            run_len += 1
+            if ev.shot_type == run_shot and ev.shot_type != OTHER:
+                run_shot_len += 1
+            else:
+                run_shot, run_shot_len = ev.shot_type, 1
+        else:
+            run_player, run_len, run_shot, run_shot_len = ev.scorer, 1, ev.shot_type, 1
+        if run_len >= 3:
+            facts.hattrick.add(ev.scorer)
+        if run_shot_len >= 3 and run_shot != OTHER:
+            facts.specialist.add(ev.scorer)
+    winner = state.winner
+    if winner and state.records:
+        last = state.records[-1].event
+        if last.kind == lineup.GOAL and last.team == winner and last.shot_type != OWN_GOAL:
+            facts.winning_goal_by = last.scorer
+    return facts
+
+
+def _events_by_match(match_ids):
+    from ..models import MatchEvent
+
+    grouped = defaultdict(list)
+    for e in MatchEvent.objects.filter(match_id__in=match_ids).order_by("match_id", "seq"):
+        grouped[e.match_id].append(
+            lineup.Event(kind=e.kind, team=e.team, scorer=e.scorer_id, shot_type=e.shot_type or None)
+        )
+    return grouped
+
+
+def replay_history():
+    """Replay all finished matches. Returns (progress, xp_entries, badges).
+
+    ``xp_entries``: list of dicts per (player, match).
+    ``badges``: list of (player_id, key, match, unlocked_at).
+    """
+    from ..models import Match, RatingSnapshot
+
+    matches = list(Match.objects.filter(status=Match.FINISHED).order_by("ended_at", "id"))
+    events = _events_by_match([m.pk for m in matches if m.mode == Match.MODE_LIVE])
+    snaps = defaultdict(dict)
+    for s in RatingSnapshot.objects.all():
+        snaps[s.match_id][s.player_id] = s
+
+    progress = defaultdict(PlayerProgress)
+    xp_entries = []
+    unlocked = []
+
+    def unlock(pid, key, match, extra):
+        ps = progress[pid]
+        if key in ps.badges:
+            return
+        ps.badges[key] = (match, match.ended_at)
+        unlocked.append((pid, key, match, match.ended_at))
+        extra.append({"label": f"Badge: {BADGES_BY_KEY[key].name}", "xp": BADGES_BY_KEY[key].xp, "badge": key})
+
+    for match in matches:
+        facts = live_facts(match, events.get(match.pk, [])) if match.mode == Match.MODE_LIVE else None
+        match_snaps = snaps.get(match.pk, {})
+        local = timezone.localtime(match.ended_at)
+        day = local.date()
+        winner = match.winner
+
+        # pre-match average ratings per team (for the giant killer badge)
+        pre = {}
+        for team, ids in ((BLUE, match.lineup[:2]), (RED, match.lineup[2:])):
+            if all(pid in match_snaps for pid in ids):
+                pre[team] = sum(match_snaps[p].rating - match_snaps[p].delta for p in ids) / 2
+
+        awards = {}
+        for team, ids in ((BLUE, match.lineup[:2]), (RED, match.lineup[2:])):
+            score_for = match.score_blue if team == BLUE else match.score_red
+            score_against = match.score_red if team == BLUE else match.score_blue
+            won = winner == team
+            lost = winner is not None and not won
+            for pid in ids:
+                partner = ids[1] if pid == ids[0] else ids[0]
+                ps = progress[pid]
+                breakdown = [{"label": "Spiel", "xp": XP_MATCH}]
+                badge_xp = []
+
+                ps.matches += 1
+                if ps.games_per_day[day] == 0:
+                    breakdown.append({"label": "Erstes Spiel des Tages", "xp": XP_FIRST_OF_DAY})
+                ps.games_per_day[day] += 1
+                if won:
+                    ps.wins += 1
+                    ps.streak += 1
+                    ps.partners_won.add(partner)
+                    ps.duo_wins[partner] += 1
+                    breakdown.append({"label": "Sieg", "xp": XP_WIN})
+                    if score_for - score_against == 1:
+                        ps.close_wins += 1
+                    if score_against == 0:
+                        breakdown.append({"label": "Zu-Null-Sieg", "xp": XP_SHUTOUT})
+                elif lost:
+                    ps.streak = 0
+                if pid in match_snaps:
+                    ps.rating = match_snaps[pid].rating
+                    ps.rated_matches += 1
+
+                if facts:
+                    goals = facts.goals_by[pid]
+                    if goals:
+                        breakdown.append({"label": f"{goals} Tor{'e' if goals != 1 else ''}", "xp": goals * XP_GOAL})
+                    ps.shot_goals.update(facts.shots_by[pid])
+                    ps.frontpin_per_day[day] += facts.shots_by[pid]["frontpin"]
+                    ps.own_goals += facts.own_goals_by[pid]
+
+                # ---- badges
+                for badge in BADGES:
+                    if badge.counter and ps.counter(badge.counter) >= badge.target:
+                        unlock(pid, badge.key, match, badge_xp)
+                if won and score_against == 0:
+                    unlock(pid, "shutout", match, badge_xp)
+                if won and score_for - score_against == 1:
+                    unlock(pid, "nerves", match, badge_xp)
+                if won and team in pre and pre[other_team(team)] - pre[team] >= GIANT_KILLER_GAP:
+                    unlock(pid, "giant_killer", match, badge_xp)
+                if lost and score_for == 0:
+                    unlock(pid, "under_the_table", match, badge_xp)
+                if local.hour < 9:
+                    unlock(pid, "early_bird", match, badge_xp)
+                if local.weekday() == 4 and local.hour >= 16:
+                    unlock(pid, "after_work", match, badge_xp)
+                if ps.games_per_day[day] >= 3:
+                    unlock(pid, "double_shift", match, badge_xp)
+                if facts:
+                    shots = facts.shots_by[pid]
+                    if won and facts.max_deficit[team] >= COMEBACK_DEFICIT:
+                        unlock(pid, "comeback", match, badge_xp)
+                    if won and team in facts.swapped_early:
+                        unlock(pid, "swap_master", match, badge_xp)
+                    if facts.winning_goal_by == pid:
+                        unlock(pid, "match_winner", match, badge_xp)
+                    if pid in facts.hattrick:
+                        unlock(pid, "hattrick", match, badge_xp)
+                    if pid in facts.specialist:
+                        unlock(pid, "specialist", match, badge_xp)
+                    if facts.goals_by[pid] >= 7:
+                        unlock(pid, "one_man_show", match, badge_xp)
+                    if shots["bandino"]:
+                        unlock(pid, "bandino_debut", match, badge_xp)
+                    if shots["snake"] >= 3:
+                        unlock(pid, "snake_charmer", match, badge_xp)
+                    if all(shots[k] for k in SKILL_KEYS):
+                        unlock(pid, "allrounder", match, badge_xp)
+                    if ps.frontpin_per_day[day] >= 5:
+                        unlock(pid, "pin_wall", match, badge_xp)
+                    if facts.own_goals_by[pid]:
+                        unlock(pid, "unlucky", match, badge_xp)
+
+                awards[pid] = breakdown + badge_xp
+
+        # Platz 1: best established rating after this match
+        established = [(ps.rating, pid) for pid, ps in progress.items() if ps.rated_matches >= PROVISIONAL_MATCHES]
+        if established:
+            leader = max(established)[1]
+            extra = awards.setdefault(leader, [])
+            unlock(leader, "number_one", match, extra)
+
+        for pid, breakdown in awards.items():
+            ps = progress[pid]
+            gained = sum(item["xp"] for item in breakdown)
+            before = level_for_xp(ps.xp)
+            ps.xp += gained
+            xp_entries.append(
+                {
+                    "player_id": pid,
+                    "match": match,
+                    "xp": gained,
+                    "breakdown": breakdown,
+                    "level_before": before,
+                    "level_after": level_for_xp(ps.xp),
+                    "earned_at": match.ended_at,
+                }
+            )
+
+    return progress, xp_entries, unlocked
+
+
+@transaction.atomic
+def recompute_progress():
+    from ..models import PlayerBadge, XPEntry
+
+    _, xp_entries, unlocked = replay_history()
+    XPEntry.objects.all().delete()
+    PlayerBadge.objects.all().delete()
+    XPEntry.objects.bulk_create(XPEntry(**entry) for entry in xp_entries)
+    PlayerBadge.objects.bulk_create(
+        PlayerBadge(player_id=pid, key=key, match=match, unlocked_at=at) for pid, key, match, at in unlocked
+    )
+    return len(xp_entries), len(unlocked)

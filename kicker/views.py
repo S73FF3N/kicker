@@ -16,12 +16,23 @@ _MATCH_RELATED = ("blue_defender", "blue_attacker", "red_defender", "red_attacke
 
 @kicker_required
 def dashboard(request):
+    from .gamification import level_info
+
     board = stats.leaderboard()
+    me = current_player(request.user)
+    progress = None
+    if me:
+        progress = {
+            "level": level_info(stats.player_xp([me.pk]).get(me.pk, 0)),
+            "next_badges": stats.badge_progress(me)[:2],
+        }
     return render(
         request,
         "kicker/dashboard.html",
         {
-            "me": current_player(request.user),
+            "me": me,
+            "progress": progress,
+            "crowns": sorted(stats.crowns().values(), key=lambda c: c["name"]),
             "top": board[:5],
             "live_matches": Match.objects.filter(status=Match.LIVE).select_related(*_MATCH_RELATED),
             "recent": Match.objects.filter(status=Match.FINISHED)
@@ -84,6 +95,7 @@ def match_detail(request, pk):
     if match.status == Match.LIVE:
         return redirect("kicker:live", pk)
     changes = stats.rating_changes(match)
+    rewards = stats.match_rewards(match)
     teams = []
     for team, players in (("blue", match.blue_players), ("red", match.red_players)):
         teams.append(
@@ -92,7 +104,10 @@ def match_detail(request, pk):
                 "label": TEAM_LABELS[team],
                 "score": match.score_blue if team == "blue" else match.score_red,
                 "won": match.winner == team,
-                "players": [{"player": p, "change": changes.get(p.pk)} for p in players],
+                "players": [
+                    {"player": p, "change": changes.get(p.pk), "reward": rewards.get(p.pk)}
+                    for p in players
+                ],
             }
         )
     state = match_service.state_to_dict(match) if match.mode == Match.MODE_LIVE else None
@@ -104,6 +119,7 @@ def match_detail(request, pk):
             "teams": teams,
             "events": state["events"] if state else [],
             "just_finished": request.GET.get("neu") == "1",
+            "has_badges": any(r["badges"] for r in rewards.values()),
         },
     )
 
@@ -147,7 +163,14 @@ def player_detail(request, pk):
     player = get_object_or_404(Player, pk=pk)
     profile = stats.player_profile(player)
     profile["recent_matches"] = profile["matches"][:10]
+    profile.update(stats.player_gamification(player, current_player(request.user)))
     return render(request, "kicker/player_detail.html", profile)
+
+
+@kicker_required
+def badges(request):
+    gallery = stats.badge_gallery(current_player(request.user))
+    return render(request, "kicker/badges.html", gallery)
 
 
 @kicker_required
