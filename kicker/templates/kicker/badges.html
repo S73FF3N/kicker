@@ -1,0 +1,18 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Badges{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Badges</h1>
+<p class="text-center k-muted">Du hast <strong class="text-light">{{ owned }}</strong> von {{ total }} Badges.
+  <span class="k-rarity-legend"><span class="k-dot k-rarity-common"></span>gewöhnlich <span class="k-dot k-rarity-rare"></span>selten <span class="k-dot k-rarity-epic"></span>episch</span></p>
+{% for cat in categories %}
+<section class="k-card">
+  <header class="k-card-head"><h2>{{ cat.label }}</h2></header>
+  <div class="k-badge-grid">
+    {% for item in cat.items %}
+    {% include "kicker/partials/badge_tile.html" with badge=item.badge owned=item.owned secret=item.secret share=item.share %}
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+<p class="k-hint text-center">Badges geben Bonus-XP: gewöhnlich +25, selten +50, episch +100. „Drama“-Badges gibt es nur bei live erfassten Spielen.</p>
+{% endblock %}

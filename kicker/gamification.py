@@ -1,0 +1,194 @@
+"""Catalogue of levels, shot skills and badges (pure data + small helpers)."""
+
+from dataclasses import dataclass
+
+from .constants import SHOT_TYPES
+
+# --------------------------------------------------------------------- XP
+XP_MATCH = 20  # every finished match
+XP_WIN = 10
+XP_GOAL = 2  # per live-recorded goal (no own goals)
+XP_FIRST_OF_DAY = 5
+XP_SHUTOUT = 10
+
+# --------------------------------------------------------------------- levels
+MAX_LEVEL = 50
+
+TITLES = [
+    (1, "Bankwärmer"),
+    (3, "Ballholer"),
+    (5, "Kurbler"),
+    (8, "Stangenakrobat"),
+    (11, "Bandenkünstler"),
+    (15, "Torjäger"),
+    (20, "Kickerprofi"),
+    (25, "Tischmeister"),
+    (30, "Kurbel-Virtuose"),
+    (40, "Kickerlegende"),
+    (50, "Kickergott"),
+]
+
+
+def xp_for_level(level):
+    """Total XP needed to reach ``level`` (level 1 = 0 XP).
+
+    Calibrated for ~2 matches per player and week: about level 12-14 after
+    one year, level 50 is a multi-year goal.
+    """
+    return 25 * (level - 1) * (level + 2)
+
+
+def level_for_xp(xp):
+    level = 1
+    while level < MAX_LEVEL and xp >= xp_for_level(level + 1):
+        level += 1
+    return level
+
+
+def title_for_level(level):
+    title = TITLES[0][1]
+    for min_level, name in TITLES:
+        if level >= min_level:
+            title = name
+    return title
+
+
+def level_info(xp):
+    level = level_for_xp(xp)
+    floor = xp_for_level(level)
+    if level >= MAX_LEVEL:
+        return {"level": level, "title": title_for_level(level), "xp": xp, "progress": 100,
+                "into_level": xp - floor, "level_span": 0, "to_next": 0}
+    ceil = xp_for_level(level + 1)
+    return {
+        "level": level,
+        "title": title_for_level(level),
+        "xp": xp,
+        "into_level": xp - floor,
+        "level_span": ceil - floor,
+        "to_next": ceil - xp,
+        "progress": round(100 * (xp - floor) / (ceil - floor)),
+    }
+
+
+# --------------------------------------------------------------------- skills
+TIER_NAMES = ["–", "Bronze", "Silber", "Gold", "Meister"]
+
+# shot type -> goals needed for Bronze, Silber, Gold, Meister
+SKILL_THRESHOLDS = {
+    "push": (10, 40, 100, 250),
+    "pull": (10, 40, 100, 250),
+    "bandino": (5, 20, 50, 100),
+    "frontpin": (5, 25, 60, 150),
+    "snake": (5, 20, 50, 100),
+}
+SKILL_KEYS = list(SKILL_THRESHOLDS)
+
+CROWN_NAMES = {
+    "push": "Push-Krone",
+    "pull": "Pull-Krone",
+    "bandino": "Banden-Krone",
+    "frontpin": "Pin-Krone",
+    "snake": "Snake-Krone",
+}
+CROWN_MIN_GOALS = 3
+
+
+def skill_info(key, count):
+    thresholds = SKILL_THRESHOLDS[key]
+    tier = sum(1 for t in thresholds if count >= t)
+    prev = thresholds[tier - 1] if tier else 0
+    if tier < len(thresholds):
+        nxt = thresholds[tier]
+        fraction = (count - prev) / (nxt - prev)
+    else:
+        nxt = None
+        fraction = 0.0
+    return {
+        "key": key,
+        "label": SHOT_TYPES[key][0],
+        "count": count,
+        "tier": tier,
+        "tier_name": TIER_NAMES[tier],
+        "next": nxt,
+        "progress": round(100 * fraction) if nxt else 100,
+        "radar": round(tier + fraction, 2),  # 0 .. 4 for the radar chart
+    }
+
+
+# --------------------------------------------------------------------- badges
+RARITY_XP = {"common": 25, "rare": 50, "epic": 100}
+RARITY_LABELS = {"common": "Gewöhnlich", "rare": "Selten", "epic": "Episch"}
+
+CATEGORIES = [
+    ("milestone", "Meilensteine"),
+    ("performance", "Leistung"),
+    ("team", "Teamplay"),
+    ("drama", "Drama"),
+    ("shots", "Schüsse"),
+    ("fun", "Spaß"),
+]
+
+
+@dataclass(frozen=True)
+class Badge:
+    key: str
+    name: str
+    description: str
+    icon: str
+    category: str
+    rarity: str = "common"
+    hidden: bool = False  # description hidden until unlocked
+    private: bool = False  # only the owner sees it on the profile
+    counter: str | None = None  # name of a progress counter (see progress.py)
+    target: int | None = None
+
+    @property
+    def xp(self):
+        return RARITY_XP[self.rarity]
+
+
+BADGES = [
+    # Meilensteine
+    Badge("first_match", "Anpfiff", "Dein erstes Spiel.", "🎬", "milestone", counter="matches", target=1),
+    Badge("first_win", "Erster Sieg", "Dein erstes gewonnenes Spiel.", "🥇", "milestone", counter="wins", target=1),
+    Badge("matches_10", "Stammgast", "10 Spiele gespielt.", "🪑", "milestone", counter="matches", target=10),
+    Badge("matches_50", "Inventar", "50 Spiele gespielt.", "🗄️", "milestone", "rare", counter="matches", target=50),
+    Badge("matches_100", "Tischbesitzer", "100 Spiele gespielt.", "🏠", "milestone", "epic", counter="matches", target=100),
+    Badge("matches_250", "Urgestein", "250 Spiele gespielt.", "🗿", "milestone", "epic", counter="matches", target=250),
+    # Leistung
+    Badge("streak_3", "Lauf", "3 Siege in Folge.", "🔥", "performance", counter="streak", target=3),
+    Badge("streak_5", "Unaufhaltsam", "5 Siege in Folge.", "🚂", "performance", "rare", counter="streak", target=5),
+    Badge("streak_10", "Dynastie", "10 Siege in Folge.", "👑", "performance", "epic", counter="streak", target=10),
+    Badge("shutout", "Weiße Weste", "Ein Spiel ohne Gegentor gewonnen.", "🧤", "performance", "rare"),
+    Badge("rating_1200", "Aufsteiger", "Rating von 1200 erreicht.", "📈", "performance", counter="rating", target=1200),
+    Badge("rating_1400", "Elite", "Rating von 1400 erreicht.", "💎", "performance", "epic", counter="rating", target=1400),
+    Badge("number_one", "Thronfolger", "Platz 1 der Rangliste erreicht.", "🏆", "performance", "epic"),
+    Badge("giant_killer", "Riesentöter", "Gegen ein Team gewonnen, das im Schnitt 100 Punkte besser war.", "🗡️", "performance", "rare", hidden=True),
+    # Teamplay
+    Badge("teamplayer", "Teamplayer", "Mit 5 verschiedenen Partnern gewonnen.", "🤝", "team", counter="partners_won", target=5),
+    Badge("everyones_friend", "Jedermanns Freund", "Mit 8 verschiedenen Partnern gewonnen.", "🫂", "team", "rare", counter="partners_won", target=8),
+    Badge("dream_team", "Dream Team", "10 Siege mit demselben Partner.", "💞", "team", "rare", counter="best_duo", target=10),
+    # Drama (nur live erfasste Spiele)
+    Badge("comeback", "Comeback", "Nach 5 Toren Rückstand noch gewonnen.", "🦸", "drama", "epic"),
+    Badge("nerves", "Nervenstark", "Ein Spiel mit einem Tor Vorsprung gewonnen.", "😬", "drama"),
+    Badge("nerve_wreck", "Nervenbündel", "5 Spiele mit einem Tor Vorsprung gewonnen.", "🫨", "drama", "rare", counter="close_wins", target=5),
+    Badge("swap_master", "Wechselwirkung", "Nach einem vorzeitigen Wechsel noch gewonnen.", "🔄", "drama", "rare"),
+    Badge("match_winner", "Matchwinner", "Das Siegtor geschossen.", "🎯", "drama"),
+    Badge("hattrick", "Hattrick", "3 Tore des Spiels hintereinander geschossen.", "🎩", "drama"),
+    Badge("one_man_show", "Alleinunterhalter", "7 Tore in einem Spiel geschossen.", "🎤", "drama", "rare", hidden=True),
+    # Schüsse
+    Badge("bandino_debut", "Bandino-Debüt", "Dein erstes Bandino-Tor.", "🪃", "shots"),
+    Badge("snake_charmer", "Schlangenbeschwörer", "3 Snake-Shots in einem Spiel.", "🐍", "shots", "rare"),
+    Badge("allrounder", "Allrounder", "Alle 5 Schussarten in einem Spiel.", "🎨", "shots", "epic"),
+    Badge("collector", "Sammler", "Mit jeder der 5 Schussarten mindestens ein Tor.", "🧩", "shots", counter="shot_kinds", target=5),
+    Badge("specialist", "Spezialist", "3 Tore in Folge mit derselben Schussart.", "🔁", "shots", "rare"),
+    Badge("pin_wall", "Pin-Wand", "5 Front-Pin-Tore an einem Tag.", "📌", "shots", "rare", hidden=True),
+    # Spaß
+    Badge("early_bird", "Frühaufsteher", "Ein Spiel vor 9 Uhr.", "🌅", "fun", hidden=True),
+    Badge("after_work", "Feierabendkicker", "Ein Spiel am Freitag ab 16 Uhr.", "🍻", "fun", hidden=True),
+    Badge("double_shift", "Doppelschicht", "3 Spiele an einem Tag.", "⏱️", "fun"),
+    Badge("unlucky", "Pechvogel", "Das erste Eigentor. Passiert den Besten.", "🙈", "fun", hidden=True, private=True),
+    Badge("under_the_table", "Unter den Tisch", "Ein Spiel ohne eigenes Tor verloren.", "🫣", "fun", hidden=True, private=True),
+]
+BADGES_BY_KEY = {b.key: b for b in BADGES}

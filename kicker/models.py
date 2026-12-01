@@ -217,3 +217,48 @@ class RatingSnapshot(models.Model):
 
     def __str__(self):
         return f"{self.player} {self.rating} ({self.delta:+d})"
+
+
+class PlayerBadge(models.Model):
+    """An unlocked badge. Fully derived from the match history; rebuilt on demand."""
+
+    player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="badges")
+    key = models.CharField("Badge", max_length=40)
+    match = models.ForeignKey(
+        Match, on_delete=models.CASCADE, null=True, blank=True, related_name="badges"
+    )
+    unlocked_at = models.DateTimeField("Freigeschaltet")
+
+    class Meta:
+        ordering = ["unlocked_at", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["player", "key"], name="kicker_unique_badge")
+        ]
+        verbose_name = "Badge"
+        verbose_name_plural = "Badges"
+
+    def __str__(self):
+        return f"{self.player}: {self.key}"
+
+
+class XPEntry(models.Model):
+    """XP a player earned in one match. Fully derived; rebuilt on demand."""
+
+    player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="xp_entries")
+    match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="xp_entries")
+    xp = models.PositiveIntegerField("XP")
+    breakdown = models.JSONField("Aufschlüsselung", default=list)
+    level_before = models.PositiveSmallIntegerField(default=1)
+    level_after = models.PositiveSmallIntegerField(default=1)
+    earned_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["earned_at", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["player", "match"], name="kicker_unique_xp")
+        ]
+        verbose_name = "XP-Eintrag"
+        verbose_name_plural = "XP-Einträge"
+
+    def __str__(self):
+        return f"{self.player} +{self.xp} XP"

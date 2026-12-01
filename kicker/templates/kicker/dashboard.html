@@ -10,6 +10,24 @@
 </div>
 {% endif %}
 
+{% if progress %}
+<a class="k-card k-progress-card" href="{% url 'kicker:player' me.pk %}">
+  {% include "kicker/partials/level.html" with lv=progress.level %}
+  {% if progress.next_badges %}
+  <div class="k-next-badges">
+    <div class="k-next-title">Als Nächstes</div>
+    {% for nb in progress.next_badges %}
+    <div class="k-next-badge">
+      <span class="k-badge-icon is-locked" aria-hidden="true">{{ nb.badge.icon }}</span>
+      <span class="k-next-text"><strong>{{ nb.badge.name }}</strong><span class="k-muted">{{ nb.badge.description }}</span></span>
+      <span class="k-next-count">{{ nb.current }}/{{ nb.target }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</a>
+{% endif %}
+
 {% for m in live_matches %}
 <a class="k-card k-live-banner" href="{% url 'kicker:live' m.pk %}">
   <span class="k-pulse" aria-hidden="true"></span>
@@ -42,6 +60,18 @@
     <p class="k-empty">Noch keine gewerteten Spiele. Zeit für das erste Match!</p>
     {% endif %}
   </section>
+
+  {% if crowns %}
+  <section class="k-card">
+    <header class="k-card-head"><h2>Skill-Kronen</h2></header>
+    <ul class="k-crowns">
+      {% for c in crowns %}
+      <li><span class="k-crown-icon" aria-hidden="true">👑</span><span class="k-crown-name">{{ c.name }}</span>
+        <a href="{% url 'kicker:player' c.player.pk %}">{{ c.player.display_name }}</a><span class="k-muted">{{ c.count }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
 
   <section class="k-card">
     <header class="k-card-head"><h2>Letzte Spiele</h2><a href="{% url 'kicker:matches' %}">Alle</a></header>

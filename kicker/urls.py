@@ -15,6 +15,7 @@ urlpatterns = [
     path("spiel/<int:pk>/loeschen/", views.match_delete, name="match_delete"),
     path("spieler/<int:pk>/", views.player_detail, name="player"),
     path("ich/", views.claim_player, name="claim"),
+    path("badges/", views.badges, name="badges"),
     # JSON API for the live screen
     path("api/spiel/<int:pk>/", api.state, name="api_state"),
     path("api/spiel/<int:pk>/tor/", api.goal, name="api_goal"),

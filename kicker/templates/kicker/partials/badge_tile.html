@@ -1,0 +1,7 @@
+{# Expects `badge`; optional `owned`, `secret`, `date`, `share`. #}
+<div class="k-badge-tile k-rarity-{{ badge.rarity }}{% if not owned %} is-locked{% endif %}" title="{% if secret %}Geheimes Badge{% else %}{{ badge.description }}{% endif %}">
+  <span class="k-badge-icon" aria-hidden="true">{% if secret %}❓{% else %}{{ badge.icon }}{% endif %}</span>
+  <span class="k-badge-name">{% if secret %}???{% else %}{{ badge.name }}{% endif %}</span>
+  <span class="k-badge-desc">{% if secret %}Wird beim Freischalten verraten.{% else %}{{ badge.description }}{% endif %}</span>
+  {% if date %}<span class="k-badge-meta">{{ date|date:"d.m.Y" }}</span>{% elif share is not None %}<span class="k-badge-meta">{% if share %}{{ share }} % haben es{% else %}noch niemand{% endif %}</span>{% endif %}
+</div>

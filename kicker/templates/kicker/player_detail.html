@@ -7,8 +7,11 @@
   <div>
     <h1 class="k-title mb-0">{{ player.display_name }}</h1>
     {% if player.nickname %}<div class="k-muted">{{ player.name }}</div>{% endif %}
+    {% if crowns %}<div class="k-crown-chips">{% for c in crowns %}<span class="k-chip">👑 {{ c.name }}</span>{% endfor %}</div>{% endif %}
   </div>
 </header>
+
+<div class="k-card">{% include "kicker/partials/level.html" with lv=level %}</div>
 
 <div class="k-stats">
   <div class="k-stat"><span class="k-stat-value">{{ rating }}</span><span class="k-stat-label">Rating{% if provisional %} (vorläufig){% endif %}</span></div>
@@ -34,21 +37,39 @@
   </section>
 
   <section class="k-card">
-    <header class="k-card-head"><h2>Schüsse</h2></header>
-    {% if goals %}
-    <ul class="k-bars">
-      {% for s in shots %}
-      <li>
-        <span class="k-bar-label">{{ s.label }}</span>
-        <span class="k-bar"><span class="k-bar-fill k-shot-{{ s.key }}" style="width: {% widthratio s.count goals 100 %}%"></span></span>
-        <span class="k-bar-value">{{ s.count }}</span>
+    <header class="k-card-head"><h2>Skills</h2></header>
+    {% if skills_any %}
+    <div class="k-chart k-chart-radar"><canvas id="skill-chart" aria-label="Skill-Radar"></canvas></div>
+    {{ radar|json_script:"skill-data" }}
+    {% endif %}
+    <ul class="k-skills">
+      {% for s in skills %}
+      <li class="k-tier-{{ s.tier }}">
+        <span class="k-skill-label">{{ s.label }}</span>
+        <span class="k-skill-tier">{{ s.tier_name }}</span>
+        <span class="k-bar" title="{% if s.next %}{{ s.count }} von {{ s.next }} Toren bis zur nächsten Stufe{% else %}Höchste Stufe{% endif %}"><span class="k-bar-fill" style="width: {{ s.progress }}%"></span></span>
+        <span class="k-bar-value">{{ s.count }}{% if s.next %}<span class="k-muted">/{{ s.next }}</span>{% endif %}</span>
       </li>
       {% endfor %}
     </ul>
     {% if own_goals %}<p class="k-hint mb-0">Eigentore: {{ own_goals }}</p>{% endif %}
-    {% else %}
-    <p class="k-empty">Noch keine live erfassten Tore.</p>
-    {% endif %}
+    {% if not skills_any %}<p class="k-hint mb-0">Skills wachsen mit live erfassten Toren.</p>{% endif %}
+  </section>
+
+  <section class="k-card">
+    <header class="k-card-head"><h2>Spielertyp</h2></header>
+    <div class="k-attrs">
+      <div class="k-attr">
+        <span class="k-attr-value">{% if attributes.nerves is not None %}{{ attributes.nerves }} %{% else %}–{% endif %}</span>
+        <span class="k-attr-label">Nervenstärke</span>
+        <span class="k-attr-hint">Siege in knappen Spielen (≤ 2 Tore){% if attributes.nerves is None %}, ab 3 Spielen{% endif %}</span>
+      </div>
+      <div class="k-attr">
+        <span class="k-attr-value">{{ attributes.partners_won }}</span>
+        <span class="k-attr-label">Teamplay</span>
+        <span class="k-attr-hint">verschiedene Partner, mit denen gewonnen ({{ attributes.teamplay }} % aller Mitspieler)</span>
+      </div>
+    </div>
   </section>
 
   <section class="k-card">
@@ -69,13 +90,22 @@
 </div>
 
 <section class="k-card">
+  <header class="k-card-head"><h2>Badges <span class="k-muted small">{{ badges|length }}</span></h2><a href="{% url 'kicker:badges' %}">Alle Badges</a></header>
+  {% if badges %}
+  <div class="k-badge-grid">
+    {% for b in badges %}{% include "kicker/partials/badge_tile.html" with badge=b.badge owned=True date=b.unlocked_at %}{% endfor %}
+  </div>
+  {% else %}<p class="k-empty">Noch keine Badges – das erste gibt es schon fürs erste Spiel.</p>{% endif %}
+</section>
+
+<section class="k-card">
   <header class="k-card-head"><h2>Letzte Spiele</h2><a href="{% url 'kicker:matches' %}?spieler={{ player.pk }}">Alle</a></header>
   {% for m in recent_matches %}{% include "kicker/partials/match_row.html" %}{% empty %}<p class="k-empty">Noch keine Spiele.</p>{% endfor %}
 </section>
 {% endblock %}
 
 {% block scripts %}
-{% if rating_history|length > 1 %}
+{% if rating_history|length > 1 or skills_any %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="{% static 'kicker/profile.js' %}"></script>
 {% endif %}

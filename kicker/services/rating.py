@@ -27,7 +27,12 @@ SIGMA = MU / 3
 BASE = 1000
 SCALE = 40
 
-_model = PlackettLuce(mu=MU, sigma=SIGMA)
+# Uncertainty added before every match. The OpenSkill default (25/300) makes
+# established ratings nearly frozen after a few hundred games (about 5 points
+# per game); 0.3 keeps them responsive (about 12 points per game).
+TAU = 0.3
+
+_model = PlackettLuce(mu=MU, sigma=SIGMA, tau=TAU)
 
 
 def display_rating(mu, sigma):

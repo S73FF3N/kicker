@@ -1,0 +1,9 @@
+{# Level ring + title + XP bar. Expects `lv` (gamification.level_info). #}
+<div class="k-level">
+  <div class="k-level-ring" style="--p: {{ lv.progress }}" aria-hidden="true"><span>{{ lv.level }}</span></div>
+  <div class="k-level-body">
+    <div class="k-level-title"><span class="k-muted">Level {{ lv.level }}</span> · <strong>{{ lv.title }}</strong></div>
+    <div class="k-xpbar" role="progressbar" aria-valuenow="{{ lv.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Fortschritt zum nächsten Level"><span style="width: {{ lv.progress }}%"></span></div>
+    <div class="k-level-meta k-muted">{{ lv.xp }} XP{% if lv.to_next %} · noch {{ lv.to_next }} bis Level {{ lv.level|add:1 }}{% endif %}</div>
+  </div>
+</div>
