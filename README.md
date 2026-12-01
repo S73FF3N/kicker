@@ -111,7 +111,7 @@ cd ~/buzzinga-website/kicker-app && git pull
 cd .. && python manage.py migrate kicker && python manage.py collectstatic --noinput
 python manage.py kicker_recompute
 ```
-Danach die Web-App neu laden. Beim Update auf Phase 3 gelten alle bestehenden Spiele als bestätigt. `kicker_recompute` ist nach einem Update nötig, wenn sich Regeln geändert haben oder neue abgeleitete Daten dazukommen, etwa XP und Badges für bestehende Spiele beim Update auf Phase 2.
+Danach die Web-App neu laden. `collectstatic` darf dabei nicht fehlen, sonst liefert der Server weiter das alte Design aus. Die Kickerliga hängt an CSS- und JS-URLs einen Hash des Dateiinhalts an (`?v=…`), damit Browser nach einem Update nicht die alte Version aus dem Cache nehmen. Beim Update auf Phase 3 gelten alle bestehenden Spiele als bestätigt. `kicker_recompute` ist nach einem Update nötig, wenn sich Regeln geändert haben oder neue abgeleitete Daten dazukommen, etwa XP und Badges für bestehende Spiele beim Update auf Phase 2.
 
 ### Spieler anlegen
 

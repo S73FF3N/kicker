@@ -1,5 +1,5 @@
 {% extends "kicker/base.html" %}
-{% load static %}
+{% load kicker_static %}
 {% block kicker_title %}{{ player.display_name }}{% endblock %}
 {% block kicker_content %}
 <header class="k-profile-head">
@@ -108,6 +108,6 @@
 {% block scripts %}
 {% if rating_history|length > 1 or skills_any %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="{% static 'kicker/profile.js' %}"></script>
+<script src="{% kicker_static 'kicker/profile.js' %}"></script>
 {% endif %}
 {% endblock %}

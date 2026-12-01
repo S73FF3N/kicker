@@ -121,5 +121,5 @@
 {% endblock %}
 
 {% block scripts %}
-{% if just_finished %}{% load static %}<script src="{% static 'kicker/confetti.js' %}"></script>{% endif %}
+{% if just_finished %}{% load kicker_static %}<script src="{% kicker_static 'kicker/confetti.js' %}"></script>{% endif %}
 {% endblock %}

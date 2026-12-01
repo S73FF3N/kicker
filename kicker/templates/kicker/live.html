@@ -1,5 +1,5 @@
 {% extends "kicker/base.html" %}
-{% load static %}
+{% load kicker_static %}
 {% block kicker_title %}Live-Spiel{% endblock %}
 {% block kicker_content %}
 <div id="live" class="k-live" data-api="{% url 'kicker:api_state' match.pk %}" data-home="{% url 'kicker:dashboard' %}">
@@ -56,5 +56,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'kicker/live.js' %}"></script>
+<script src="{% kicker_static 'kicker/live.js' %}"></script>
 {% endblock %}
