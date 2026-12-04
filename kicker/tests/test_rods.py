@@ -35,6 +35,8 @@ class RodRuleTests(SimpleTestCase):
         state = GameState(*LINEUP)
         self.assertEqual(state.apply(goal(BLUE, 1, "push", "goalie")).rod, "goalie")
         self.assertEqual(state.apply(goal(BLUE, 2, "block", "midfield")).rod, "midfield")
+        self.assertEqual(state.apply(goal(BLUE, 1, "snake", "goalie")).rod, "goalie")
+        self.assertEqual(state.apply(goal(BLUE, 1, "snake", "defender")).rod, "defender")
 
     def test_rod_must_match_position(self):
         state = GameState(*LINEUP)
@@ -46,7 +48,7 @@ class RodRuleTests(SimpleTestCase):
     def test_shot_must_be_possible_from_rod(self):
         state = GameState(*LINEUP)
         with self.assertRaises(RuleError):
-            state.apply(goal(BLUE, 2, "snake", "midfield"))  # snake only from the striker rod
+            state.apply(goal(BLUE, 2, "snake", "midfield"))  # no snake from midfield
         with self.assertRaises(RuleError):
             state.apply(goal(BLUE, 2, "push", "midfield"))
         with self.assertRaises(RuleError):

@@ -64,8 +64,6 @@ class LineupTests(SimpleTestCase):
         state = GameState(*LINEUP)
         with self.assertRaises(RuleError):
             state.apply(goal(BLUE, 2, "bandino"))  # attacker cannot bandino
-        with self.assertRaises(RuleError):
-            state.apply(goal(BLUE, 1, "snake"))  # defender cannot snake
         self.assertEqual(state.apply(goal(BLUE, 1, "bandino")).position, DEFENSE)
 
     def test_voluntary_swap_not_before_opponent_has_five(self):

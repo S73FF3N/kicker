@@ -70,12 +70,11 @@ Jeder Spieler bedient zwei Stangen: hinten Torwart und Verteidiger, vorne Mittel
 - **Erfassung:** Im Tor-Dialog wählt man zuerst die Stange, dann die Torart. Vorausgewählt ist die Stange, die der Spieler zuletzt benutzt hat (anfangs Verteidiger bzw. Sturm). Ein Tor bleibt so bei zwei Taps.
 - **Block:** neue Torart für die Angriffsreihe (Mittelfeld oder Sturm).
 - **Welche Torart von welcher Stange geht**, steht in `SHOT_RODS` in `kicker/constants.py` und lässt sich dort anpassen:
-  - Push, Pull, Front-Pin: Torwart, Verteidiger, Sturm
+  - Push, Pull, Front-Pin, Snake: Torwart, Verteidiger, Sturm
   - Bandino: Torwart, Verteidiger
-  - Snake: nur Sturm
   - Block: Mittelfeld, Sturm
   - Sonstiges, Eigentor: alle Stangen
-- **Alte Tore** haben keine Stange. Die Migration ergänzt sie, wo Torart und Position nur eine Stange zulassen (z. B. Snake → Sturm).
+- **Alte Tore** haben keine Stange. Die Migration ergänzt sie, wo Torart und Position nur eine Stange zulassen (z. B. Snake von vorne → Sturm).
 - **Stangen-Skills** mit Bronze bis Meister (Torwart-Tore sind seltener, daher niedrigere Schwellen), **Stangen-Kronen** und eine Stangenkarte im Profil mit der Lieblingsstange.
 - **Neue Badges:** Abgefangen, Mauer, Vom eigenen Kasten, Torwart-Doppelpack (geheim), Weitschütze, Mittelfeldmotor, Knipser, Rundumschlag, Volle Stangenbreite, Doppelrolle.
 

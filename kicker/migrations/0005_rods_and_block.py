@@ -8,7 +8,7 @@ _SHOT_RODS = {
     "pull": ("goalie", "defender", "striker"),
     "bandino": ("goalie", "defender"),
     "frontpin": ("goalie", "defender", "striker"),
-    "snake": ("striker",),
+    "snake": ("goalie", "defender", "striker"),
 }
 _ROD_POSITION = {"goalie": "defense", "defender": "defense", "midfield": "attack", "striker": "attack"}
 
