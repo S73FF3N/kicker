@@ -9,8 +9,8 @@ Die App läuft als Teil von [buzzinga-website](https://github.com/S73FF3N/buzzin
 - **Teams:** Weiß und Schwarz. Intern heißen sie weiterhin `blue` und `red`, so stehen sie in der Datenbank, der API und den CSS-Klassen.
 - **Live-Spiel:** Mit zwei Taps pro Tor erfasst man Schütze und Schussart: Push, Pull, Bandino, Front-Pin, Snake, Block, Sonstiges oder Eigentor.
   - Die App kennt immer die aktuellen Positionen und zeigt nur Schussarten an, die von dort möglich sind.
-  - Nach 5 eigenen Toren wechselt ein Team automatisch. Das zurückliegende Team darf früher wechseln, sobald der Gegner 5 Tore hat. Pro Spiel wechselt jedes Team einmal.
-  - Eigentore zählen für den Gegner, aber nicht für dessen 5 Tore bis zum Wechsel.
+  - Sobald ein Team 5 Tore auf dem Spielstand hat, wechselt es automatisch. Das zurückliegende Team darf früher wechseln, sobald der Gegner 5 Tore hat. Pro Spiel wechselt jedes Team einmal.
+  - Maßgeblich ist der Spielstand: Eigentore zählen für den Gegner, auch beim Wechsel.
   - Es gibt „Rückgängig“ und „vorzeitig beenden“ (verkürzte Spiele). Mehrere Handys sehen dasselbe Spiel, die App fragt alle 2 s nach Änderungen.
 - **Nachtragen:** Ein Endergebnis kann man auch ohne Live-Erfassung eintragen. Es zählt dann fürs Rating, aber nicht für die Schuss-Statistik.
 - **Rating:** [OpenSkill](https://github.com/vivekjoshy/openskill.py) (Weng-Lin / Plackett-Luce), angezeigt als `1000 + 40·(μ − 3σ)`. Mit `τ = 0,3` bleiben auch etablierte Ratings beweglich (rund ±12 pro Spiel).

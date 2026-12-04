@@ -104,7 +104,7 @@
     const last = next.events[next.events.length - 1];
     if (last && (!prev || last.seq > prev.seq)) {
       if (last.kind === "goal" && last.forced_swap) {
-        toast(`🔄 ${last.team_label} wechselt – 5 Tore geschossen!`, "swap");
+        toast(`🔄 ${last.team_label} wechselt – 5 Tore erreicht!`, "swap");
       } else if (last.kind === "swap") {
         toast(`🔄 ${last.team_label} wechselt vorzeitig.`, "swap");
       } else if (fromPoll && last.kind === "goal") {
@@ -148,7 +148,7 @@
     // Show the attacker on top (towards the opponent's goal), defender below.
     const swapInfo = t.swapped
       ? el("div", { class: "k-swap-done" }, [icon("fa-check"), document.createTextNode(" gewechselt")])
-      : progressDots(t.own_scored);
+      : progressDots(t.score);
     const swapBtn = t.swapped
       ? null
       : el(

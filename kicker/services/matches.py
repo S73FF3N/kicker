@@ -35,8 +35,13 @@ def _engine_events(match):
     ]
 
 
-def build_state(match):
-    return lineup.replay(match.lineup, _engine_events(match), target=match.target_score)
+def build_state(match, strict_next=False):
+    """Replay the stored events. They were validated when they were entered, so
+    they are replayed leniently (older matches may follow older rules).
+    ``strict_next`` makes the returned state validate the next event again."""
+    state = lineup.replay(match.lineup, _engine_events(match), target=match.target_score, lenient=True)
+    state.lenient = not strict_next
+    return state
 
 
 def last_seq(match):
@@ -203,7 +208,7 @@ def add_goal(match_id, *, scorer_id, shot_type, user, rod=None, expected_seq=Non
     filled in if the shot type and the scorer's position allow only one rod."""
     match = _lock(match_id)
     _check(match, expected_seq)
-    state = build_state(match)
+    state = build_state(match, strict_next=True)
     try:
         scorer_id = int(scorer_id)
     except (TypeError, ValueError):
@@ -236,7 +241,7 @@ def add_goal(match_id, *, scorer_id, shot_type, user, rod=None, expected_seq=Non
 def add_swap(match_id, *, team, user, expected_seq=None):
     match = _lock(match_id)
     _check(match, expected_seq)
-    state = build_state(match)
+    state = build_state(match, strict_next=True)
     state.apply(lineup.Event(kind=lineup.SWAP, team=team))
     MatchEvent.objects.create(
         match=match, seq=last_seq(match) + 1, kind=MatchEvent.SWAP, team=team, created_by=user
@@ -303,7 +308,6 @@ def state_to_dict(match, state=None):
         teams[team] = {
             "label": TEAM_LABELS[team],
             "score": ts.score,
-            "own_scored": ts.own_scored,
             "defender": _player(players, ts.defender),
             "attacker": _player(players, ts.attacker),
             "swapped": ts.swapped,

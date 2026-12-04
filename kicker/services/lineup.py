@@ -3,18 +3,22 @@
 The engine is independent of Django models so it can be unit tested in
 isolation. A match is fully described by its starting lineup and the ordered
 list of events (goals and voluntary swaps). Forced swaps are *derived*: they
-happen automatically when a team scores its fifth own goal.
+happen automatically when a team reaches 5 goals on the scoreboard.
 
 House rules
 -----------
-* After a team has scored 5 goals itself, its two players swap positions.
-* The trailing team may swap earlier, but not before the opponent has scored
-  5 goals itself.
+* As soon as a team has 5 goals on the scoreboard, its two players swap
+  positions. Own goals of the opponent count, too: the score decides.
+* The trailing team may swap earlier, but not before the opponent has
+  5 goals on the scoreboard.
 * Each team swaps at most once per match.
 * Each player operates two rods (defense: goalkeeper and defender, attack:
   midfield and striker). A goal may name the rod it was scored from.
-* Own goals count for the opponent's score, but not towards the opponent's
-  5 goals that trigger the swap.
+* Own goals count for the opponent's score (and so towards its swap).
+
+Finished matches are replayed *leniently*: they may have been recorded under
+older rules (e.g. the swap used to ignore own goals), so rule violations there
+are tolerated instead of raised.
 """
 
 from dataclasses import dataclass, field
@@ -55,7 +59,6 @@ class TeamState:
     defender: int
     attacker: int
     score: int = 0
-    own_scored: int = 0  # goals scored by the team's own players
     swapped: bool = False
     swap_forced: bool | None = None
 
@@ -88,13 +91,14 @@ class Record:
 
 
 class GameState:
-    def __init__(self, blue_defender, blue_attacker, red_defender, red_attacker, target=10):
+    def __init__(self, blue_defender, blue_attacker, red_defender, red_attacker, target=10, lenient=False):
         players = [blue_defender, blue_attacker, red_defender, red_attacker]
         if len(set(players)) != 4:
             raise RuleError("Ein Spiel braucht vier verschiedene Spieler.")
         if target < 1:
             raise RuleError("Das Torziel muss mindestens 1 sein.")
         self.target = target
+        self.lenient = lenient
         self.teams = {
             BLUE: TeamState(blue_defender, blue_attacker),
             RED: TeamState(red_defender, red_attacker),
@@ -130,7 +134,7 @@ class GameState:
             return False, "Das Spiel ist bereits entschieden."
         if own.swapped:
             return False, "Dieses Team hat bereits gewechselt."
-        if opp.own_scored < SWAP_AFTER_GOALS:
+        if opp.score < SWAP_AFTER_GOALS:
             return False, f"Wechsel erst, wenn der Gegner {SWAP_AFTER_GOALS} Tore geschossen hat."
         if own.score >= opp.score:
             return False, "Nur das zurückliegende Team darf vorzeitig wechseln."
@@ -167,9 +171,9 @@ class GameState:
                 f"Der Schütze spielt nicht für Team {TEAM_LABELS[scorer_team]}."
             )
         label, positions = SHOT_TYPES[event.shot_type]
-        if position not in positions:
+        if position not in positions and not self.lenient:
             raise RuleError(f"{label} ist von dieser Position aus nicht möglich.")
-        if event.rod is not None:
+        if event.rod is not None and not self.lenient:
             if event.rod not in RODS:
                 raise RuleError("Unbekannte Stange.")
             rod_label, rod_position = RODS[event.rod]
@@ -180,15 +184,9 @@ class GameState:
 
         credited.score += 1
         record = Record(event=event, position=position, rod=event.rod)
-        if not own_goal:
-            credited.own_scored += 1
-            if (
-                credited.own_scored == SWAP_AFTER_GOALS
-                and not credited.swapped
-                and not self.decided
-            ):
-                credited.swap(forced=True)
-                record.forced_swap = True
+        if credited.score == SWAP_AFTER_GOALS and not credited.swapped and not self.decided:
+            credited.swap(forced=True)
+            record.forced_swap = True
         record.score = self.score
         self.records.append(record)
         return record
@@ -197,21 +195,26 @@ class GameState:
         if event.team not in self.teams:
             raise RuleError("Unbekanntes Team.")
         allowed, reason = self.can_swap(event.team)
-        if not allowed:
+        if not allowed and not self.lenient:
             raise RuleError(reason)
+        if self.teams[event.team].swapped:
+            # Lenient replay: the team already swapped under the current rules.
+            record = Record(event=event, score=self.score)
+            self.records.append(record)
+            return record
         self.teams[event.team].swap(forced=False)
         record = Record(event=event, score=self.score)
         self.records.append(record)
         return record
 
 
-def replay(lineup, events, target=10):
+def replay(lineup, events, target=10, lenient=False):
     """Build a :class:`GameState` from a lineup tuple and a list of events.
 
     ``lineup`` is ``(blue_defender, blue_attacker, red_defender, red_attacker)``
     with the players' *starting* positions.
     """
-    state = GameState(*lineup, target=target)
+    state = GameState(*lineup, target=target, lenient=lenient)
     for event in events:
         state.apply(event)
     return state

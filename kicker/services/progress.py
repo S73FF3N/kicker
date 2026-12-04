@@ -84,7 +84,7 @@ class LiveFacts:
 def live_facts(match, events):
     facts = LiveFacts()
     try:
-        state = lineup.replay(match.lineup, events, target=match.target_score)
+        state = lineup.replay(match.lineup, events, target=match.target_score, lenient=True)
     except lineup.RuleError:
         return facts  # corrupted history (e.g. edited in the admin): skip live badges
     run_player, run_len, run_shot, run_shot_len = None, 0, None, 0

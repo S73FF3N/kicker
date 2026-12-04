@@ -42,13 +42,40 @@ class LineupTests(SimpleTestCase):
         self.assertEqual(state.teams[BLUE].defender, 2)
         self.assertEqual(sum(r.forced_swap for r in state.records), 1)
 
-    def test_own_goals_do_not_count_towards_swap(self):
-        # Red player 3 scores four own goals for blue, then blue scores once.
+    def test_own_goals_count_towards_swap(self):
+        # Red player 3 scores four own goals for blue, then blue scores once:
+        # 5 goals on the scoreboard, blue swaps.
         events = [goal(BLUE, 3, "own")] * 4 + [goal(BLUE, 2)]
         state = replay(LINEUP, events)
         self.assertEqual(state.score[BLUE], 5)
-        self.assertEqual(state.teams[BLUE].own_scored, 1)
-        self.assertFalse(state.teams[BLUE].swapped)
+        self.assertTrue(state.teams[BLUE].swapped)
+        self.assertTrue(state.records[-1].forced_swap)
+
+    def test_own_goal_can_trigger_swap(self):
+        # Blue scores 4, then red's own goal makes it 5:0 -> blue swaps; red does not.
+        events = [goal(BLUE, 2)] * 4 + [goal(BLUE, 4, "own")]
+        state = replay(LINEUP, events)
+        self.assertTrue(state.records[-1].forced_swap)
+        self.assertEqual(state.teams[BLUE].defender, 2)
+        self.assertFalse(state.teams[RED].swapped)
+
+    def test_early_swap_counts_opponent_score_incl_own_goals(self):
+        # Blue: 3 goals + 2 own goals by red = 5 (blue swaps); red trails 0:5 and may swap.
+        events = [goal(BLUE, 2)] * 3 + [goal(BLUE, 3, "own")] * 2
+        state = replay(LINEUP, events)
+        self.assertTrue(state.can_swap(RED)[0])
+
+    def test_lenient_replay_tolerates_old_rules(self):
+        # Recorded under the old rule (own goals did not count for the swap):
+        # under the new rule blue already swapped at 5:0, so the later bandino
+        # by player 1 and the voluntary swap would be invalid. Lenient replay
+        # (used for stored events) must still accept them.
+        events = [goal(BLUE, 3, "own")] * 2 + [goal(BLUE, 2)] * 3 + [goal(BLUE, 1, "bandino")] * 2
+        events += [goal(BLUE, 1), Event(kind=SWAP, team=BLUE)]
+        with self.assertRaises(RuleError):
+            replay(LINEUP, events)
+        state = replay(LINEUP, events, lenient=True)
+        self.assertEqual(state.score[BLUE], 8)
 
     def test_own_goal_must_be_scored_by_opponent(self):
         state = GameState(*LINEUP)
@@ -87,12 +114,11 @@ class LineupTests(SimpleTestCase):
     def test_leading_team_may_not_swap_early(self):
         # Red scores 5 (forced swap); blue scores 4 plus 2 own goals by red -> 6:5.
         events = [goal(RED, 4)] * 5 + [goal(BLUE, 2)] * 4 + [goal(BLUE, 3, "own")] * 2
+        # The own goal to 5:5 already triggers blue's forced swap.
         state = replay(LINEUP, events)
         self.assertEqual(state.score, {BLUE: 6, RED: 5})
-        self.assertFalse(state.teams[BLUE].swapped)
-        allowed, reason = state.can_swap(BLUE)
-        self.assertFalse(allowed)
-        self.assertIn("zurückliegende", reason)
+        self.assertTrue(state.teams[BLUE].swap_forced)
+        self.assertFalse(state.can_swap(BLUE)[0])
 
     def test_tied_team_may_not_swap_early(self):
         events = [goal(BLUE, 2)] * 5 + [goal(RED, 4)] * 4 + [goal(RED, 1, "own")]

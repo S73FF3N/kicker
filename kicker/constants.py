@@ -11,7 +11,7 @@ DEFENSE = "defense"
 ATTACK = "attack"
 POSITION_LABELS = {DEFENSE: "Hinten", ATTACK: "Vorne"}
 
-# Number of own goals after which a team has to swap positions.
+# Goals on the scoreboard (own goals of the opponent included) after which a team swaps positions.
 SWAP_AFTER_GOALS = 5
 
 DEFAULT_TARGET_SCORE = 10
