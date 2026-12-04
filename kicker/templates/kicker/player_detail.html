@@ -57,6 +57,26 @@
   </section>
 
   <section class="k-card">
+    <header class="k-card-head"><h2>Stangen</h2>{% if favourite_rod %}<span class="k-muted small">Lieblingsstange: {{ favourite_rod.label }}</span>{% endif %}</header>
+    <div class="k-rodmap" aria-hidden="true">
+      {% for r in rod_skills %}
+      <div class="k-rodmap-row"><span class="k-rodmap-bar" style="--share: {{ r.share }}"></span><span class="k-rodmap-label">{{ r.label }}</span><span class="k-rodmap-share">{{ r.share }} %</span></div>
+      {% endfor %}
+    </div>
+    <ul class="k-skills">
+      {% for s in rod_skills %}
+      <li class="k-tier-{{ s.tier }}">
+        <span class="k-skill-label">{{ s.label }}</span>
+        <span class="k-skill-tier">{{ s.tier_name }}</span>
+        <span class="k-bar" title="{% if s.next %}{{ s.count }} von {{ s.next }} Toren bis zur nächsten Stufe{% else %}Höchste Stufe{% endif %}"><span class="k-bar-fill" style="width: {{ s.progress }}%"></span></span>
+        <span class="k-bar-value">{{ s.count }}{% if s.next %}<span class="k-muted">/{{ s.next }}</span>{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if not rods_any %}<p class="k-hint mb-0">Stangen-Skills wachsen mit live erfassten Toren, bei denen die Stange angegeben ist.</p>{% endif %}
+  </section>
+
+  <section class="k-card">
     <header class="k-card-head"><h2>Spielertyp</h2></header>
     <div class="k-attrs">
       <div class="k-attr">

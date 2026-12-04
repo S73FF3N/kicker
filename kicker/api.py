@@ -56,6 +56,7 @@ def goal(request, pk):
             pk,
             scorer_id=body.get("scorer"),
             shot_type=body.get("shot_type"),
+            rod=body.get("rod"),
             user=request.user,
             expected_seq=body.get("seq"),
         )

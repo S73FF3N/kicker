@@ -17,7 +17,7 @@ class PlayerAdmin(admin.ModelAdmin):
 class MatchEventInline(admin.TabularInline):
     model = MatchEvent
     extra = 0
-    fields = ("seq", "kind", "team", "scorer", "shot_type", "scorer_position")
+    fields = ("seq", "kind", "team", "scorer", "shot_type", "scorer_rod", "scorer_position")
     readonly_fields = ("scorer_position",)
 
 

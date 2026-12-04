@@ -9,7 +9,7 @@ import io
 
 from django.utils import timezone
 
-from ..constants import POSITION_LABELS, SHOT_TYPES, TEAM_LABELS
+from ..constants import POSITION_LABELS, ROD_LABELS, SHOT_TYPES, TEAM_LABELS
 from ..models import Match, MatchEvent, Player, RatingSnapshot, Season
 
 DATE_FORMAT = "%Y-%m-%d %H:%M"
@@ -93,10 +93,11 @@ def goals_csv(season=None):
                 e.scorer.display_name if e.scorer else "",
                 SHOT_TYPES[e.shot_type][0] if e.shot_type in SHOT_TYPES else "",
                 POSITION_LABELS.get(e.scorer_position, ""),
+                ROD_LABELS.get(e.scorer_rod, ""),
                 f"{s['blue']}:{s['red']}",
             ]
         )
-    header = ["Spiel", "Datum", "Nr.", "Art", "Team", "Schütze", "Schussart", "Position", "Spielstand"]
+    header = ["Spiel", "Datum", "Nr.", "Art", "Team", "Schütze", "Schussart", "Position", "Stange", "Spielstand"]
     return _csv(header, rows)
 
 
@@ -136,6 +137,7 @@ def full_backup():
                 "scorer": e.scorer_id,
                 "shot_type": e.shot_type,
                 "scorer_position": e.scorer_position,
+                "scorer_rod": e.scorer_rod,
                 "created_at": e.created_at.isoformat(),
             }
         )

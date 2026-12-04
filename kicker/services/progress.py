@@ -17,6 +17,7 @@ from ..constants import BLUE, OTHER, OWN_GOAL, PROVISIONAL_MATCHES, RED, other_t
 from ..gamification import (
     BADGES,
     BADGES_BY_KEY,
+    ROD_KEYS,
     SKILL_KEYS,
     XP_FIRST_OF_DAY,
     XP_GOAL,
@@ -41,6 +42,7 @@ class PlayerProgress:
     rated_matches: int = 0
     xp: int = 0
     shot_goals: Counter = field(default_factory=Counter)
+    rod_goals: Counter = field(default_factory=Counter)
     partners_won: set = field(default_factory=set)
     duo_wins: Counter = field(default_factory=Counter)
     games_per_day: Counter = field(default_factory=Counter)
@@ -56,6 +58,10 @@ class PlayerProgress:
             return max(self.duo_wins.values(), default=0)
         if name == "shot_kinds":
             return sum(1 for k in SKILL_KEYS if self.shot_goals[k] > 0)
+        if name == "goalie_goals":
+            return self.rod_goals["goalie"]
+        if name == "rods_used":
+            return sum(1 for k in ROD_KEYS if self.rod_goals[k] > 0)
         return getattr(self, name)
 
 
@@ -65,6 +71,8 @@ class LiveFacts:
 
     goals_by: Counter = field(default_factory=Counter)  # player -> goals (no own goals)
     shots_by: dict = field(default_factory=lambda: defaultdict(Counter))
+    rods_by: dict = field(default_factory=lambda: defaultdict(Counter))  # only goals with a rod
+    positions_by: dict = field(default_factory=lambda: defaultdict(set))  # positions scored from
     own_goals_by: Counter = field(default_factory=Counter)
     max_deficit: dict = field(default_factory=lambda: {BLUE: 0, RED: 0})
     swapped_early: set = field(default_factory=set)
@@ -94,6 +102,10 @@ def live_facts(match, events):
             continue
         facts.goals_by[ev.scorer] += 1
         facts.shots_by[ev.scorer][ev.shot_type] += 1
+        if record.rod:
+            facts.rods_by[ev.scorer][record.rod] += 1
+        if record.position:
+            facts.positions_by[ev.scorer].add(record.position)
         # consecutive goals of the match by the same player
         if ev.scorer == run_player:
             run_len += 1
@@ -121,7 +133,10 @@ def _events_by_match(match_ids):
     grouped = defaultdict(list)
     for e in MatchEvent.objects.filter(match_id__in=match_ids).order_by("match_id", "seq"):
         grouped[e.match_id].append(
-            lineup.Event(kind=e.kind, team=e.team, scorer=e.scorer_id, shot_type=e.shot_type or None)
+            lineup.Event(
+                kind=e.kind, team=e.team, scorer=e.scorer_id, shot_type=e.shot_type or None,
+                rod=e.scorer_rod or None,
+            )
         )
     return grouped
 
@@ -202,6 +217,7 @@ def replay_history():
                     if goals:
                         breakdown.append({"label": f"{goals} Tor{'e' if goals != 1 else ''}", "xp": goals * XP_GOAL})
                     ps.shot_goals.update(facts.shots_by[pid])
+                    ps.rod_goals.update(facts.rods_by[pid])
                     ps.frontpin_per_day[day] += facts.shots_by[pid]["frontpin"]
                     ps.own_goals += facts.own_goals_by[pid]
 
@@ -225,6 +241,23 @@ def replay_history():
                     unlock(pid, "double_shift", match, badge_xp)
                 if facts:
                     shots = facts.shots_by[pid]
+                    rods = facts.rods_by[pid]
+                    if shots["block"]:
+                        unlock(pid, "block_debut", match, badge_xp)
+                    if shots["block"] >= 3:
+                        unlock(pid, "block_wall", match, badge_xp)
+                    if rods["goalie"]:
+                        unlock(pid, "goalie_goal", match, badge_xp)
+                    if rods["goalie"] >= 2:
+                        unlock(pid, "goalie_double", match, badge_xp)
+                    if rods["midfield"] >= 3:
+                        unlock(pid, "midfield_motor", match, badge_xp)
+                    if rods["striker"] >= 5:
+                        unlock(pid, "striker_5", match, badge_xp)
+                    if all(rods[k] for k in ROD_KEYS):
+                        unlock(pid, "full_width", match, badge_xp)
+                    if len(facts.positions_by[pid]) == 2:
+                        unlock(pid, "double_role", match, badge_xp)
                     if won and facts.max_deficit[team] >= COMEBACK_DEFICIT:
                         unlock(pid, "comeback", match, badge_xp)
                     if won and team in facts.swapped_early:

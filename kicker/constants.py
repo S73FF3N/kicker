@@ -19,17 +19,58 @@ DEFAULT_TARGET_SCORE = 10
 OWN_GOAL = "own"
 OTHER = "other"
 
+# Each player operates two rods: the defense player the goalkeeper and the
+# defender rod, the attack player the midfield and the striker rod.
+GOALIE = "goalie"
+DEFENDER = "defender"
+MIDFIELD = "midfield"
+STRIKER = "striker"
+# key -> (label, position of the player who operates it)
+RODS = {
+    GOALIE: ("Torwart", DEFENSE),
+    DEFENDER: ("Verteidiger", DEFENSE),
+    MIDFIELD: ("Mittelfeld", ATTACK),
+    STRIKER: ("Sturm", ATTACK),
+}
+ROD_LABELS = {key: label for key, (label, _) in RODS.items()}
+ROD_CHOICES = list(ROD_LABELS.items())
+# Rod preselected on the live screen when a player of this position scores.
+DEFAULT_ROD = {DEFENSE: DEFENDER, ATTACK: STRIKER}
+
+
+def rods_of(position):
+    return [key for key, (_, pos) in RODS.items() if pos == position]
+
+
+ALL_RODS = tuple(RODS)
+DEFENSE_RODS = (GOALIE, DEFENDER)
+ATTACK_RODS = (MIDFIELD, STRIKER)
+
+# key -> (label, rods from which this shot can be scored). Adjust here if the
+# house rules differ; positions are derived from the rods.
+SHOT_RODS = {
+    "push": ("Push-Shot", (GOALIE, DEFENDER, STRIKER)),
+    "pull": ("Pull-Shot", (GOALIE, DEFENDER, STRIKER)),
+    "bandino": ("Bandino", DEFENSE_RODS),
+    "frontpin": ("Front-Pin", (GOALIE, DEFENDER, STRIKER)),
+    "snake": ("Snake-Shot", (STRIKER,)),
+    "block": ("Block", ATTACK_RODS),
+    OTHER: ("Sonstiges", ALL_RODS),
+    OWN_GOAL: ("Eigentor", ALL_RODS),
+}
+
 # key -> (label, positions from which this shot can be scored)
 SHOT_TYPES = {
-    "push": ("Push-Shot", (DEFENSE, ATTACK)),
-    "pull": ("Pull-Shot", (DEFENSE, ATTACK)),
-    "bandino": ("Bandino", (DEFENSE,)),
-    "frontpin": ("Front-Pin", (DEFENSE, ATTACK)),
-    "snake": ("Snake-Shot", (ATTACK,)),
-    OTHER: ("Sonstiges", (DEFENSE, ATTACK)),
-    OWN_GOAL: ("Eigentor", (DEFENSE, ATTACK)),
+    key: (label, tuple(p for p in (DEFENSE, ATTACK) if any(RODS[r][1] == p for r in rods)))
+    for key, (label, rods) in SHOT_RODS.items()
 }
 SHOT_TYPE_CHOICES = [(key, label) for key, (label, _) in SHOT_TYPES.items()]
+
+
+def infer_rod(shot_type, position):
+    """The rod a goal must have come from, if the shot and position leave only one."""
+    rods = [r for r in SHOT_RODS.get(shot_type, ("", ()))[1] if RODS[r][1] == position]
+    return rods[0] if len(rods) == 1 else None
 
 # A rating is shown as "vorläufig" until a player has this many rated matches.
 PROVISIONAL_MATCHES = 8

@@ -228,28 +228,57 @@ def shot_counts(player_ids=None):
     return counts
 
 
+def _counted_goals():
+    return MatchEvent.objects.filter(
+        kind=MatchEvent.GOAL, match__status=Match.FINISHED, match__confirmation=Match.CONFIRMED
+    ).exclude(shot_type=OWN_GOAL)
+
+
+def rod_counts(player_ids=None):
+    """player_id -> Counter(rod) of goals with a recorded rod (no own goals)."""
+    qs = _counted_goals().exclude(scorer_rod="")
+    if player_ids is not None:
+        qs = qs.filter(scorer_id__in=player_ids)
+    counts = defaultdict(lambda: defaultdict(int))
+    for pid, rod in qs.values_list("scorer_id", "scorer_rod"):
+        counts[pid][rod] += 1
+    return counts
+
+
 def crowns():
-    """shot type -> {"player", "count", "name"}: most goals, first to reach wins ties."""
-    from ..gamification import CROWN_MIN_GOALS, CROWN_NAMES, SKILL_KEYS
+    """Crowns for the most goals per shot type and per rod.
+
+    Returns key -> {"player", "count", "name", "kind"}, keyed by shot type
+    (e.g. "snake") or rod (e.g. "goalie"). The first player to reach the
+    leading count keeps the crown on a tie.
+    """
+    from ..gamification import CROWN_MIN_GOALS, CROWN_NAMES, ROD_CROWN_NAMES, SKILL_KEYS
 
     running = defaultdict(lambda: defaultdict(int))
     leader = {}
-    goals = (
-        MatchEvent.objects.filter(
-            kind=MatchEvent.GOAL, match__status=Match.FINISHED, match__confirmation=Match.CONFIRMED, shot_type__in=SKILL_KEYS
-        )
-        .order_by("match__ended_at", "match_id", "seq")
-        .values_list("scorer_id", "shot_type")
-    )
-    for pid, shot in goals:
-        running[shot][pid] += 1
-        count = running[shot][pid]
-        if count >= CROWN_MIN_GOALS and (shot not in leader or count > leader[shot][1]):
-            leader[shot] = (pid, count)
+
+    def count(key, pid):
+        running[key][pid] += 1
+        n = running[key][pid]
+        if n >= CROWN_MIN_GOALS and (key not in leader or n > leader[key][1]):
+            leader[key] = (pid, n)
+
+    goals = _counted_goals().order_by("match__ended_at", "match_id", "seq")
+    for pid, shot, rod in goals.values_list("scorer_id", "shot_type", "scorer_rod"):
+        if shot in SKILL_KEYS:
+            count(shot, pid)
+        if rod:
+            count(rod, pid)
     players = Player.objects.in_bulk([pid for pid, _ in leader.values()])
+    names = {**CROWN_NAMES, **ROD_CROWN_NAMES}
     return {
-        shot: {"player": players[pid], "count": count, "name": CROWN_NAMES[shot], "shot": shot}
-        for shot, (pid, count) in leader.items()
+        key: {
+            "player": players[pid],
+            "count": count_,
+            "name": names[key],
+            "kind": "shot" if key in CROWN_NAMES else "rod",
+        }
+        for key, (pid, count_) in leader.items()
     }
 
 
@@ -275,7 +304,7 @@ def player_counters(player):
     """
     from collections import Counter
 
-    from ..gamification import SKILL_KEYS
+    from ..gamification import ROD_KEYS, SKILL_KEYS
 
     matches = list(_player_matches(player).order_by("ended_at", "id"))
     wins = streak = close_wins = 0
@@ -296,6 +325,7 @@ def player_counters(player):
         else:
             streak = 0
     shots = shot_counts([player.pk]).get(player.pk, {})
+    rods = rod_counts([player.pk]).get(player.pk, {})
     last = RatingSnapshot.objects.filter(player=player).order_by("-played_at", "-id").first()
     return {
         "matches": len(matches),
@@ -305,6 +335,8 @@ def player_counters(player):
         "partners_won": len(partners_won),
         "best_duo": max(duo.values(), default=0),
         "shot_kinds": sum(1 for k in SKILL_KEYS if shots.get(k)),
+        "goalie_goals": rods.get("goalie", 0),
+        "rods_used": sum(1 for k in ROD_KEYS if rods.get(k)),
         "rating": last.rating if last else None,
     }
 
@@ -331,17 +363,25 @@ def badge_progress(player):
 
 
 def player_gamification(player, viewer):
-    from ..gamification import SKILL_KEYS, level_info, skill_info
+    from ..gamification import ROD_KEYS, SKILL_KEYS, level_info, rod_skill_info, skill_info
 
     xp = player_xp([player.pk]).get(player.pk, 0)
     counts = shot_counts([player.pk]).get(player.pk, {})
     skills = [skill_info(k, counts.get(k, 0)) for k in SKILL_KEYS]
+    rods = rod_counts([player.pk]).get(player.pk, {})
+    rod_skills = [rod_skill_info(k, rods.get(k, 0)) for k in ROD_KEYS]
+    rod_total = sum(r["count"] for r in rod_skills)
+    for r in rod_skills:
+        r["share"] = round(100 * r["count"] / rod_total) if rod_total else 0
     held = [c for c in crowns().values() if c["player"].pk == player.pk]
     return {
         "level": level_info(xp),
         "skills": skills,
         "skills_any": any(s["count"] for s in skills),
         "radar": {"labels": [s["label"] for s in skills], "values": [s["radar"] for s in skills]},
+        "rod_skills": rod_skills,
+        "rods_any": rod_total > 0,
+        "favourite_rod": max(rod_skills, key=lambda r: r["count"]) if rod_total else None,
         "badges": visible_badges(player, viewer),
         "crowns": held,
         "attributes": player_attributes(player),

@@ -11,6 +11,7 @@ from .constants import (
     DEFAULT_TARGET_SCORE,
     POSITION_LABELS,
     RED,
+    ROD_CHOICES,
     SHOT_TYPE_CHOICES,
     SHOT_TYPES,
     TEAM_LABELS,
@@ -219,6 +220,10 @@ class MatchEvent(models.Model):
     shot_type = models.CharField("Schussart", max_length=20, choices=SHOT_TYPE_CHOICES, blank=True)
     scorer_position = models.CharField(
         "Position des Schützen", max_length=10, choices=POSITION_CHOICES, blank=True
+    )
+    scorer_rod = models.CharField(
+        "Stange", max_length=10, choices=ROD_CHOICES, blank=True,
+        help_text="Stange, von der das Tor geschossen wurde (leer bei älteren Toren).",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(

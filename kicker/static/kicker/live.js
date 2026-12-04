@@ -190,6 +190,7 @@
         const text = el("span", { class: "k-tl-text" }, [
           el("strong", { text: e.scorer ? e.scorer.name : "?" }),
           document.createTextNode(` · ${e.shot_label}`),
+          e.position_label ? el("span", { class: "k-muted", text: ` (${e.position_label})` }) : null,
         ]);
         return el("li", { class: "k-team-" + e.team }, [
           el("span", { class: "k-tl-score", text: `${e.score.blue}:${e.score.red}` }),
@@ -222,13 +223,56 @@
   }
 
   // ------------------------------------------------------------ goal entry
+  // Each player operates two rods; the rod last used by a player (or the
+  // default for the position) is preselected so a goal stays at two taps.
+  const lastRod = {};
+
+  function rodsFor(position) {
+    return (state.rods || []).filter((r) => r.position === position);
+  }
+
   function openShots(team, player, position) {
-    shooter = { team, player, position };
-    const posLabel = position === "defense" ? "hinten" : "vorne";
-    modalEl.querySelector("#shot-title").textContent = `Tor von ${player.name} (${posLabel})`;
+    const rods = rodsFor(position);
+    const remembered = rods.find((r) => r.key === lastRod[player.id]);
+    const preset = remembered || rods.find((r) => r.default) || rods[0];
+    shooter = { team, player, position, rod: preset ? preset.key : null };
+    modalEl.querySelector("#shot-title").textContent = `Tor von ${player.name}`;
+    renderRods(rods);
+    renderShotButtons();
+    if (modal) modal.show();
+    else {
+      const key = prompt("Schussart: " + state.shot_types.map((s) => s.key).join(", "), "other");
+      if (key) recordGoal(key);
+    }
+  }
+
+  function renderRods(rods) {
+    const wrap = modalEl.querySelector("[data-rods]");
+    wrap.replaceChildren(
+      ...rods.map((r) =>
+        el(
+          "button",
+          {
+            type: "button",
+            role: "radio",
+            "aria-checked": String(r.key === shooter.rod),
+            class: "k-rod-btn" + (r.key === shooter.rod ? " is-active" : ""),
+            onclick: () => {
+              shooter.rod = r.key;
+              renderRods(rods);
+              renderShotButtons();
+            },
+          },
+          [el("span", { class: "k-rod-icon k-rod-" + r.key, "aria-hidden": "true" }), document.createTextNode(r.label)]
+        )
+      )
+    );
+  }
+
+  function renderShotButtons() {
     const wrap = modalEl.querySelector("[data-shots]");
     const buttons = state.shot_types
-      .filter((s) => s.positions.includes(position))
+      .filter((s) => (s.rods ? s.rods.includes(shooter.rod) : s.positions.includes(shooter.position)))
       .map((s) =>
         el(
           "button",
@@ -241,20 +285,16 @@
         )
       );
     wrap.replaceChildren(...buttons);
-    if (modal) modal.show();
-    else {
-      const key = prompt("Schussart: " + state.shot_types.map((s) => s.key).join(", "), "other");
-      if (key) recordGoal(key);
-    }
   }
 
   async function recordGoal(shotType) {
     if (!shooter) return;
-    const scorer = shooter.player.id;
+    const { player, rod } = shooter;
     shooter = null;
+    if (rod) lastRod[player.id] = rod;
     if (modal) modal.hide();
     vibrate();
-    await call("tor/", { scorer, shot_type: shotType });
+    await call("tor/", { scorer: player.id, shot_type: shotType, rod });
   }
 
   // ------------------------------------------------------------ toolbar

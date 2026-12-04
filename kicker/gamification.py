@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from .constants import SHOT_TYPES
+from .constants import ROD_LABELS, SHOT_TYPES
 
 # --------------------------------------------------------------------- XP
 XP_MATCH = 20  # every finished match
@@ -81,8 +81,19 @@ SKILL_THRESHOLDS = {
     "bandino": (5, 20, 50, 100),
     "frontpin": (5, 25, 60, 150),
     "snake": (5, 20, 50, 100),
+    "block": (5, 20, 50, 100),
 }
 SKILL_KEYS = list(SKILL_THRESHOLDS)
+
+# rod -> goals needed for Bronze, Silber, Gold, Meister. Goals from the
+# goalkeeper are rare, goals from the striker rod the most common.
+ROD_THRESHOLDS = {
+    "goalie": (3, 10, 25, 60),
+    "defender": (10, 40, 100, 250),
+    "midfield": (5, 20, 50, 120),
+    "striker": (20, 80, 200, 500),
+}
+ROD_KEYS = list(ROD_THRESHOLDS)
 
 CROWN_NAMES = {
     "push": "Push-Krone",
@@ -90,12 +101,30 @@ CROWN_NAMES = {
     "bandino": "Banden-Krone",
     "frontpin": "Pin-Krone",
     "snake": "Snake-Krone",
+    "block": "Block-Krone",
+}
+ROD_CROWN_NAMES = {
+    "goalie": "Torwart-Krone",
+    "defender": "Verteidiger-Krone",
+    "midfield": "Mittelfeld-Krone",
+    "striker": "Sturm-Krone",
 }
 CROWN_MIN_GOALS = 3
 
 
+def rod_skill_info(key, count):
+    info = _tier_info(ROD_THRESHOLDS[key], count)
+    info.update(key=key, label=ROD_LABELS[key])
+    return info
+
+
 def skill_info(key, count):
-    thresholds = SKILL_THRESHOLDS[key]
+    info = _tier_info(SKILL_THRESHOLDS[key], count)
+    info.update(key=key, label=SHOT_TYPES[key][0])
+    return info
+
+
+def _tier_info(thresholds, count):
     tier = sum(1 for t in thresholds if count >= t)
     prev = thresholds[tier - 1] if tier else 0
     if tier < len(thresholds):
@@ -105,8 +134,6 @@ def skill_info(key, count):
         nxt = None
         fraction = 0.0
     return {
-        "key": key,
-        "label": SHOT_TYPES[key][0],
         "count": count,
         "tier": tier,
         "tier_name": TIER_NAMES[tier],
@@ -126,6 +153,7 @@ CATEGORIES = [
     ("team", "Teamplay"),
     ("drama", "Drama"),
     ("shots", "Schüsse"),
+    ("rods", "Stangen"),
     ("fun", "Spaß"),
 ]
 
@@ -180,10 +208,21 @@ BADGES = [
     # Schüsse
     Badge("bandino_debut", "Bandino-Debüt", "Dein erstes Bandino-Tor.", "🪃", "shots"),
     Badge("snake_charmer", "Schlangenbeschwörer", "3 Snake-Shots in einem Spiel.", "🐍", "shots", "rare"),
-    Badge("allrounder", "Allrounder", "Alle 5 Schussarten in einem Spiel.", "🎨", "shots", "epic"),
-    Badge("collector", "Sammler", "Mit jeder der 5 Schussarten mindestens ein Tor.", "🧩", "shots", counter="shot_kinds", target=5),
+    Badge("allrounder", "Allrounder", f"Alle {len(SKILL_KEYS)} Schussarten in einem Spiel.", "🎨", "shots", "epic"),
+    Badge("collector", "Sammler", f"Mit jeder der {len(SKILL_KEYS)} Schussarten mindestens ein Tor.", "🧩", "shots", counter="shot_kinds", target=len(SKILL_KEYS)),
     Badge("specialist", "Spezialist", "3 Tore in Folge mit derselben Schussart.", "🔁", "shots", "rare"),
     Badge("pin_wall", "Pin-Wand", "5 Front-Pin-Tore an einem Tag.", "📌", "shots", "rare", hidden=True),
+    Badge("block_debut", "Abgefangen", "Dein erstes Block-Tor.", "✋", "shots"),
+    Badge("block_wall", "Mauer", "3 Block-Tore in einem Spiel.", "🧱", "shots", "rare"),
+    # Stangen (nur Tore mit erfasster Stange)
+    Badge("goalie_goal", "Vom eigenen Kasten", "Ein Tor mit dem Torwart geschossen.", "🥅", "rods", "rare"),
+    Badge("goalie_double", "Torwart-Doppelpack", "2 Torwart-Tore in einem Spiel.", "🧤", "rods", "epic", hidden=True),
+    Badge("goalie_10", "Weitschütze", "10 Tore mit dem Torwart.", "🔭", "rods", "epic", counter="goalie_goals", target=10),
+    Badge("midfield_motor", "Mittelfeldmotor", "3 Tore aus dem Mittelfeld in einem Spiel.", "⚙️", "rods", "rare"),
+    Badge("striker_5", "Knipser", "5 Tore mit der Sturmreihe in einem Spiel.", "⚡", "rods"),
+    Badge("all_rods", "Rundumschlag", "Von jeder der 4 Stangen mindestens ein Tor.", "🧭", "rods", counter="rods_used", target=4),
+    Badge("full_width", "Volle Stangenbreite", "In einem Spiel von allen 4 Stangen getroffen.", "🌈", "rods", "epic"),
+    Badge("double_role", "Doppelrolle", "In einem Spiel hinten und vorne getroffen.", "🎭", "rods"),
     # Spaß
     Badge("early_bird", "Frühaufsteher", "Ein Spiel vor 9 Uhr.", "🌅", "fun", hidden=True),
     Badge("after_work", "Feierabendkicker", "Ein Spiel am Freitag ab 16 Uhr.", "🍻", "fun", hidden=True),

@@ -415,3 +415,27 @@
 /* ---- login / logout ---- */
 .k-login { max-width: 420px; }
 .k-logout { display: flex; justify-content: center; margin: 1rem 0; }
+
+/* ===================== Stangen ===================== */
+.k-rod-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--k-muted); margin: 0 0 0.35rem; }
+.k-rods { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.9rem; }
+.k-rod-btn {
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+  padding: 0.65rem 0.5rem; border-radius: 12px; border: 2px solid var(--k-border);
+  background: transparent; color: var(--k-text); font-weight: 700;
+}
+.k-rod-btn.is-active { border-color: var(--k-accent); background: rgba(244, 196, 48, 0.14); color: var(--k-accent); }
+/* little rod pictogram: a bar with 1, 2, 5 or 3 figures */
+.k-rod-icon { display: inline-flex; gap: 2px; align-items: center; height: 0.9rem; border-left: 2px solid currentColor; border-right: 2px solid currentColor; padding: 0 2px; }
+.k-rod-icon::before { content: ""; display: block; height: 2px; background: currentColor; width: 1.1rem; box-shadow: none; }
+.k-rod-goalie::after, .k-rod-defender::after, .k-rod-midfield::after, .k-rod-striker::after { font-size: 0.65rem; font-weight: 900; line-height: 1; }
+.k-rod-goalie::after { content: "1"; }
+.k-rod-defender::after { content: "2"; }
+.k-rod-midfield::after { content: "5"; }
+.k-rod-striker::after { content: "3"; }
+
+.k-rodmap { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.75rem; }
+.k-rodmap-row { position: relative; display: flex; align-items: center; gap: 0.5rem; height: 1.7rem; padding: 0 0.6rem; border-radius: 8px; background: #2a2a2a; overflow: hidden; }
+.k-rodmap-bar { position: absolute; inset: 0 auto 0 0; width: calc(var(--share) * 1%); background: rgba(244, 196, 48, 0.22); }
+.k-rodmap-label { position: relative; flex: 1; font-size: 0.85rem; font-weight: 600; }
+.k-rodmap-share { position: relative; font-size: 0.8rem; font-variant-numeric: tabular-nums; color: var(--k-muted); }

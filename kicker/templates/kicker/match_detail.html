@@ -98,7 +98,7 @@
     <li class="k-team-{{ e.team }}">
       {% if e.kind == 'goal' %}
       <span class="k-tl-score">{{ e.score.blue }}:{{ e.score.red }}</span>
-      <span class="k-tl-text"><strong>{{ e.scorer.name }}</strong> · {{ e.shot_label }}{% if e.position_label %} <span class="k-muted">({{ e.position_label|lower }})</span>{% endif %}</span>
+      <span class="k-tl-text"><strong>{{ e.scorer.name }}</strong> · {{ e.shot_label }}{% if e.position_label %} <span class="k-muted">({{ e.position_label }})</span>{% endif %}</span>
       {% if e.forced_swap %}<span class="k-tl-swap" title="Positionswechsel nach 5 Toren"><i class="fa-solid fa-arrows-rotate"></i></span>{% endif %}
       {% else %}
       <span class="k-tl-score"><i class="fa-solid fa-arrows-rotate"></i></span>

@@ -11,6 +11,8 @@ House rules
 * The trailing team may swap earlier, but not before the opponent has scored
   5 goals itself.
 * Each team swaps at most once per match.
+* Each player operates two rods (defense: goalkeeper and defender, attack:
+  midfield and striker). A goal may name the rod it was scored from.
 * Own goals count for the opponent's score, but not towards the opponent's
   5 goals that trigger the swap.
 """
@@ -23,6 +25,8 @@ from ..constants import (
     DEFENSE,
     OWN_GOAL,
     RED,
+    RODS,
+    SHOT_RODS,
     SHOT_TYPES,
     SWAP_AFTER_GOALS,
     TEAM_LABELS,
@@ -43,6 +47,7 @@ class Event:
     team: str  # GOAL: team the goal counts for; SWAP: team that swaps
     scorer: int | None = None
     shot_type: str | None = None
+    rod: str | None = None  # rod the goal was scored from (None for old goals)
 
 
 @dataclass
@@ -77,6 +82,7 @@ class Record:
 
     event: Event
     position: str | None = None  # position of the scorer at the time
+    rod: str | None = None  # rod the goal was scored from, if recorded
     forced_swap: bool = False  # this goal triggered the team's forced swap
     score: dict = field(default_factory=dict)  # score after this event
 
@@ -130,7 +136,9 @@ class GameState:
             return False, "Nur das zurückliegende Team darf vorzeitig wechseln."
         return True, ""
 
-    def allowed_shot_types(self, position):
+    def allowed_shot_types(self, position, rod=None):
+        if rod is not None:
+            return [key for key, (_, rods) in SHOT_RODS.items() if rod in rods]
         return [key for key, (_, positions) in SHOT_TYPES.items() if position in positions]
 
     # ---------------------------------------------------------------- mutations
@@ -161,9 +169,17 @@ class GameState:
         label, positions = SHOT_TYPES[event.shot_type]
         if position not in positions:
             raise RuleError(f"{label} ist von dieser Position aus nicht möglich.")
+        if event.rod is not None:
+            if event.rod not in RODS:
+                raise RuleError("Unbekannte Stange.")
+            rod_label, rod_position = RODS[event.rod]
+            if rod_position != position:
+                raise RuleError(f"Der Schütze steht gerade nicht an der Stange „{rod_label}“.")
+            if event.rod not in SHOT_RODS[event.shot_type][1]:
+                raise RuleError(f"{label} ist von der Stange „{rod_label}“ aus nicht möglich.")
 
         credited.score += 1
-        record = Record(event=event, position=position)
+        record = Record(event=event, position=position, rod=event.rod)
         if not own_goal:
             credited.own_scored += 1
             if (

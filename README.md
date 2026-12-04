@@ -7,7 +7,7 @@ Die App läuft als Teil von [buzzinga-website](https://github.com/S73FF3N/buzzin
 ## Funktionen (Phase 1)
 
 - **Teams:** Weiß und Schwarz. Intern heißen sie weiterhin `blue` und `red`, so stehen sie in der Datenbank, der API und den CSS-Klassen.
-- **Live-Spiel:** Mit zwei Taps pro Tor erfasst man Schütze und Schussart: Push, Pull, Bandino, Front-Pin, Snake, Sonstiges oder Eigentor.
+- **Live-Spiel:** Mit zwei Taps pro Tor erfasst man Schütze und Schussart: Push, Pull, Bandino, Front-Pin, Snake, Block, Sonstiges oder Eigentor.
   - Die App kennt immer die aktuellen Positionen und zeigt nur Schussarten an, die von dort möglich sind.
   - Nach 5 eigenen Toren wechselt ein Team automatisch. Das zurückliegende Team darf früher wechseln, sobald der Gegner 5 Tore hat. Pro Spiel wechselt jedes Team einmal.
   - Eigentore zählen für den Gegner, aber nicht für dessen 5 Tore bis zum Wechsel.
@@ -29,9 +29,9 @@ Korrekturen im Admin wirken sich also automatisch auch auf XP und Badges aus.
 - **XP und Level 1–50:**
   - XP pro Spiel: +20 fürs Spiel, +10 für einen Sieg, +2 pro live erfasstem Tor, +5 fürs erste Spiel des Tages, +10 für einen Zu-Null-Sieg, dazu der Bonus für neue Badges.
   - Titel von *Bankwärmer* bis *Kickergott*. Nach etwa einem Jahr mit 2 Spielen pro Woche liegt man ungefähr bei Level 12–14.
-- **Schuss-Skills:** Push, Pull, Bandino, Front-Pin und Snake haben je die Stufen Bronze, Silber, Gold und Meister. Das Profil zeigt sie als Radar-Diagramm.
+- **Schuss-Skills:** Push, Pull, Bandino, Front-Pin, Snake und Block haben je die Stufen Bronze, Silber, Gold und Meister. Das Profil zeigt sie als Radar-Diagramm.
 - **Skill-Kronen:** Wer die meisten Tore einer Schussart hat (mindestens 3), trägt die Krone. Bei Gleichstand behält sie, wer den Wert zuerst erreicht hat.
-- **35 Badges** in sechs Kategorien: Meilensteine, Leistung, Teamplay, Drama, Schüsse, Spaß.
+- **45 Badges** in sieben Kategorien: Meilensteine, Leistung, Teamplay, Drama, Schüsse, Stangen, Spaß.
   - Es gibt drei Seltenheitsstufen. Gewöhnliche bringen +25 XP, seltene +50 XP, epische +100 XP.
   - **Geheime Badges** zeigen ihre Bedingung erst nach dem Freischalten.
   - **Private Badges** (*Pechvogel*, *Unter den Tisch*) sieht nur ihr Besitzer.
@@ -62,6 +62,22 @@ Katalog und Schwellen stehen in `kicker/gamification.py`, die Vergabelogik in `k
   - Hat niemand aus dem Gegnerteam einen Login, zählt das Ergebnis sofort.
   - Live erfasste Spiele brauchen keine Bestätigung, weil alle am Tisch den Spielstand mitverfolgen.
   - Ein spät bestätigtes Spiel wird chronologisch nach seinem Spieldatum einsortiert. Ratings, XP und Badges werden dabei neu berechnet.
+
+## Stangen und Block
+
+Jeder Spieler bedient zwei Stangen: hinten Torwart und Verteidiger, vorne Mittelfeld und Sturm.
+
+- **Erfassung:** Im Tor-Dialog wählt man zuerst die Stange, dann die Torart. Vorausgewählt ist die Stange, die der Spieler zuletzt benutzt hat (anfangs Verteidiger bzw. Sturm). Ein Tor bleibt so bei zwei Taps.
+- **Block:** neue Torart für die Angriffsreihe (Mittelfeld oder Sturm).
+- **Welche Torart von welcher Stange geht**, steht in `SHOT_RODS` in `kicker/constants.py` und lässt sich dort anpassen:
+  - Push, Pull, Front-Pin: Torwart, Verteidiger, Sturm
+  - Bandino: Torwart, Verteidiger
+  - Snake: nur Sturm
+  - Block: Mittelfeld, Sturm
+  - Sonstiges, Eigentor: alle Stangen
+- **Alte Tore** haben keine Stange. Die Migration ergänzt sie, wo Torart und Position nur eine Stange zulassen (z. B. Snake → Sturm).
+- **Stangen-Skills** mit Bronze bis Meister (Torwart-Tore sind seltener, daher niedrigere Schwellen), **Stangen-Kronen** und eine Stangenkarte im Profil mit der Lieblingsstange.
+- **Neue Badges:** Abgefangen, Mauer, Vom eigenen Kasten, Torwart-Doppelpack (geheim), Weitschütze, Mittelfeldmotor, Knipser, Rundumschlag, Volle Stangenbreite, Doppelrolle.
 
 ## Einbau in buzzinga-website (PythonAnywhere)
 
@@ -164,3 +180,4 @@ Dadurch nimmt „Rückgängig“ beim 5. Tor auch den automatischen Wechsel korr
 
 - ~~Phase 2: Schuss-Skills, Skill-Kronen, XP und Level, Badges, Ergebnis-Animation~~ ✔
 - ~~Phase 3: fairer Team-Generator, Saisons, Datenexport, Bestätigung durch das Gegnerteam~~ ✔
+- ~~Stangen (Torwart, Verteidiger, Mittelfeld, Sturm), Torart Block, Stangen-Skills und -Badges~~ ✔

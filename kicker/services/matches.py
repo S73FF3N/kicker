@@ -6,10 +6,15 @@ from django.utils import timezone
 
 from ..constants import (
     BLUE,
+    DEFAULT_ROD,
     POSITION_LABELS,
     RED,
+    ROD_LABELS,
+    RODS,
+    SHOT_RODS,
     SHOT_TYPES,
     TEAM_LABELS,
+    infer_rod,
 )
 from ..models import Match, MatchEvent, Player
 from . import lineup
@@ -22,7 +27,10 @@ class StaleState(Exception):
 
 def _engine_events(match):
     return [
-        lineup.Event(kind=e.kind, team=e.team, scorer=e.scorer_id, shot_type=e.shot_type or None)
+        lineup.Event(
+            kind=e.kind, team=e.team, scorer=e.scorer_id, shot_type=e.shot_type or None,
+            rod=e.scorer_rod or None,
+        )
         for e in match.events.all().order_by("seq")
     ]
 
@@ -190,25 +198,34 @@ def awaiting_confirmation(user):
 
 # ----------------------------------------------------------------- live play
 @transaction.atomic
-def add_goal(match_id, *, scorer_id, shot_type, user, expected_seq=None):
+def add_goal(match_id, *, scorer_id, shot_type, user, rod=None, expected_seq=None):
+    """Record a goal. ``rod`` is the rod it was scored from; when omitted it is
+    filled in if the shot type and the scorer's position allow only one rod."""
     match = _lock(match_id)
     _check(match, expected_seq)
     state = build_state(match)
-    scorer_team = state.team_of(int(scorer_id)) if scorer_id is not None else None
+    try:
+        scorer_id = int(scorer_id)
+    except (TypeError, ValueError):
+        raise lineup.RuleError("Der Schütze spielt nicht in diesem Spiel.")
+    scorer_team = state.team_of(scorer_id)
     if scorer_team is None:
         raise lineup.RuleError("Der Schütze spielt nicht in diesem Spiel.")
+    if rod in ("", None):
+        rod = infer_rod(shot_type, state.teams[scorer_team].position_of(scorer_id))
     team = lineup.other_team(scorer_team) if shot_type == "own" else scorer_team
     record = state.apply(
-        lineup.Event(kind=lineup.GOAL, team=team, scorer=int(scorer_id), shot_type=shot_type)
+        lineup.Event(kind=lineup.GOAL, team=team, scorer=scorer_id, shot_type=shot_type, rod=rod)
     )
     MatchEvent.objects.create(
         match=match,
         seq=last_seq(match) + 1,
         kind=MatchEvent.GOAL,
         team=team,
-        scorer_id=int(scorer_id),
+        scorer_id=scorer_id,
         shot_type=shot_type,
         scorer_position=record.position or "",
+        scorer_rod=record.rod or "",
         created_by=user,
     )
     _sync_score(match, state)
@@ -308,7 +325,9 @@ def state_to_dict(match, state=None):
                 "shot_type": ev.shot_type,
                 "shot_label": SHOT_TYPES[ev.shot_type][0] if ev.shot_type else None,
                 "position": record.position,
-                "position_label": POSITION_LABELS.get(record.position),
+                "rod": record.rod,
+                # Where the goal came from: the rod if recorded, else front/back.
+                "position_label": ROD_LABELS.get(record.rod) or POSITION_LABELS.get(record.position),
                 "forced_swap": record.forced_swap,
                 "score": record.score,
             }
@@ -326,8 +345,12 @@ def state_to_dict(match, state=None):
         "teams": teams,
         "events": events,
         "shot_types": [
-            {"key": key, "label": label, "positions": list(positions)}
-            for key, (label, positions) in SHOT_TYPES.items()
+            {"key": key, "label": label, "positions": list(SHOT_TYPES[key][1]), "rods": list(rods)}
+            for key, (label, rods) in SHOT_RODS.items()
+        ],
+        "rods": [
+            {"key": key, "label": label, "position": position, "default": DEFAULT_ROD[position] == key}
+            for key, (label, position) in RODS.items()
         ],
         "url": match.get_absolute_url(),
     }

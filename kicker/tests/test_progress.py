@@ -90,7 +90,8 @@ class ProgressTests(TestCase):
 
     # -- tests
     def test_xp_for_manual_win(self):
-        m = self.manual(10, 4)
+        # Fixed time: a match before 9 am or on Friday evening earns extra badges.
+        m = self.manual(10, 4, when=datetime(2026, 11, 25, 12, 0, tzinfo=BERLIN))
         entry = XPEntry.objects.get(player=self.a, match=m)
         base = XP_MATCH + XP_FIRST_OF_DAY + XP_WIN
         badge_xp = sum(BADGES_BY_KEY[k].xp for k in ("first_match", "first_win"))
@@ -99,8 +100,8 @@ class ProgressTests(TestCase):
         self.assertEqual(loser.xp, XP_MATCH + XP_FIRST_OF_DAY + BADGES_BY_KEY["first_match"].xp)
 
     def test_first_of_day_only_once(self):
-        self.manual(10, 4, when=timezone.now() - timedelta(minutes=30))
-        m2 = self.manual(10, 4)
+        self.manual(10, 4, when=datetime(2026, 11, 25, 12, 0, tzinfo=BERLIN))
+        m2 = self.manual(10, 4, when=datetime(2026, 11, 25, 12, 30, tzinfo=BERLIN))
         labels = [b["label"] for b in XPEntry.objects.get(player=self.a, match=m2).breakdown]
         self.assertNotIn("Erstes Spiel des Tages", labels)
 
