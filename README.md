@@ -63,6 +63,12 @@ Katalog und Schwellen stehen in `kicker/gamification.py`, die Vergabelogik in `k
   - Live erfasste Spiele brauchen keine Bestätigung, weil alle am Tisch den Spielstand mitverfolgen.
   - Ein spät bestätigtes Spiel wird chronologisch nach seinem Spieldatum einsortiert. Ratings, XP und Badges werden dabei neu berechnet.
 
+## Eigenes Profil
+
+- Auf dem eigenen Profil führt „Profil bearbeiten“ (`/kicker/ich/bearbeiten/`) zu einem Formular für Name und Spitzname.
+- Der Spitzname wird überall statt des Namens angezeigt. Ist er leer, erscheint wieder der Name.
+- Name und Spitzname dürfen nicht mit dem Namen oder Spitznamen eines anderen Spielers übereinstimmen (Groß-/Kleinschreibung egal).
+
 ## Stangen und Block
 
 Jeder Spieler bedient zwei Stangen: hinten Torwart und Verteidiger, vorne Mittelfeld und Sturm.

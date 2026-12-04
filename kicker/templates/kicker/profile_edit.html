@@ -1,0 +1,18 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Profil bearbeiten{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Profil bearbeiten</h1>
+<form method="post" class="k-card k-form">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  {% for field in form %}
+  <div class="mb-3">
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors|join:" " }}</div>{% endif %}
+    {% if field.help_text %}<div class="form-text k-muted">{{ field.help_text }}</div>{% endif %}
+  </div>
+  {% endfor %}
+  <button class="k-btn-big w-100">Speichern</button>
+  <a class="k-btn-secondary w-100 mt-2" href="{{ player.get_absolute_url }}">Abbrechen</a>
+</form>
+{% endblock %}

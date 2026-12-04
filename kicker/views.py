@@ -9,7 +9,14 @@ from django.views.decorators.http import require_POST
 
 from .access import current_player, kicker_required
 from .constants import PROVISIONAL_MATCHES, TEAM_LABELS
-from .forms import ClaimPlayerForm, DisputeForm, ManualMatchForm, NewMatchForm, TeamGeneratorForm
+from .forms import (
+    ClaimPlayerForm,
+    DisputeForm,
+    ManualMatchForm,
+    NewMatchForm,
+    ProfileForm,
+    TeamGeneratorForm,
+)
 from .models import Match, Player, Season
 from .services import export
 from .services import matches as match_service
@@ -334,6 +341,19 @@ def claim_player(request):
         messages.success(request, f"Willkommen in der Kickerliga, {player.display_name}!")
         return redirect("kicker:dashboard")
     return render(request, "kicker/claim.html", {"form": form})
+
+
+@kicker_required
+def edit_profile(request):
+    me = current_player(request.user)
+    if not me:
+        return redirect("kicker:claim")
+    form = ProfileForm(request.POST or None, instance=me)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Profil gespeichert.")
+        return redirect("kicker:player", me.pk)
+    return render(request, "kicker/profile_edit.html", {"form": form, "player": me})
 
 
 class KickerLoginView(auth_views.LoginView):

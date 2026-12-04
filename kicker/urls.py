@@ -15,6 +15,7 @@ urlpatterns = [
     path("spiel/<int:pk>/loeschen/", views.match_delete, name="match_delete"),
     path("spieler/<int:pk>/", views.player_detail, name="player"),
     path("ich/", views.claim_player, name="claim"),
+    path("ich/bearbeiten/", views.edit_profile, name="profile_edit"),
     path("anmelden/", views.KickerLoginView.as_view(), name="login"),
     path("abmelden/", views.KickerLogoutView.as_view(), name="logout"),
     path("spiel/<int:pk>/bestaetigen/", views.match_confirm, name="match_confirm"),

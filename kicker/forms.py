@@ -105,6 +105,37 @@ class ClaimPlayerForm(_StyledMixin, forms.Form):
         return cleaned
 
 
+class ProfileForm(_StyledMixin, forms.ModelForm):
+    """Own profile: name and nickname. Both must not clash with other players."""
+
+    class Meta:
+        model = Player
+        fields = ["name", "nickname"]
+        help_texts = {
+            "name": "Dein richtiger Name, z. B. Vor- und Nachname.",
+            "nickname": "Wird überall statt deines Namens angezeigt. Leer lassen, um den Namen zu zeigen.",
+        }
+
+    def _others(self):
+        return Player.objects.exclude(pk=self.instance.pk)
+
+    def _clashes(self, value):
+        others = self._others()
+        return others.filter(name__iexact=value).exists() or others.filter(nickname__iexact=value).exists()
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        if self._clashes(name):
+            raise forms.ValidationError("Diesen Namen verwendet schon jemand anderes.")
+        return name
+
+    def clean_nickname(self):
+        nickname = self.cleaned_data["nickname"].strip()
+        if nickname and self._clashes(nickname):
+            raise forms.ValidationError("Diesen Spitznamen verwendet schon jemand anderes.")
+        return nickname
+
+
 class TeamGeneratorForm(forms.Form):
     players = forms.ModelMultipleChoiceField(
         queryset=Player.objects.filter(active=True),
