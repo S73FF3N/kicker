@@ -1,0 +1,53 @@
+<section class="k-card">
+  <header class="k-card-head"><h2>Hinten &amp; Vorne</h2><a href="{% url 'kicker:roles' %}">Rangliste</a></header>
+  {% if roles_any %}
+  <div class="k-roles">
+    {% with d=role_defense a=role_attack %}
+    <div class="k-role">
+      <span class="k-role-title"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Hinten</span>
+      {% if d.goals %}
+      <span class="k-role-score">{{ d.for10 }} : {{ d.against10 }}</span>
+      <span class="k-role-sub">Ø Stand je 10 Tore · {% if d.plus_minus > 0 %}+{% endif %}{{ d.plus_minus }}</span>
+      <dl class="k-role-list">
+        <div><dt>Gegentore je 10</dt><dd>{{ d.against10 }}</dd></div>
+        <div><dt>davon vom Sturm</dt><dd>{{ d.by_attacker10 }}</dd></div>
+        <div><dt>Weiße Phasen</dt><dd>{{ d.clean }}</dd></div>
+        <div><dt>Phasen · Tore</dt><dd>{{ d.phases }} · {{ d.goals }}</dd></div>
+      </dl>
+      {% else %}<span class="k-role-sub">noch keine Daten</span>{% endif %}
+    </div>
+    <div class="k-role">
+      <span class="k-role-title"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Vorne</span>
+      {% if a.goals %}
+      <span class="k-role-score">{{ a.for10 }} : {{ a.against10 }}</span>
+      <span class="k-role-sub">Ø Stand je 10 Tore · {% if a.plus_minus > 0 %}+{% endif %}{{ a.plus_minus }}</span>
+      <dl class="k-role-list">
+        <div><dt>Eigene Tore je 10</dt><dd>{{ a.my10 }}</dd></div>
+        <div><dt>Anteil Teamtore</dt><dd>{% if a.share is not None %}{{ a.share }} %{% else %}–{% endif %}</dd></div>
+        <div><dt>Durchlass je 10</dt><dd>{{ a.by_defender10 }}</dd></div>
+        <div><dt>Phasen · Tore</dt><dd>{{ a.phases }} · {{ a.goals }}</dd></div>
+      </dl>
+      {% else %}<span class="k-role-sub">noch keine Daten</span>{% endif %}
+    </div>
+    {% endwith %}
+  </div>
+  {% if favourite_role %}
+  <p class="k-role-fav">{% if favourite_role.position == "defense" %}Eher Verteidiger{% else %}Eher Stürmer{% endif %} <span class="k-muted">(+{{ favourite_role.diff }} Tore je 10)</span></p>
+  {% endif %}
+  {% if role_combos %}
+  <h3 class="k-subhead">Beste Rollenverteilung</h3>
+  {% for c in role_combos %}
+  <div class="k-pair"><span>Du {% if c.position == "defense" %}hinten{% else %}vorne{% endif %}, {% if c.partner %}<a href="{% url 'kicker:player' c.partner.pk %}">{{ c.partner.display_name }}</a>{% else %}?{% endif %} {% if c.position == "defense" %}vorne{% else %}hinten{% endif %}</span><span>{{ c.for10 }} : {{ c.against10 }}</span></div>
+  {% endfor %}
+  {% endif %}
+  {% if request.user.kicker_player.pk == player.pk %}
+  <h3 class="k-subhead">Härteste Gegenspieler <span class="k-muted small">nur für dich sichtbar</span></h3>
+  {% for r in role_rivals %}
+  <div class="k-pair">{% if r.player %}<a href="{% url 'kicker:player' r.player.pk %}">{{ r.player.display_name }}</a>{% else %}?{% endif %}<span>{{ r.conceded10 }} Tore je 10 gegen dich hinten</span></div>
+  {% empty %}<p class="k-empty">Ab {{ role_min_pair }} Toren gegen denselben Stürmer sichtbar.</p>{% endfor %}
+  {% endif %}
+  <p class="k-hint mb-0">Nur live erfasste Spiele. Werte je 10 Tore, die fallen, während du hinten bzw. vorne stehst. Durchlass = Tore des gegnerischen Verteidigers, während du vorne stehst.{% if not role_defense.enough or not role_attack.enough %} Für die Rangliste braucht es {{ role_min_goals }} Tore je Rolle.{% endif %}</p>
+  {% else %}
+  <p class="k-empty">Sobald du live erfasste Spiele hast, siehst du hier, wie du hinten und vorne abschneidest.</p>
+  {% endif %}
+</section>

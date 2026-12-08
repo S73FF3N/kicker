@@ -1,0 +1,43 @@
+<section class="k-card p-0 overflow-hidden mb-3">
+  <header class="k-card-head px-3 pt-3"><h2>{{ title }}</h2></header>
+  {% if board.ranked %}
+  <table class="k-table">
+    <thead>
+      <tr>
+        <th>#</th><th>Spieler</th>
+        <th class="text-end" title="Phasen-Spielstand je 10 Tore">Ø Stand</th>
+        {% if kind == "defense" %}
+        <th class="text-end d-none d-sm-table-cell" title="Gegentore vom gegnerischen Sturm je 10 Tore">vom Sturm</th>
+        <th class="text-end d-none d-sm-table-cell" title="Phasen ohne Gegentor">Weiß</th>
+        {% else %}
+        <th class="text-end d-none d-sm-table-cell" title="Eigene Tore je 10 Tore">Eigene</th>
+        <th class="text-end d-none d-sm-table-cell" title="Tore des gegnerischen Verteidigers je 10 Tore">Durchlass</th>
+        {% endif %}
+        <th class="text-end" title="Tore für minus Tore gegen">+/−</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in board.ranked %}
+      <tr class="{% if r.player.pk == request.user.kicker_player.pk %}is-me{% endif %}">
+        <td><span class="k-rank {% if r.rank <= 3 %}k-rank-{{ r.rank }}{% endif %}">{{ r.rank }}</span></td>
+        <td><a href="{% url 'kicker:player' r.player.pk %}">{{ r.player.display_name }}</a> <span class="k-muted small">{{ r.goals }} Tore</span></td>
+        <td class="text-end k-rating">{{ r.for10 }} : {{ r.against10 }}</td>
+        {% if kind == "defense" %}
+        <td class="text-end d-none d-sm-table-cell">{{ r.by_attacker10 }}</td>
+        <td class="text-end d-none d-sm-table-cell">{{ r.clean }}</td>
+        {% else %}
+        <td class="text-end d-none d-sm-table-cell">{{ r.my10 }}</td>
+        <td class="text-end d-none d-sm-table-cell">{{ r.by_defender10 }}</td>
+        {% endif %}
+        <td class="text-end">{% if r.plus_minus > 0 %}<span class="k-up">+{{ r.plus_minus }}</span>{% elif r.plus_minus < 0 %}<span class="k-down">{{ r.plus_minus }}</span>{% else %}0{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="k-empty px-3">Noch niemand mit {{ min_goals }} Toren in dieser Rolle.</p>
+  {% endif %}
+  {% if board.pending %}
+  <p class="k-hint px-3 pb-3 mb-0">Noch nicht gewertet: {% for r in board.pending %}{{ r.player.display_name }} ({{ r.goals }}/{{ min_goals }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+</section>

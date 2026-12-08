@@ -154,6 +154,7 @@ CATEGORIES = [
     ("drama", "Drama"),
     ("shots", "Schüsse"),
     ("rods", "Stangen"),
+    ("positions", "Hinten & Vorne"),
     ("fun", "Spaß"),
 ]
 
@@ -223,6 +224,10 @@ BADGES = [
     Badge("all_rods", "Rundumschlag", "Von jeder der 4 Stangen mindestens ein Tor.", "🧭", "rods", counter="rods_used", target=4),
     Badge("full_width", "Volle Stangenbreite", "In einem Spiel von allen 4 Stangen getroffen.", "🌈", "rods", "epic"),
     Badge("double_role", "Doppelrolle", "In einem Spiel hinten und vorne getroffen.", "🎭", "rods"),
+    # Hinten & Vorne (nur live erfasste Spiele)
+    Badge("bulwark", "Bollwerk", "Hinten gestanden, 5 Tore fürs eigene Team und kein Gegentor.", "🏰", "positions", "rare"),
+    Badge("interceptor", "Abfangjäger", "10 Phasen vorne, in denen der gegnerische Verteidiger nicht getroffen hat.", "🛡️", "positions", counter="intercept_phases", target=10),
+    Badge("turnaround", "Wechselbad", "Vor dem Wechsel hinten gelegen, nach dem Wechsel die Phase gewonnen.", "🔃", "positions", "rare"),
     # Spaß
     Badge("early_bird", "Frühaufsteher", "Ein Spiel vor 9 Uhr.", "🌅", "fun", hidden=True),
     Badge("after_work", "Feierabendkicker", "Ein Spiel am Freitag ab 16 Uhr.", "🍻", "fun", hidden=True),

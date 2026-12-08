@@ -1,0 +1,4 @@
+<nav class="k-tabs" aria-label="Ranglisten">
+  <a class="k-tab{% if active == 'rating' %} is-active{% endif %}" href="{% url 'kicker:leaderboard' %}{% if season %}?saison={{ season.pk }}{% elif request.GET.saison %}?saison={{ request.GET.saison }}{% endif %}"{% if active == 'rating' %} aria-current="page"{% endif %}>Rating</a>
+  <a class="k-tab{% if active == 'roles' %} is-active{% endif %}" href="{% url 'kicker:roles' %}{% if season %}?saison={{ season.pk }}{% elif request.GET.saison %}?saison={{ request.GET.saison }}{% endif %}"{% if active == 'roles' %} aria-current="page"{% endif %}>Hinten &amp; Vorne</a>
+</nav>

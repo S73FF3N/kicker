@@ -20,7 +20,7 @@ from .forms import (
 from .models import Match, Player, Season
 from .services import export
 from .services import matches as match_service
-from .services import stats, teams
+from .services import roles, stats, teams
 from .services.lineup import RuleError
 
 _MATCH_RELATED = ("blue_defender", "blue_attacker", "red_defender", "red_attacker")
@@ -254,6 +254,23 @@ def leaderboard(request):
 
 
 @kicker_required
+def role_rankings(request):
+    season = _selected_season(request)
+    rankings = roles.role_rankings(season)
+    return render(
+        request,
+        "kicker/roles.html",
+        {
+            "defense": rankings[roles.DEFENSE],
+            "attack": rankings[roles.ATTACK],
+            "season": season,
+            "seasons": Season.objects.all(),
+            "min_goals": roles.MIN_RANK_GOALS,
+        },
+    )
+
+
+@kicker_required
 def seasons(request):
     items = [
         {"season": s, "podium": stats.season_podium(s) if s.is_over else None}
@@ -310,7 +327,9 @@ def player_detail(request, pk):
     player = get_object_or_404(Player, pk=pk)
     profile = stats.player_profile(player)
     profile["recent_matches"] = profile["matches"][:10]
-    profile.update(stats.player_gamification(player, current_player(request.user)))
+    viewer = current_player(request.user)
+    profile.update(stats.player_gamification(player, viewer))
+    profile.update(roles.player_roles(player, viewer))
     profile["season_titles"] = stats.season_titles(player)
     return render(request, "kicker/player_detail.html", profile)
 

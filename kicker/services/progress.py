@@ -26,7 +26,7 @@ from ..gamification import (
     XP_WIN,
     level_for_xp,
 )
-from . import lineup
+from . import lineup, roles
 
 COMEBACK_DEFICIT = 5
 GIANT_KILLER_GAP = 100
@@ -48,6 +48,7 @@ class PlayerProgress:
     games_per_day: Counter = field(default_factory=Counter)
     frontpin_per_day: Counter = field(default_factory=Counter)
     own_goals: int = 0
+    intercept_phases: int = 0  # attack phases without a goal of the opponent's defender
     badges: dict = field(default_factory=dict)  # key -> (match, datetime)
 
     # Counters referenced by Badge.counter
@@ -79,6 +80,7 @@ class LiveFacts:
     winning_goal_by: int | None = None
     hattrick: set = field(default_factory=set)
     specialist: set = field(default_factory=set)
+    phases: dict = field(default_factory=lambda: defaultdict(list))  # player -> [roles.Phase]
 
 
 def live_facts(match, events):
@@ -87,6 +89,8 @@ def live_facts(match, events):
         state = lineup.replay(match.lineup, events, target=match.target_score, lenient=True)
     except lineup.RuleError:
         return facts  # corrupted history (e.g. edited in the admin): skip live badges
+    for phase in roles.match_phases(match.pk, match.lineup, events, match.target_score):
+        facts.phases[phase.player].append(phase)
     run_player, run_len, run_shot, run_shot_len = None, 0, None, 0
     for record in state.records:
         ev = record.event
@@ -220,6 +224,11 @@ def replay_history():
                     ps.rod_goals.update(facts.rods_by[pid])
                     ps.frontpin_per_day[day] += facts.shots_by[pid]["frontpin"]
                     ps.own_goals += facts.own_goals_by[pid]
+                    ps.intercept_phases += sum(
+                        1 for ph in facts.phases[pid]
+                        if ph.position == roles.ATTACK and ph.by_opp_defender == 0
+                        and ph.total >= roles.MIN_INTERCEPT_PHASE_GOALS
+                    )
 
                 # ---- badges
                 for badge in BADGES:
@@ -280,6 +289,13 @@ def replay_history():
                         unlock(pid, "pin_wall", match, badge_xp)
                     if facts.own_goals_by[pid]:
                         unlock(pid, "unlucky", match, badge_xp)
+                    my_phases = sorted(facts.phases[pid], key=lambda ph: ph.index)
+                    if any(ph.position == roles.DEFENSE and ph.goals_for >= 5 and ph.goals_against == 0
+                           for ph in my_phases):
+                        unlock(pid, "bulwark", match, badge_xp)
+                    if (len(my_phases) >= 2 and my_phases[0].goals_for < my_phases[0].goals_against
+                            and my_phases[1].goals_for > my_phases[1].goals_against):
+                        unlock(pid, "turnaround", match, badge_xp)
 
                 awards[pid] = breakdown + badge_xp
 

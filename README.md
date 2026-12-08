@@ -31,7 +31,7 @@ Korrekturen im Admin wirken sich also automatisch auch auf XP und Badges aus.
   - Titel von *Bankwärmer* bis *Kickergott*. Nach etwa einem Jahr mit 2 Spielen pro Woche liegt man ungefähr bei Level 12–14.
 - **Schuss-Skills:** Push, Pull, Bandino, Front-Pin, Snake und Block haben je die Stufen Bronze, Silber, Gold und Meister. Das Profil zeigt sie als Radar-Diagramm.
 - **Skill-Kronen:** Wer die meisten Tore einer Schussart hat (mindestens 3), trägt die Krone. Bei Gleichstand behält sie, wer den Wert zuerst erreicht hat.
-- **45 Badges** in sieben Kategorien: Meilensteine, Leistung, Teamplay, Drama, Schüsse, Stangen, Spaß.
+- **48 Badges** in acht Kategorien: Meilensteine, Leistung, Teamplay, Drama, Schüsse, Stangen, Hinten & Vorne, Spaß.
   - Es gibt drei Seltenheitsstufen. Gewöhnliche bringen +25 XP, seltene +50 XP, epische +100 XP.
   - **Geheime Badges** zeigen ihre Bedingung erst nach dem Freischalten.
   - **Private Badges** (*Pechvogel*, *Unter den Tisch*) sieht nur ihr Besitzer.
@@ -62,6 +62,21 @@ Katalog und Schwellen stehen in `kicker/gamification.py`, die Vergabelogik in `k
   - Hat niemand aus dem Gegnerteam einen Login, zählt das Ergebnis sofort.
   - Live erfasste Spiele brauchen keine Bestätigung, weil alle am Tisch den Spielstand mitverfolgen.
   - Ein spät bestätigtes Spiel wird chronologisch nach seinem Spieldatum einsortiert. Ratings, XP und Badges werden dabei neu berechnet.
+
+## Hinten & Vorne
+
+Statistiken, wie gut jemand in der Verteidigung und im Angriff spielt. Grundlage sind nur live erfasste Spiele (`kicker/services/roles.py`).
+
+- **Phasen:** Ein Spiel zerfällt für jeden Spieler in Abschnitte, in denen er hinten bzw. vorne steht (meist einer vor und einer nach dem Wechsel). Das Tor, das den Wechsel auslöst, gehört noch zur Phase davor.
+- **Je 10 Tore:** Phasen sind unterschiedlich lang, deshalb werden die Werte auf 10 Tore hochgerechnet. Eigentore zählen wie auf dem Spielstand.
+- **Profilkarte „Hinten & Vorne“:**
+  - Ø Stand hinten und vorne je 10 Tore, dazu die Bilanz (+/−).
+  - Hinten: Gegentore je 10, davon vom gegnerischen Sturm, weiße Phasen (kein Gegentor, mindestens ein eigenes Tor).
+  - Vorne: eigene Tore je 10, Anteil an den Teamtoren, Durchlass (Tore des gegnerischen Verteidigers, während man vorne steht).
+  - Lieblingsrolle (ab 10 Toren je Rolle), beste Rollenverteilung mit Partnern (ab 10 Toren) und die härtesten gegnerischen Stürmer (nur für einen selbst sichtbar).
+- **Rangliste „Hinten & Vorne“** (`/kicker/rangliste/hinten-vorne/`, Reiter auf der Ranglistenseite): „Beste Abwehr“ nach den wenigsten Gegentoren je 10, „Bester Sturm“ nach den meisten Toren fürs Team je 10. Gewertet wird ab 30 Toren in der jeweiligen Rolle, wahlweise pro Saison.
+- **Badges:** Bollwerk (hinten 5 Tore fürs Team ohne Gegentor), Abfangjäger (10 Phasen vorne ohne Tor des gegnerischen Verteidigers, ab 3 Toren je Phase), Wechselbad (vor dem Wechsel hinten gelegen, danach die Phase gewonnen).
+- Schwellen stehen oben in `kicker/services/roles.py`.
 
 ## Eigenes Profil
 
@@ -186,3 +201,4 @@ Dadurch nimmt „Rückgängig“ beim 5. Tor auch den automatischen Wechsel korr
 - ~~Phase 2: Schuss-Skills, Skill-Kronen, XP und Level, Badges, Ergebnis-Animation~~ ✔
 - ~~Phase 3: fairer Team-Generator, Saisons, Datenexport, Bestätigung durch das Gegnerteam~~ ✔
 - ~~Stangen (Torwart, Verteidiger, Mittelfeld, Sturm), Torart Block, Stangen-Skills und -Badges~~ ✔
+- ~~Statistiken und Ranglisten für Hinten & Vorne~~ ✔

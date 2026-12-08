@@ -1,0 +1,19 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Hinten & Vorne{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Rangliste</h1>
+{% include "kicker/partials/board_tabs.html" with active="roles" %}
+<form method="get" class="k-filter">
+  <select name="saison" class="form-select" onchange="this.form.submit()" aria-label="Saison wählen">
+    <option value="gesamt" {% if not season %}selected{% endif %}>Gesamt</option>
+    {% for s in seasons %}<option value="{{ s.pk }}" {% if season.pk == s.pk %}selected{% endif %}>{{ s.name }}{% if s.is_running %} (läuft){% endif %}</option>{% endfor %}
+  </select>
+</form>
+{% include "kicker/partials/role_table.html" with title="Beste Abwehr" board=defense kind="defense" %}
+{% include "kicker/partials/role_table.html" with title="Bester Sturm" board=attack kind="attack" %}
+<p class="k-hint">
+  Gezählt werden nur live erfasste Spiele. Für jeden Spieler zählt die App alle Tore, die fallen, während er hinten bzw. vorne steht, und rechnet sie auf 10 Tore hoch („Ø Stand“).
+  Die Abwehr ist nach den wenigsten Gegentoren sortiert, der Sturm nach den meisten Toren fürs Team. Eigentore zählen wie normale Gegentore.
+  In die Wertung kommt man ab {{ min_goals }} Toren in der jeweiligen Rolle.
+</p>
+{% endblock %}

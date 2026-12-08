@@ -2,6 +2,7 @@
 {% block kicker_title %}Rangliste{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Rangliste</h1>
+{% include "kicker/partials/board_tabs.html" with active="rating" %}
 <form method="get" class="k-filter">
   <select name="saison" class="form-select" onchange="this.form.submit()" aria-label="Saison wählen">
     <option value="gesamt" {% if not season %}selected{% endif %}>Gesamt (ewige Tabelle)</option>

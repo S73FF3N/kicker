@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from ..constants import OWN_GOAL, PROVISIONAL_MATCHES, SHOT_TYPES
 from ..models import Match, MatchEvent, Player, RatingSnapshot
+from . import roles
 from .rating import DEFAULT_RATING
 
 
@@ -338,6 +339,7 @@ def player_counters(player):
         "goalie_goals": rods.get("goalie", 0),
         "rods_used": sum(1 for k in ROD_KEYS if rods.get(k)),
         "rating": last.rating if last else None,
+        **roles.player_role_counters(player),
     }
 
 
