@@ -53,6 +53,7 @@ SHOT_RODS = {
     "pull": ("Pull-Shot", (GOALIE, DEFENDER, STRIKER)),
     "bandino": ("Bandino", DEFENSE_RODS),
     "frontpin": ("Front-Pin", (GOALIE, DEFENDER, STRIKER)),
+    "backpin": ("Back-Pin", (DEFENDER, MIDFIELD, STRIKER)),
     "snake": ("Snake-Shot", (GOALIE, DEFENDER, STRIKER)),
     "block": ("Block", ATTACK_RODS),
     "johnwayne": ("John Wayne", (STRIKER,)),
