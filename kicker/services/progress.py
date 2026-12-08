@@ -30,6 +30,7 @@ from . import lineup, roles
 from .forecast import UPSET_BELOW
 
 COMEBACK_DEFICIT = 5
+DAM_BREAK_RUN = 5  # goals in a row after conceding two in a row
 GIANT_KILLER_GAP = 100
 
 
@@ -84,6 +85,7 @@ class LiveFacts:
     winning_goal_by: int | None = None
     hattrick: set = field(default_factory=set)
     specialist: set = field(default_factory=set)
+    dam_break: set = field(default_factory=set)  # teams: 5 goals in a row right after conceding 2 in a row
     phases: dict = field(default_factory=lambda: defaultdict(list))  # player -> [roles.Phase]
 
 
@@ -97,6 +99,8 @@ def live_facts(match, events):
     for phase in roles.match_phases(match.pk, match.lineup, events, match.target_score, match.head_start):
         facts.phases[phase.player].append(phase)
     run_player, run_len, run_shot, run_shot_len = None, 0, None, 0
+    # scoreboard runs (own goals count for the credited team, like the swap rule)
+    team_run, team_run_len, after_conceding_two = None, 0, False
     for record in state.records:
         ev = record.event
         if ev.kind == lineup.SWAP:
@@ -105,6 +109,13 @@ def live_facts(match, events):
         for team in (BLUE, RED):
             deficit = record.score[other_team(team)] - record.score[team]
             facts.max_deficit[team] = max(facts.max_deficit[team], deficit)
+        if ev.team == team_run:
+            team_run_len += 1
+        else:
+            after_conceding_two = team_run_len >= 2
+            team_run, team_run_len = ev.team, 1
+        if after_conceding_two and team_run_len >= DAM_BREAK_RUN:
+            facts.dam_break.add(ev.team)
         if ev.shot_type == OWN_GOAL:
             facts.own_goals_by[ev.scorer] += 1
             run_player, run_len, run_shot, run_shot_len = None, 0, None, 0
@@ -326,6 +337,8 @@ def replay_history():
                     if (len(my_phases) >= 2 and my_phases[0].goals_for < my_phases[0].goals_against
                             and my_phases[1].goals_for > my_phases[1].goals_against):
                         unlock(pid, "turnaround", match, badge_xp)
+                    if team in facts.dam_break:
+                        unlock(pid, "dam_break", match, badge_xp)
 
                 awards[pid] = breakdown + badge_xp
 

@@ -217,6 +217,7 @@ BADGES = [
     Badge("nerve_wreck", "Nervenbündel", "5 Spiele mit einem Tor Vorsprung gewonnen.", "🫨", "drama", "rare", counter="close_wins", target=5),
     Badge("swap_master", "Wechselwirkung", "Nach einem vorzeitigen Wechsel noch gewonnen.", "🔄", "drama", "rare"),
     Badge("match_winner", "Matchwinner", "Das Siegtor geschossen.", "🎯", "drama"),
+    Badge("dam_break", "Dammbruch", "Nach zwei Gegentoren in Folge fünf Tore in Folge für dein Team.", "🌊", "drama", "rare"),
     Badge("hattrick", "Hattrick", "3 Tore des Spiels hintereinander geschossen.", "🎩", "drama"),
     Badge("one_man_show", "Alleinunterhalter", "7 Tore in einem Spiel geschossen.", "🎤", "drama", "rare", hidden=True),
     # Schüsse

@@ -148,6 +148,26 @@ class ProgressTests(TestCase):
         red = self.badges(self.d)
         self.assertTrue({"comeback", "swap_master", "match_winner"} <= red)
 
+    def test_dam_break(self):
+        # Red scores 2 in a row, then blue scores 5 in a row: both blue players get it.
+        self.live([(self.d, "other")] * 2 + [(self.b, "other")] * 10)
+        self.assertIn("dam_break", self.badges(self.a))
+        self.assertIn("dam_break", self.badges(self.b))
+        self.assertNotIn("dam_break", self.badges(self.c))
+
+    def test_dam_break_needs_two_conceded_and_five_scored(self):
+        # One goal against before the run is not enough.
+        self.live([(self.d, "other")] + [(self.b, "other")] * 10)
+        self.assertNotIn("dam_break", self.badges(self.a))
+        # Two against, but the run stops after four.
+        self.live([(self.d, "other")] * 2 + [(self.b, "other")] * 4 + [(self.d, "other")] + [(self.b, "other")] * 6)
+        self.assertNotIn("dam_break", self.badges(self.a))
+
+    def test_dam_break_counts_opponent_own_goal(self):
+        # The scoreboard counts: red's own goal is the fifth blue goal in a row.
+        self.live([(self.d, "other")] * 2 + [(self.b, "other")] * 4 + [(self.c, "own")] + [(self.b, "other")] * 5)
+        self.assertIn("dam_break", self.badges(self.a))
+
     def test_own_goal_unlucky_is_private(self):
         self.live([(self.a, "own")] + [(self.b, "other")] * 10)
         self.assertIn("unlucky", self.badges(self.a))
