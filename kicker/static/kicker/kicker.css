@@ -442,3 +442,21 @@
 
 /* Own profile: edit link */
 .k-profile-edit { display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 0.35rem; }
+
+/* Rangliste: tabs */
+.k-tabs { display: flex; justify-content: center; gap: 0.4rem; margin: 0 0 1rem; }
+.k-tab { padding: 0.4rem 1rem; border-radius: 999px; border: 1px solid var(--k-border); color: var(--k-muted) !important; font-weight: 600; text-decoration: none; }
+.k-tab.is-active { background: var(--k-accent); border-color: var(--k-accent); color: #111 !important; }
+
+/* Hinten & Vorne */
+.k-roles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.k-role { background: #2a2a2a; border-radius: 12px; padding: 0.75rem; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.k-role-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--k-muted); }
+.k-role-score { font-size: 1.5rem; font-weight: 900; font-variant-numeric: tabular-nums; margin: 0.15rem 0; }
+.k-role-sub { font-size: 0.75rem; color: var(--k-muted); }
+.k-role-list { width: 100%; margin: 0.6rem 0 0; font-size: 0.8rem; }
+.k-role-list div { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.15rem 0; }
+.k-role-list dt { font-weight: 400; color: var(--k-muted); text-align: left; }
+.k-role-list dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.k-role-fav { text-align: center; font-weight: 700; margin: 0.75rem 0 0; }
+.k-subhead { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--k-muted); margin: 1rem 0 0.25rem; }
