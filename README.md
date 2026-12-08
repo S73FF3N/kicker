@@ -7,7 +7,7 @@ Die App läuft als Teil von [buzzinga-website](https://github.com/S73FF3N/buzzin
 ## Funktionen (Phase 1)
 
 - **Teams:** Weiß und Schwarz. Intern heißen sie weiterhin `blue` und `red`, so stehen sie in der Datenbank, der API und den CSS-Klassen.
-- **Live-Spiel:** Mit zwei Taps pro Tor erfasst man Schütze und Schussart: Push, Pull, Bandino, Front-Pin, Snake, Block, Sonstiges oder Eigentor.
+- **Live-Spiel:** Mit zwei Taps pro Tor erfasst man Schütze und Schussart: Push, Pull, Bandino, Front-Pin, Snake, Block, John Wayne, Dribbling, Sonstiges oder Eigentor.
   - Die App kennt immer die aktuellen Positionen und zeigt nur Schussarten an, die von dort möglich sind.
   - Sobald ein Team 5 Tore auf dem Spielstand hat, wechselt es automatisch. Das zurückliegende Team darf früher wechseln, sobald der Gegner 5 Tore hat. Pro Spiel wechselt jedes Team einmal.
   - Maßgeblich ist der Spielstand: Eigentore zählen für den Gegner, auch beim Wechsel.
@@ -29,7 +29,7 @@ Korrekturen im Admin wirken sich also automatisch auch auf XP und Badges aus.
 - **XP und Level 1–50:**
   - XP pro Spiel: +20 fürs Spiel, +10 für einen Sieg, +2 pro live erfasstem Tor, +5 fürs erste Spiel des Tages, +10 für einen Zu-Null-Sieg, dazu der Bonus für neue Badges.
   - Titel von *Bankwärmer* bis *Kickergott*. Nach etwa einem Jahr mit 2 Spielen pro Woche liegt man ungefähr bei Level 12–14.
-- **Schuss-Skills:** Push, Pull, Bandino, Front-Pin, Snake und Block haben je die Stufen Bronze, Silber, Gold und Meister. Das Profil zeigt sie als Radar-Diagramm.
+- **Schuss-Skills:** Push, Pull, Bandino, Front-Pin, Snake, Block, John Wayne und Dribbling haben je die Stufen Bronze, Silber, Gold und Meister. Das Profil zeigt sie als Radar-Diagramm.
 - **Skill-Kronen:** Wer die meisten Tore einer Schussart hat (mindestens 3), trägt die Krone. Bei Gleichstand behält sie, wer den Wert zuerst erreicht hat.
 - **53 Badges** in acht Kategorien: Meilensteine, Leistung, Teamplay, Drama, Schüsse, Stangen, Hinten & Vorne, Spaß.
   - Es gibt drei Seltenheitsstufen. Gewöhnliche bringen +25 XP, seltene +50 XP, epische +100 XP.
@@ -126,7 +126,8 @@ Jeder Spieler bedient zwei Stangen: hinten Torwart und Verteidiger, vorne Mittel
 - **Welche Torart von welcher Stange geht**, steht in `SHOT_RODS` in `kicker/constants.py` und lässt sich dort anpassen:
   - Push, Pull, Front-Pin, Snake: Torwart, Verteidiger, Sturm
   - Bandino: Torwart, Verteidiger
-  - Block: Mittelfeld, Sturm
+  - Block, Dribbling: Mittelfeld, Sturm
+  - John Wayne: Sturm
   - Sonstiges, Eigentor: alle Stangen
 - **Alte Tore** haben keine Stange. Die Migration ergänzt sie, wo Torart und Position nur eine Stange zulassen (z. B. Snake von vorne → Sturm).
 - **Stangen-Skills** mit Bronze bis Meister (Torwart-Tore sind seltener, daher niedrigere Schwellen), **Stangen-Kronen** und eine Stangenkarte im Profil mit der Lieblingsstange.

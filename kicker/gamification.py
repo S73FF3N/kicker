@@ -82,6 +82,8 @@ SKILL_THRESHOLDS = {
     "frontpin": (5, 25, 60, 150),
     "snake": (5, 20, 50, 100),
     "block": (5, 20, 50, 100),
+    "johnwayne": (5, 20, 50, 100),
+    "dribbling": (5, 20, 50, 100),
 }
 SKILL_KEYS = list(SKILL_THRESHOLDS)
 
@@ -102,6 +104,8 @@ CROWN_NAMES = {
     "frontpin": "Pin-Krone",
     "snake": "Snake-Krone",
     "block": "Block-Krone",
+    "johnwayne": "Wayne-Krone",
+    "dribbling": "Dribbel-Krone",
 }
 ROD_CROWN_NAMES = {
     "goalie": "Torwart-Krone",
