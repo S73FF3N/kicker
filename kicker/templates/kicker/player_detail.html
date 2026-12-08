@@ -116,7 +116,7 @@
   <header class="k-card-head"><h2>Badges <span class="k-muted small">{{ badges|length }}</span></h2><a href="{% url 'kicker:badges' %}">Alle Badges</a></header>
   {% if badges %}
   <div class="k-badge-grid">
-    {% for b in badges %}{% include "kicker/partials/badge_tile.html" with badge=b.badge owned=True date=b.unlocked_at %}{% endfor %}
+    {% for b in badges %}{% include "kicker/partials/badge_tile.html" with badge=b.badge owned=True date=b.unlocked_at count=b.count %}{% endfor %}
   </div>
   {% else %}<p class="k-empty">Noch keine Badges – das erste gibt es schon fürs erste Spiel.</p>{% endif %}
 </section>

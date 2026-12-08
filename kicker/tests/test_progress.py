@@ -186,7 +186,7 @@ class ProgressTests(TestCase):
         m = self.live([(self.b, "snake")] * 5 + [(self.b, "push")] * 5)  # Ben swaps to defense after 5
         resp = self.client.get(reverse("kicker:match", args=[m.pk]) + "?neu=1")
         self.assertContains(resp, "XP")
-        self.assertContains(resp, "Neue Badges")
+        self.assertContains(resp, "Badges in diesem Spiel")
         resp = self.client.get(reverse("kicker:player", args=[self.b.pk]))
         self.assertContains(resp, "skill-data")
         self.assertContains(resp, "Snake-Krone")

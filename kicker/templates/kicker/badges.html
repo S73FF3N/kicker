@@ -9,10 +9,10 @@
   <header class="k-card-head"><h2>{{ cat.label }}</h2></header>
   <div class="k-badge-grid">
     {% for item in cat.items %}
-    {% include "kicker/partials/badge_tile.html" with badge=item.badge owned=item.owned secret=item.secret share=item.share %}
+    {% include "kicker/partials/badge_tile.html" with badge=item.badge owned=item.owned secret=item.secret share=item.share count=item.count leader_text=item.leader_text %}
     {% endfor %}
   </div>
 </section>
 {% endfor %}
-<p class="k-hint text-center">Badges geben Bonus-XP: gewöhnlich +25, selten +50, episch +100. „Drama“-Badges gibt es nur bei live erfassten Spielen.</p>
+<p class="k-hint text-center">Badges geben Bonus-XP: gewöhnlich +25, selten +50, episch +100 (beim ersten Mal). Viele Badges kann man mehrfach verdienen, die Zahl oben rechts zeigt, wie oft du es hast. Fahre über ein Badge (oder tippe es an), um zu sehen, wer es am häufigsten hat. „Drama“-Badges gibt es nur bei live erfassten Spielen.</p>
 {% endblock %}

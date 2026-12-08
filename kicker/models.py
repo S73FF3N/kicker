@@ -335,7 +335,9 @@ class RatingSnapshot(models.Model):
 
 
 class PlayerBadge(models.Model):
-    """An unlocked badge. Fully derived from the match history; rebuilt on demand."""
+    """An unlocked badge (one row per player and badge, ``count`` for repeats).
+
+    Fully derived from the match history; rebuilt on demand."""
 
     player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="badges")
     key = models.CharField("Badge", max_length=40)
@@ -343,6 +345,8 @@ class PlayerBadge(models.Model):
         Match, on_delete=models.CASCADE, null=True, blank=True, related_name="badges"
     )
     unlocked_at = models.DateTimeField("Freigeschaltet")
+    count = models.PositiveIntegerField("Anzahl", default=1, help_text="Wie oft das Badge verdient wurde.")
+    last_earned_at = models.DateTimeField("Zuletzt verdient", null=True, blank=True)
 
     class Meta:
         ordering = ["unlocked_at", "id"]

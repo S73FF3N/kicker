@@ -145,7 +145,7 @@ def match_detail(request, pk):
             "dispute_form": DisputeForm(),
             "events": state["events"] if state else [],
             "just_finished": request.GET.get("neu") == "1",
-            "has_badges": any(r["badges"] for r in rewards.values()),
+            "has_badges": any(r["awards"] for r in rewards.values()),
         },
     )
 

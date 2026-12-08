@@ -176,6 +176,16 @@ class Badge:
     def xp(self):
         return RARITY_XP[self.rarity]
 
+    @property
+    def repeatable(self):
+        """Event badges can be earned again in later matches; milestones and
+        "first time" badges only once."""
+        return self.counter is None and self.key not in ONCE_ONLY
+
+
+# Badges without a counter that still make sense only once.
+ONCE_ONLY = {"bandino_debut", "block_debut", "number_one", "unlucky"}
+
 
 BADGES = [
     # Meilensteine

@@ -87,7 +87,7 @@ class _DerivedAdmin(admin.ModelAdmin):
 
 @admin.register(PlayerBadge)
 class PlayerBadgeAdmin(_DerivedAdmin):
-    list_display = ("player", "key", "unlocked_at", "match")
+    list_display = ("player", "key", "count", "unlocked_at", "last_earned_at", "match")
     list_filter = ("key", "player")
 
 

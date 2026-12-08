@@ -335,7 +335,7 @@
 .k-badge-name { font-weight: 800; font-size: 0.9rem; }
 .k-badge-desc { font-size: 0.75rem; color: var(--k-muted); line-height: 1.25; }
 .k-badge-meta { font-size: 0.7rem; color: var(--k-rarity); margin-top: auto; padding-top: 0.25rem; font-weight: 600; }
-.k-badge-tile.is-locked { opacity: 0.55; }
+.k-badge-tile.is-locked > :not(.k-badge-top) { opacity: 0.55; }
 .k-badge-tile.is-locked .k-badge-icon, .k-badge-icon.is-locked { filter: grayscale(1); opacity: 0.6; }
 .k-rarity-legend { display: inline-flex; gap: 0.35rem; align-items: center; margin-left: 0.5rem; font-size: 0.8rem; }
 .k-dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--k-rarity); margin-left: 0.35rem; }
@@ -460,3 +460,20 @@
 .k-role-list dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .k-role-fav { text-align: center; font-weight: 700; margin: 0.75rem 0 0; }
 .k-subhead { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--k-muted); margin: 1rem 0 0.25rem; }
+
+/* Repeatable badges: count chip and "most often" tooltip */
+.k-badge-tile { position: relative; }
+.k-badge-count {
+  position: absolute; top: 0.35rem; right: 0.4rem; background: var(--k-accent); color: #111;
+  font-size: 0.7rem; font-weight: 900; border-radius: 999px; padding: 0.05rem 0.4rem; font-variant-numeric: tabular-nums;
+}
+.k-badge-repeat { font-size: 0.65rem; color: var(--k-muted); }
+.k-badge-top {
+  position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+  width: max-content; max-width: 220px; padding: 0.4rem 0.6rem; border-radius: 8px;
+  background: #111; border: 1px solid var(--k-accent); color: var(--k-text); font-size: 0.75rem; font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); opacity: 0; visibility: hidden; transition: opacity 0.15s; z-index: 20; pointer-events: none;
+}
+.k-badge-tile.has-top { cursor: help; }
+.k-badge-tile.has-top:hover .k-badge-top, .k-badge-tile.has-top:focus .k-badge-top, .k-badge-tile.has-top:focus-within .k-badge-top { opacity: 1; visibility: visible; }
+.k-mini-badge sup { font-size: 0.6rem; font-weight: 800; margin-left: 1px; }

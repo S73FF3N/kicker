@@ -49,7 +49,9 @@ class PlayerProgress:
     frontpin_per_day: Counter = field(default_factory=Counter)
     own_goals: int = 0
     intercept_phases: int = 0  # attack phases without a goal of the opponent's defender
-    badges: dict = field(default_factory=dict)  # key -> (match, datetime)
+    badges: dict = field(default_factory=dict)  # key -> (match, datetime) of the first unlock
+    badge_counts: Counter = field(default_factory=Counter)  # key -> times earned
+    badge_last: dict = field(default_factory=dict)  # key -> datetime of the latest award
 
     # Counters referenced by Badge.counter
     def counter(self, name):
@@ -164,12 +166,22 @@ def replay_history():
     unlocked = []
 
     def unlock(pid, key, match, extra):
+        """Award a badge. Repeats of repeatable badges are counted (no extra XP)."""
         ps = progress[pid]
+        badge = BADGES_BY_KEY[key]
         if key in ps.badges:
+            if not badge.repeatable:
+                return
+            ps.badge_counts[key] += 1
+            ps.badge_last[key] = match.ended_at
+            n = ps.badge_counts[key]
+            extra.append({"label": f"Badge: {badge.name} ({n}×)", "xp": 0, "badge": key, "count": n, "repeat": True})
             return
         ps.badges[key] = (match, match.ended_at)
+        ps.badge_counts[key] = 1
+        ps.badge_last[key] = match.ended_at
         unlocked.append((pid, key, match, match.ended_at))
-        extra.append({"label": f"Badge: {BADGES_BY_KEY[key].name}", "xp": BADGES_BY_KEY[key].xp, "badge": key})
+        extra.append({"label": f"Badge: {badge.name}", "xp": badge.xp, "badge": key, "count": 1})
 
     for match in matches:
         facts = live_facts(match, events.get(match.pk, [])) if match.mode == Match.MODE_LIVE else None
@@ -222,6 +234,7 @@ def replay_history():
                         breakdown.append({"label": f"{goals} Tor{'e' if goals != 1 else ''}", "xp": goals * XP_GOAL})
                     ps.shot_goals.update(facts.shots_by[pid])
                     ps.rod_goals.update(facts.rods_by[pid])
+                    pins_before = ps.frontpin_per_day[day]
                     ps.frontpin_per_day[day] += facts.shots_by[pid]["frontpin"]
                     ps.own_goals += facts.own_goals_by[pid]
                     ps.intercept_phases += sum(
@@ -246,7 +259,7 @@ def replay_history():
                     unlock(pid, "early_bird", match, badge_xp)
                 if local.weekday() == 4 and local.hour >= 16:
                     unlock(pid, "after_work", match, badge_xp)
-                if ps.games_per_day[day] >= 3:
+                if ps.games_per_day[day] == 3:  # once per day
                     unlock(pid, "double_shift", match, badge_xp)
                 if facts:
                     shots = facts.shots_by[pid]
@@ -285,7 +298,7 @@ def replay_history():
                         unlock(pid, "snake_charmer", match, badge_xp)
                     if all(shots[k] for k in SKILL_KEYS):
                         unlock(pid, "allrounder", match, badge_xp)
-                    if ps.frontpin_per_day[day] >= 5:
+                    if pins_before < 5 <= ps.frontpin_per_day[day]:  # once per day
                         unlock(pid, "pin_wall", match, badge_xp)
                     if facts.own_goals_by[pid]:
                         unlock(pid, "unlucky", match, badge_xp)
@@ -330,11 +343,15 @@ def replay_history():
 def recompute_progress():
     from ..models import PlayerBadge, XPEntry
 
-    _, xp_entries, unlocked = replay_history()
+    progress, xp_entries, unlocked = replay_history()
     XPEntry.objects.all().delete()
     PlayerBadge.objects.all().delete()
     XPEntry.objects.bulk_create(XPEntry(**entry) for entry in xp_entries)
     PlayerBadge.objects.bulk_create(
-        PlayerBadge(player_id=pid, key=key, match=match, unlocked_at=at) for pid, key, match, at in unlocked
+        PlayerBadge(
+            player_id=pid, key=key, match=match, unlocked_at=at,
+            count=progress[pid].badge_counts[key], last_earned_at=progress[pid].badge_last[key],
+        )
+        for pid, key, match, at in unlocked
     )
     return len(xp_entries), len(unlocked)

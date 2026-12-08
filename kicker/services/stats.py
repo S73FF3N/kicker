@@ -293,7 +293,7 @@ def visible_badges(player, viewer):
     for pb in PlayerBadge.objects.filter(player=player).order_by("-unlocked_at"):
         badge = BADGES_BY_KEY.get(pb.key)
         if badge and (own or not badge.private):
-            out.append({"badge": badge, "unlocked_at": pb.unlocked_at, "match_id": pb.match_id})
+            out.append({"badge": badge, "unlocked_at": pb.unlocked_at, "match_id": pb.match_id, "count": pb.count})
     return out
 
 
@@ -413,15 +413,35 @@ def player_attributes(player):
     }
 
 
+def _leader_text(top, limit=3):
+    if not top:
+        return ""
+    names = top["names"]
+    shown = ", ".join(names[:limit])
+    if len(names) > limit:
+        shown += f" und {len(names) - limit} weitere"
+    return f"Am häufigsten: {shown} ({top['count']}×)"
+
+
 def badge_gallery(viewer):
     from ..gamification import BADGES, CATEGORIES
     from ..models import PlayerBadge
 
-    owners = defaultdict(set)
-    for pid, key in PlayerBadge.objects.values_list("player_id", "key"):
-        owners[key].add(pid)
-    mine = {key for key, pids in owners.items() if viewer is not None and viewer.pk in pids}
+    owners = defaultdict(dict)  # key -> player_id -> count
+    for pid, key, count in PlayerBadge.objects.values_list("player_id", "key", "count"):
+        owners[key][pid] = count
+    mine = {key: pids[viewer.pk] for key, pids in owners.items() if viewer is not None and viewer.pk in pids}
     total = Player.objects.filter(active=True).count() or 1
+    names = {p.pk: p.display_name for p in Player.objects.all()}
+
+    def leaders(badge):
+        """Players who earned ``badge`` most often: (names, count) or None."""
+        counts = owners[badge.key]
+        if not counts or badge.private or not badge.repeatable:
+            return None
+        best = max(counts.values())
+        return {"names": sorted(names[pid] for pid, c in counts.items() if c == best), "count": best}
+
     categories = []
     for cat, label in CATEGORIES:
         items = []
@@ -429,12 +449,16 @@ def badge_gallery(viewer):
             if badge.category != cat:
                 continue
             owned = badge.key in mine
+            top = leaders(badge)
             items.append(
                 {
                     "badge": badge,
                     "owned": owned,
+                    "count": mine.get(badge.key, 0),
                     "secret": badge.hidden and not owned,
                     "share": round(100 * len(owners[badge.key]) / total),
+                    "leaders": top,
+                    "leader_text": _leader_text(top),
                 }
             )
         categories.append({"key": cat, "label": label, "items": items})
@@ -442,12 +466,20 @@ def badge_gallery(viewer):
 
 
 def match_rewards(match):
-    """player_id -> {"xp", "breakdown", "level_up", "level", "title", "badges"}."""
+    """player_id -> {"xp", "breakdown", "level_up", "level", "title", "badges", "awards"}.
+
+    ``badges``: badges unlocked for the first time in this match.
+    ``awards``: all badges earned in this match, as {"badge", "count", "repeat"}.
+    """
     from ..gamification import BADGES_BY_KEY, title_for_level
 
     rewards = {}
     for entry in match.xp_entries.all():
-        badges = [BADGES_BY_KEY[b["badge"]] for b in entry.breakdown if b.get("badge") in BADGES_BY_KEY]
+        awards = [
+            {"badge": BADGES_BY_KEY[b["badge"]], "count": b.get("count", 1), "repeat": b.get("repeat", False)}
+            for b in entry.breakdown if b.get("badge") in BADGES_BY_KEY
+        ]
+        badges = [a["badge"] for a in awards if not a["repeat"]]
         rewards[entry.player_id] = {
             "xp": entry.xp,
             "breakdown": entry.breakdown,
@@ -455,5 +487,6 @@ def match_rewards(match):
             "level": entry.level_after,
             "title": title_for_level(entry.level_after),
             "badges": badges,
+            "awards": awards,
         }
     return rewards

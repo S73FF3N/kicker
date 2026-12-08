@@ -1,7 +1,10 @@
-{# Expects `badge`; optional `owned`, `secret`, `date`, `share`. #}
-<div class="k-badge-tile k-rarity-{{ badge.rarity }}{% if not owned %} is-locked{% endif %}" title="{% if secret %}Geheimes Badge{% else %}{{ badge.description }}{% endif %}">
+{# Expects `badge`; optional `owned`, `secret`, `date`, `share`, `count` (times earned), `leader_text` (shown on hover). #}
+<div class="k-badge-tile k-rarity-{{ badge.rarity }}{% if not owned %} is-locked{% endif %}{% if leader_text %} has-top{% endif %}"{% if leader_text %} tabindex="0"{% else %} title="{% if secret %}Geheimes Badge{% else %}{{ badge.description }}{% endif %}"{% endif %}>
+  {% if count and count > 1 %}<span class="k-badge-count" title="{{ count }}-mal verdient">{{ count }}×</span>{% endif %}
   <span class="k-badge-icon" aria-hidden="true">{% if secret %}❓{% else %}{{ badge.icon }}{% endif %}</span>
   <span class="k-badge-name">{% if secret %}???{% else %}{{ badge.name }}{% endif %}</span>
   <span class="k-badge-desc">{% if secret %}Wird beim Freischalten verraten.{% else %}{{ badge.description }}{% endif %}</span>
   {% if date %}<span class="k-badge-meta">{{ date|date:"d.m.Y" }}</span>{% elif share is not None %}<span class="k-badge-meta">{% if share %}{{ share }} % haben es{% else %}noch niemand{% endif %}</span>{% endif %}
+  {% if badge.repeatable and not secret and share is not None %}<span class="k-badge-repeat">mehrfach möglich</span>{% endif %}
+  {% if leader_text %}<span class="k-badge-top" role="tooltip">👑 {{ leader_text }}</span>{% endif %}
 </div>
