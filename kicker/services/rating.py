@@ -80,6 +80,7 @@ def rated_matches():
     return (
         Match.objects.counted()
         .exclude(score_blue=F("score_red"))
+        .filter(head_start_blue=0, head_start_red=0)  # matches with a head start count only for XP
         .order_by("ended_at", "id")
     )
 
@@ -87,14 +88,23 @@ def rated_matches():
 @transaction.atomic
 def recompute_ratings():
     """Rebuild all rating snapshots from the match history."""
-    from ..models import RatingSnapshot
+    from ..models import Forecast, RatingSnapshot
+    from .forecast import expected_score
+    from .teams import win_probability
 
     RatingSnapshot.objects.all().delete()
+    Forecast.objects.all().delete()
     ratings = {}
     snapshots = []
+    forecasts = []
     for match in rated_matches():
         blue = [match.blue_defender_id, match.blue_attacker_id]
         red = [match.red_defender_id, match.red_attacker_id]
+        p_blue = win_probability(
+            [ratings.get(p, (MU, SIGMA)) for p in blue], [ratings.get(p, (MU, SIGMA)) for p in red]
+        )
+        exp_blue, exp_red = expected_score(p_blue, match.target_score)
+        forecasts.append(Forecast(match=match, p_blue=p_blue, expected_blue=exp_blue, expected_red=exp_red))
         before = {pid: display_rating(*ratings.get(pid, (MU, SIGMA))) for pid in blue + red}
         updated = rate_match(ratings, blue, red, match.score_blue, match.score_red)
         for pid, (mu, sigma) in updated.items():
@@ -111,4 +121,5 @@ def recompute_ratings():
                 )
             )
     RatingSnapshot.objects.bulk_create(snapshots)
+    Forecast.objects.bulk_create(forecasts)
     return len(snapshots)

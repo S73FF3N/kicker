@@ -61,25 +61,33 @@ class TeamGeneratorTests(SimpleTestCase):
 
 
 class TeamGeneratorViewTests(TestCase):
+    """The old team generator address forwards to the matchmaker."""
+
     def setUp(self):
         self.client.force_login(make_member())
         self.players = [Player.objects.create(name=n) for n in ("Anna", "Ben", "Cem", "Dana", "Emil")]
 
-    def test_page_proposes_and_links_to_new_match(self):
+    def test_old_address_redirects(self):
         resp = self.client.get(reverse("kicker:teams"), {"players": [p.pk for p in self.players]})
+        self.assertRedirects(resp, reverse("kicker:matchmaker") + "?" + resp.wsgi_request.GET.urlencode(),
+                             fetch_redirect_response=False)
+
+    def test_queue_links_to_new_match(self):
+        resp = self.client.get(reverse("kicker:matchmaker"), {"players": [p.pk for p in self.players]})
         self.assertEqual(resp.status_code, 200)
-        best = resp.context["best"]
-        self.assertEqual(len(best.players), 4)
-        self.assertContains(resp, "Mit diesen Teams starten")
+        first = resp.context["queue"][0]
+        self.assertEqual(len(first["lineup"].ids), 4)
+        blue, red = first["blue_players"], first["red_players"]
         link = (
-            f"{reverse('kicker:new_match')}?blue_defender={best.blue[0].pk}&blue_attacker={best.blue[1].pk}"
-            f"&red_defender={best.red[0].pk}&red_attacker={best.red[1].pk}"
+            f"{reverse('kicker:new_match')}?blue_defender={blue[0].pk}&blue_attacker={blue[1].pk}"
+            f"&red_defender={red[0].pk}&red_attacker={red[1].pk}"
         )
+        self.assertContains(resp, link.replace("&", "&amp;"))
         form = self.client.get(link).context["form"]
-        self.assertEqual(form.initial["red_attacker"], str(best.red[1].pk))
+        self.assertEqual(form.initial["red_attacker"], str(red[1].pk))
 
     def test_too_few_players(self):
-        resp = self.client.get(reverse("kicker:teams"), {"players": [p.pk for p in self.players[:3]]})
+        resp = self.client.get(reverse("kicker:matchmaker"), {"players": [p.pk for p in self.players[:3]]})
         self.assertContains(resp, "mindestens vier")
 
 

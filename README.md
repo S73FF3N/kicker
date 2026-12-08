@@ -31,7 +31,7 @@ Korrekturen im Admin wirken sich also automatisch auch auf XP und Badges aus.
   - Titel von *Bankwärmer* bis *Kickergott*. Nach etwa einem Jahr mit 2 Spielen pro Woche liegt man ungefähr bei Level 12–14.
 - **Schuss-Skills:** Push, Pull, Bandino, Front-Pin, Snake und Block haben je die Stufen Bronze, Silber, Gold und Meister. Das Profil zeigt sie als Radar-Diagramm.
 - **Skill-Kronen:** Wer die meisten Tore einer Schussart hat (mindestens 3), trägt die Krone. Bei Gleichstand behält sie, wer den Wert zuerst erreicht hat.
-- **48 Badges** in acht Kategorien: Meilensteine, Leistung, Teamplay, Drama, Schüsse, Stangen, Hinten & Vorne, Spaß.
+- **52 Badges** in acht Kategorien: Meilensteine, Leistung, Teamplay, Drama, Schüsse, Stangen, Hinten & Vorne, Spaß.
   - Es gibt drei Seltenheitsstufen. Gewöhnliche bringen +25 XP, seltene +50 XP, epische +100 XP.
   - **Mehrfach-Badges:** Badges für ein Ereignis im Spiel (z. B. Matchwinner, Hattrick, Weiße Weste) kann man immer wieder verdienen. Die Ergebnisseite zeigt nach jedem Spiel alle verdienten Badges („zum 3. Mal“), Profil und Badge-Seite zeigen, wie oft man ein Badge hat. Bonus-XP gibt es nur beim ersten Mal.
   - Einmalig bleiben Meilensteine mit Zähler (Spiele, Siege, Serien, Rating …) sowie Bandino-/Block-Debüt, Pechvogel und Thronfolger (`ONCE_ONLY` in `kicker/gamification.py`).
@@ -46,11 +46,7 @@ Katalog und Schwellen stehen in `kicker/gamification.py`, die Vergabelogik in `k
 
 ## Phase 3: Teams, Saisons, Export, Bestätigung
 
-- **Fairer Team-Generator** (`/kicker/teams/`, „Teams auslosen“ auf der Startseite): Man hakt an, wer da ist (4–12 Spieler).
-  - Zuerst spielen die, die heute die wenigsten Spiele haben. So sitzt niemand zweimal hintereinander draußen.
-  - Unter diesen vier wählt der Generator die Aufteilung mit den ausgeglichensten Siegchancen, berechnet aus μ und σ der aktuellen Ratings.
-  - Paarungen, die heute schon zusammen gespielt haben, bekommen einen kleinen Malus. Bei einer Revanche werden die Teams also gemischt.
-  - Der Vorschlag zeigt die Siegchancen und drei Alternativen. „Mit diesen Teams starten“ füllt das Formular für ein neues Spiel vor.
+- **Fairer Team-Generator:** abgelöst durch den Matchmaker (siehe unten). `/kicker/teams/` leitet dorthin weiter.
 - **Saisons:** Ein Admin legt sie im Django-Admin an (Name, erster und letzter Tag, Mindestspiele für die Wertung). Saisons dürfen sich nicht überschneiden.
   - In jeder Saison starten alle bei 1000. Die Saisonwertung rechnet nur die Spiele der Saison neu durch. Das Gesamt-Rating, XP und Badges laufen unabhängig weiter.
   - Rangliste und Top 5 zeigen die laufende Saison, wenn es eine gibt. Über die Auswahl kommt man zu früheren Saisons und zur ewigen Tabelle.
@@ -65,6 +61,40 @@ Katalog und Schwellen stehen in `kicker/gamification.py`, die Vergabelogik in `k
   - Hat niemand aus dem Gegnerteam einen Login, zählt das Ergebnis sofort.
   - Live erfasste Spiele brauchen keine Bestätigung, weil alle am Tisch den Spielstand mitverfolgen.
   - Ein spät bestätigtes Spiel wird chronologisch nach seinem Spieldatum einsortiert. Ratings, XP und Badges werden dabei neu berechnet.
+
+## Matchmaker
+
+`/kicker/matchmaker/` (Startseite: „Matchmaker“). Man hakt an, wer da ist, und wählt einen Schwerpunkt (`kicker/services/matchmaker.py`):
+
+- **Fair** (Standard): Siegchancen möglichst 50 : 50. Paarungen, die heute schon zusammen gespielt haben, werden möglichst vermieden.
+- **Bewährung:** Spieler, deren Platz von starken Partnern getragen sein könnte, spielen in neuer Konstellation, meist mit einem schwächeren Partner als sonst, in einem trotzdem ausgeglichenen Spiel.
+  - Grundlage ist der **Rückenwind**: wie viel stärker die Partner im Schnitt waren als die Gegner (neuere Spiele zählen mehr), dazu der Anteil der Spiele mit dem häufigsten Partner. Gut platzierte Spieler mit viel Rückenwind haben hohen Prüfbedarf.
+  - Den Rückenwind-Wert sieht nur der Spieler selbst (Profil). Öffentlich steht nur, dass jemand sich beweisen soll, und mit wem er sonst meist spielt.
+  - Die Startseite zeigt eine „Bewährungsprobe“ mit Vorschlag.
+- **Abwechslung:** seltene und noch nie gespielte Paarungen zuerst.
+
+**Genau 4 Spieler:** Analyse aller drei Teamaufteilungen, die beste zuerst als Empfehlung mit Begründung.
+- Siegchance und erwarteter Endstand (z. B. 10:7). Aus der Siegchance wird die Chance pro Tor zurückgerechnet (`kicker/services/forecast.py`).
+- Empfohlene Startpositionen aus den Hinten-&-Vorne-Statistiken.
+- Auswirkungen auf die Rangliste (gesamt und laufende Saison): Ratingänderung und neuer Platz bei knappem und klarem Sieg jedes Teams.
+- Badges, die nur in dieser Aufstellung möglich sind: Erstkontakt, Kickerfamilie, Teamplayer, Jedermanns Freund, Dream Team, Riesentöter, Favoritenschreck, Aufsteiger/Elite, Thronfolger. Dazu jeweils die Siegchance.
+- „Mit dieser Aufstellung starten“ füllt das Formular für ein neues Spiel vor.
+
+**Mehr als 4 Spieler:** Spielplan für die nächsten 3 Spiele. Zuerst spielt, wer heute am wenigsten gespielt hat. Jedes Spiel lässt sich einzeln analysieren und starten.
+
+**Vorgabe (Handicap):** Ist eine Aufteilung klar unausgeglichen (Favorit ab 70 %), schlägt der Matchmaker eine Vorgabe von 1–4 Toren vor, die das Spiel möglichst auf 50 : 50 bringt, z. B. „Team Schwarz startet mit 0:2“.
+- Die Vorgabe steht von Anfang an auf dem Spielstand und zählt fürs Torziel und für den Wechsel bei 5 Toren.
+- Spiele mit Vorgabe zählen für XP und Badges, aber nicht fürs Rating und nicht für die Prognosen.
+- Eine Vorgabe lässt sich auch beim Anlegen eines Spiels von Hand setzen („Vorgabe (Handicap)“).
+
+**Prognosen** (`/kicker/prognosen/`): Für jedes gewertete Spiel wird aus den Ratings vor dem Spiel eine Prognose gespeichert (abgeleitet, wird mit `kicker_recompute` neu berechnet).
+- Die Ergebnisseite zeigt den **Prognose-Check**: erwartet vs. tatsächlich, mit „Überraschung“ (Sieger unter 30 %) und „Überraschung des Monats“ (größter Außenseitersieg des Monats).
+- Die Prognose-Seite zeigt, wie gut der Matchmaker liegt: Trefferquote des Favoriten, Ø Abweichung der Tordifferenz, Brier-Score, Kalibrierung nach Siegchance, Überraschungen des Monats.
+- Badge **Favoritenschreck**: Sieg mit unter 30 % Siegchance (mehrfach möglich).
+
+**Paarungs-Matrix** (`/kicker/paarungen/`): wer mit wem wie oft im Team gespielt hat (mit Siegquote), dazu alle noch nie gespielten Paarungen.
+- Badge **Erstkontakt**: erstes Spiel mit einem neuen Partner (mehrfach möglich, zählt also die verschiedenen Partner).
+- Sammel-Challenge **Kickerfamilie** (episch): mit allen aktiven Mitspielern mindestens einmal zusammen gespielt, mindestens 4. Den Fortschritt zeigt die Matrix-Seite.
 
 ## Hinten & Vorne
 
@@ -190,7 +220,10 @@ kicker/
   services/progress.py XP, Level und Badges durch Abspielen der Historie
   gamification.py      Katalog: Level, Titel, Skill-Stufen, Badges
   services/stats.py    Rangliste, Saisonwertung und Profilstatistiken
-  services/teams.py    fairer Team-Generator
+  services/teams.py    Siegchance (Modell)
+  services/matchmaker.py Matchmaker: Modi, Rückenwind, Analyse, Spielplan, Paarungen
+  services/forecast.py erwarteter Spielstand, Vorgabe, Prognose-Statistik
+  services/roles.py    Hinten & Vorne (Phasen)
   services/export.py   CSV- und JSON-Export
   api.py               JSON-Endpunkte für den Live-Bildschirm
   static/kicker/       live.js (Live-Spiel), profile.js (Chart), kicker.css
@@ -205,3 +238,5 @@ Dadurch nimmt „Rückgängig“ beim 5. Tor auch den automatischen Wechsel korr
 - ~~Phase 3: fairer Team-Generator, Saisons, Datenexport, Bestätigung durch das Gegnerteam~~ ✔
 - ~~Stangen (Torwart, Verteidiger, Mittelfeld, Sturm), Torart Block, Stangen-Skills und -Badges~~ ✔
 - ~~Statistiken und Ranglisten für Hinten & Vorne~~ ✔
+- ~~Mehrfach-Badges~~ ✔
+- ~~Matchmaker mit Bewährungsprobe, Prognosen, Paarungs-Matrix, Spielplan und Vorgabe~~ ✔

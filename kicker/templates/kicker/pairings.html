@@ -1,0 +1,54 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Paarungen{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Paarungs-Matrix</h1>
+<p class="text-center k-muted">Wer hat wie oft zusammen in einem Team gespielt?</p>
+
+{% if mine %}
+<section class="k-card k-challenge">
+  <header class="k-card-head"><h2>Deine Sammel-Challenge</h2><span class="k-muted small">Badge „Kickerfamilie“</span></header>
+  <div class="k-challenge-row">
+    <span class="k-challenge-count">{{ mine.done }} / {{ mine.total }}</span>
+    <span class="k-bar"><span class="k-bar-fill" style="width: {% widthratio mine.done mine.total 100 %}%"></span></span>
+  </div>
+  {% if mine.done < mine.total %}
+  <p class="k-hint mb-0">Noch nie mit dir im Team: {% for c in mine.cells %}{% if c and not c.games %}<a href="{% url 'kicker:player' c.other.pk %}">{{ c.other.display_name }}</a>{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}</p>
+  {% else %}<p class="k-hint mb-0">Geschafft – du hast mit allen schon zusammen gespielt.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if rows %}
+<section class="k-card p-0">
+  <div class="k-matrix-wrap">
+    <table class="k-matrix">
+      <thead>
+        <tr><th></th>{% for p in players %}<th scope="col"><span class="k-matrix-head" title="{{ p.display_name }}">{{ p.initials }}</span></th>{% endfor %}<th scope="col" class="text-end">Partner</th></tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr{% if mine and row.player.pk == mine.player.pk %} class="is-me"{% endif %}>
+          <th scope="row"><a href="{% url 'kicker:player' row.player.pk %}">{{ row.player.display_name }}</a></th>
+          {% for c in row.cells %}
+          {% if c is None %}<td class="k-matrix-self"></td>
+          {% elif c.games %}<td class="k-matrix-cell" style="--heat: {% widthratio c.games max_games 100 %}" title="{{ row.player.display_name }} + {{ c.other.display_name }}: {{ c.games }} Spiele, {{ c.rate }} % Siege">{{ c.games }}</td>
+          {% else %}<td class="k-matrix-gap" title="{{ row.player.display_name }} + {{ c.other.display_name }}: noch nie zusammen">·</td>{% endif %}
+          {% endfor %}
+          <td class="text-end k-muted">{{ row.done }}/{{ row.total }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="k-card">
+  <header class="k-card-head"><h2>Noch nie zusammen gespielt</h2><span class="k-muted small">{{ gaps|length }} Paarungen</span></header>
+  {% if gaps %}
+  <div class="k-gaps">{% for a, b in gaps %}<span class="k-chip">{{ a.display_name }} + {{ b.display_name }}</span>{% endfor %}</div>
+  <p class="k-hint mb-0 mt-2">Der Matchmaker im Modus „Abwechslung“ schlägt solche Paarungen bevorzugt vor. Das erste gemeinsame Spiel bringt beiden das Badge „Erstkontakt“.</p>
+  {% else %}<p class="k-empty">Alle haben schon miteinander gespielt. 🎉</p>{% endif %}
+</section>
+{% else %}
+<div class="k-card"><p class="k-empty">Noch keine Spiele.</p></div>
+{% endif %}
+<p class="k-hint text-center"><a href="{% url 'kicker:matchmaker' %}?mode=variety">Zum Matchmaker</a></p>
+{% endblock %}

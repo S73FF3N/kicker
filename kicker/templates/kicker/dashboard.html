@@ -57,9 +57,22 @@
 
 <div class="k-actions">
   <a class="k-btn-big" href="{% url 'kicker:new_match' %}"><i class="fa-solid fa-play"></i> Neues Spiel</a>
-  <a class="k-btn-secondary" href="{% url 'kicker:teams' %}"><i class="fa-solid fa-shuffle"></i> Teams auslosen</a>
+  <a class="k-btn-secondary" href="{% url 'kicker:matchmaker' %}"><i class="fa-solid fa-wand-magic-sparkles"></i> Matchmaker</a>
   <a class="k-btn-secondary" href="{% url 'kicker:manual_match' %}"><i class="fa-solid fa-pen"></i> Ergebnis nachtragen</a>
 </div>
+
+{% if proof %}
+<section class="k-card k-proof">
+  <header class="k-card-head"><h2>Bewährungsprobe</h2><a href="{% url 'kicker:matchmaker' %}?mode=proof">Matchmaker</a></header>
+  <p class="mb-2"><strong>{{ proof.player.display_name }}</strong> {{ proof.reason }}. Vorschlag für ein ausgeglichenes Spiel in neuer Konstellation:</p>
+  <div class="k-alt">
+    <span class="k-team k-team-blue">{{ proof.blue_players.0.display_name }} &amp; {{ proof.blue_players.1.display_name }}</span>
+    <span class="k-score">{{ proof.lineup.blue_percent }}<span class="k-colon">:</span>{{ proof.lineup.red_percent }}</span>
+    <span class="k-team k-team-red">{{ proof.red_players.0.display_name }} &amp; {{ proof.red_players.1.display_name }}</span>
+    {% include "kicker/partials/start_link.html" with pr=proof.start label="Starten" %}
+  </div>
+</section>
+{% endif %}
 
 <div class="k-grid">
   <section class="k-card">

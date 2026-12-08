@@ -79,6 +79,25 @@
 
   {% include "kicker/partials/role_card.html" %}
 
+  {% if tailwind %}
+  <section class="k-card">
+    <header class="k-card-head"><h2>Rückenwind</h2><span class="k-muted small">nur für dich sichtbar</span></header>
+    <div class="k-attrs">
+      <div class="k-attr">
+        <span class="k-attr-value">{% if tailwind.points > 0 %}+{% endif %}{{ tailwind.points }}</span>
+        <span class="k-attr-label">Partner vs. Gegner</span>
+        <span class="k-attr-hint">So viele Ratingpunkte waren deine Partner im Schnitt stärker (+) oder schwächer (−) als deine Gegner. Neuere Spiele zählen mehr.</span>
+      </div>
+      <div class="k-attr">
+        <span class="k-attr-value">{{ tailwind.top_share }} %</span>
+        <span class="k-attr-label">mit {{ tailwind.top_partner.display_name|default:"–" }}</span>
+        <span class="k-attr-hint">Anteil deiner Spiele mit deinem häufigsten Partner · {{ tailwind.partners }} verschiedene Partner</span>
+      </div>
+    </div>
+    <p class="k-hint mb-0">{% if tailwind.is_candidate %}Der Matchmaker schlägt dich für eine <a href="{% url 'kicker:matchmaker' %}?mode=proof">Bewährungsprobe</a> vor: Zeig in neuer Konstellation, dass dein Platz gerechtfertigt ist.{% else %}Dein Rating stützt sich auf abwechslungsreiche Konstellationen – keine Bewährungsprobe nötig.{% endif %}</p>
+  </section>
+  {% endif %}
+
   <section class="k-card">
     <header class="k-card-head"><h2>Spielertyp</h2></header>
     <div class="k-attrs">

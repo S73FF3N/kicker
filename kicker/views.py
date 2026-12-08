@@ -3,7 +3,7 @@ from django.contrib.auth import views as auth_views
 from django.core.paginator import Paginator
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -15,12 +15,12 @@ from .forms import (
     ManualMatchForm,
     NewMatchForm,
     ProfileForm,
-    TeamGeneratorForm,
+    MatchmakerForm,
 )
 from .models import Match, Player, Season
 from .services import export
 from .services import matches as match_service
-from .services import roles, stats, teams
+from .services import forecast, matchmaker, roles, stats
 from .services.lineup import RuleError
 
 _MATCH_RELATED = ("blue_defender", "blue_attacker", "red_defender", "red_attacker")
@@ -51,6 +51,7 @@ def dashboard(request):
             "progress": progress,
             "crowns": sorted(stats.crowns().values(), key=lambda c: c["name"]),
             "top": board[:5],
+            "proof": matchmaker.cached_proof_suggestion(),
             "live_matches": Match.objects.filter(status=Match.LIVE).select_related(*_MATCH_RELATED),
             "recent": Match.objects.counted()
             .select_related(*_MATCH_RELATED)
@@ -61,8 +62,9 @@ def dashboard(request):
 
 @kicker_required
 def new_match(request):
-    # The team generator links here with the line-up as query parameters.
-    prefill = {f: request.GET[f] for f in NewMatchForm.lineup_fields if request.GET.get(f, "").isdigit()}
+    # The matchmaker links here with the line-up (and a head start) as query parameters.
+    fields = NewMatchForm.lineup_fields + ("head_start_blue", "head_start_red")
+    prefill = {f: request.GET[f] for f in fields if request.GET.get(f, "").isdigit()}
     form = NewMatchForm(request.POST or None, initial=prefill)
     if request.method == "POST" and form.is_valid():
         try:
@@ -146,6 +148,7 @@ def match_detail(request, pk):
             "events": state["events"] if state else [],
             "just_finished": request.GET.get("neu") == "1",
             "has_badges": any(r["awards"] for r in rewards.values()),
+            "check": forecast.match_check(match) if match.is_counted else None,
         },
     )
 
@@ -271,6 +274,16 @@ def role_rankings(request):
 
 
 @kicker_required
+def forecasts(request):
+    return render(request, "kicker/forecasts.html", forecast.overview())
+
+
+@kicker_required
+def pairings(request):
+    return render(request, "kicker/pairings.html", matchmaker.pairing_matrix(current_player(request.user)))
+
+
+@kicker_required
 def seasons(request):
     items = [
         {"season": s, "podium": stats.season_podium(s) if s.is_over else None}
@@ -281,15 +294,38 @@ def seasons(request):
 
 @kicker_required
 def team_generator(request):
-    form = TeamGeneratorForm(request.GET or None)
-    proposals = []
+    """Old address of the team generator: forward to the matchmaker."""
+    url = reverse("kicker:matchmaker")
+    if request.GET:
+        url += "?" + request.GET.urlencode()
+    return redirect(url)
+
+
+@kicker_required
+def matchmaker_view(request):
+    form = MatchmakerForm(request.GET or None)
+    context = {"form": form, "modes": matchmaker.MODES, "min_matches": PROVISIONAL_MATCHES}
     if form.is_valid():
-        proposals = teams.generate(form.cleaned_data["players"])[:4]
-    return render(
-        request,
-        "kicker/teams.html",
-        {"form": form, "best": proposals[0] if proposals else None, "alternatives": proposals[1:]},
-    )
+        players = list(form.cleaned_data["players"])
+        mode, target = form.cleaned_data["mode"], form.cleaned_data["target"]
+        ctx = matchmaker.load_context()
+        ids = [p.pk for p in players]
+        context.update(mode=mode, mode_label=matchmaker.MODE_LABELS[mode], target=target)
+        if len(ids) == 4:
+            context["analysis"] = matchmaker.analyse(ctx, ids, mode, target)
+        else:
+            queue, sitting = matchmaker.plan_queue(ctx, ids, mode, target=target)
+            context["queue"] = [
+                {"lineup": lu, "sitting": s, "expected": forecast.format_score(forecast.expected_score(lu.p_blue, target)),
+                 "analyse_url": "?" + "&".join([f"players={pid}" for pid in lu.ids] + [f"mode={mode}", f"target={target}"]),
+                 **matchmaker.present(ctx, lu)}
+                for lu, s in zip(queue, sitting)
+            ]
+        context["candidates"] = [
+            {"player": ctx.players[pid], "reason": matchmaker.public_reason(ctx, pid)}
+            for pid, _ in matchmaker.proof_candidates(ctx, ids)
+        ] if mode == "proof" else []
+    return render(request, "kicker/matchmaker.html", context)
 
 
 def _download(content, name, ext):
@@ -330,6 +366,7 @@ def player_detail(request, pk):
     viewer = current_player(request.user)
     profile.update(stats.player_gamification(player, viewer))
     profile.update(roles.player_roles(player, viewer))
+    profile["tailwind"] = matchmaker.player_tailwind(player) if viewer and viewer.pk == player.pk else None
     profile["season_titles"] = stats.season_titles(player)
     return render(request, "kicker/player_detail.html", profile)
 

@@ -39,7 +39,9 @@ def build_state(match, strict_next=False):
     """Replay the stored events. They were validated when they were entered, so
     they are replayed leniently (older matches may follow older rules).
     ``strict_next`` makes the returned state validate the next event again."""
-    state = lineup.replay(match.lineup, _engine_events(match), target=match.target_score, lenient=True)
+    state = lineup.replay(
+        match.lineup, _engine_events(match), target=match.target_score, lenient=True, head_start=match.head_start
+    )
     state.lenient = not strict_next
     return state
 
@@ -66,9 +68,14 @@ def _sync_score(match, state):
 
 
 # --------------------------------------------------------------------- create
-def create_live_match(*, blue_defender, blue_attacker, red_defender, red_attacker, target_score, user):
-    lineup.GameState(  # validates the lineup
-        blue_defender.pk, blue_attacker.pk, red_defender.pk, red_attacker.pk, target=target_score
+def create_live_match(*, blue_defender, blue_attacker, red_defender, red_attacker, target_score, user,
+                      head_start_blue=0, head_start_red=0):
+    head_start_blue, head_start_red = head_start_blue or 0, head_start_red or 0
+    if head_start_blue and head_start_red:
+        raise lineup.RuleError("Nur ein Team kann eine Vorgabe bekommen.")
+    lineup.GameState(  # validates the lineup and the head start
+        blue_defender.pk, blue_attacker.pk, red_defender.pk, red_attacker.pk, target=target_score,
+        head_start=(head_start_blue, head_start_red),
     )
     return Match.objects.create(
         mode=Match.MODE_LIVE,
@@ -78,6 +85,10 @@ def create_live_match(*, blue_defender, blue_attacker, red_defender, red_attacke
         red_defender=red_defender,
         red_attacker=red_attacker,
         target_score=target_score,
+        head_start_blue=head_start_blue,
+        head_start_red=head_start_red,
+        score_blue=head_start_blue,
+        score_red=head_start_red,
         created_by=user,
     )
 
@@ -341,6 +352,7 @@ def state_to_dict(match, state=None):
         "id": match.pk,
         "status": match.status,
         "target": match.target_score,
+        "head_start": {"blue": match.head_start_blue, "red": match.head_start_red},
         "seq": seq,
         "version": f"{match.status}:{seq}",
         "score": state.score,

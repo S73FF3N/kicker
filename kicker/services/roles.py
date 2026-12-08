@@ -49,13 +49,13 @@ class Phase:
         return self.goals_for + self.goals_against
 
 
-def match_phases(match_id, lineup_ids, events, target=10):
+def match_phases(match_id, lineup_ids, events, target=10, head_start=(0, 0)):
     """All phases of one live match: list of :class:`Phase`.
 
     ``lineup_ids`` is ``(blue_defender, blue_attacker, red_defender, red_attacker)``.
     The goal that triggers a swap still belongs to the phase before it.
     """
-    state = lineup.GameState(*lineup_ids, target=target, lenient=True)
+    state = lineup.GameState(*lineup_ids, target=target, lenient=True, head_start=head_start)
     open_phase = {}  # player -> current Phase
     done = []
     count = defaultdict(int)
@@ -122,7 +122,7 @@ def phases_for_matches(matches, events_by_match):
     for m in matches:
         if m.mode != Match.MODE_LIVE:
             continue
-        out.extend(match_phases(m.pk, m.lineup, events_by_match.get(m.pk, []), m.target_score))
+        out.extend(match_phases(m.pk, m.lineup, events_by_match.get(m.pk, []), m.target_score, m.head_start))
     return out
 
 

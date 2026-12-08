@@ -1,0 +1,136 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Matchmaker{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Matchmaker</h1>
+
+{% if analysis %}
+{% for a in analysis %}
+<section class="k-card k-proposal{% if a.recommended %} is-recommended{% endif %}">
+  <header class="k-card-head"><h2>{% if a.recommended %}Empfehlung · {{ mode_label }}{% else %}Alternative {{ forloop.counter0 }}{% endif %}</h2><span class="k-muted small">erwartet {{ a.expected }}</span></header>
+  <div class="k-proposal-teams">
+    {% for team in a.teams %}
+    <div class="k-proposal-team k-team-{{ team.key }}">
+      <div class="k-proposal-label">{{ team.label }} · {{ team.percent }} %</div>
+      <div class="k-proposal-player"><i class="fa-solid fa-shield-halved k-muted" aria-hidden="true"></i> {{ team.defender.display_name }} <span class="k-muted small">hinten</span></div>
+      <div class="k-proposal-player"><i class="fa-solid fa-bolt k-muted" aria-hidden="true"></i> {{ team.attacker.display_name }} <span class="k-muted small">vorne</span></div>
+    </div>
+    {% if forloop.first %}<div class="k-result-vs">:</div>{% endif %}
+    {% endfor %}
+  </div>
+  <div class="k-odds" role="img" aria-label="Siegchance Weiß {{ a.lineup.blue_percent }} %, Schwarz {{ a.lineup.red_percent }} %">
+    <span class="k-odds-blue" style="width: {{ a.lineup.blue_percent }}%"></span>
+  </div>
+  {% if a.lineup.reasons or a.lineup.warnings or a.positions %}
+  <ul class="k-reasons">
+    {% for r in a.lineup.reasons %}<li><i class="fa-solid fa-check" aria-hidden="true"></i> {{ r }}</li>{% endfor %}
+    {% for r in a.positions %}<li><i class="fa-solid fa-arrows-up-down" aria-hidden="true"></i> {{ r }}</li>{% endfor %}
+    {% for r in a.lineup.warnings %}<li class="is-warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ r }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if a.head_start %}
+  <div class="k-handicap">
+    <strong>Ungleiches Duell.</strong> Vorschlag: <strong>{{ a.head_start.label }}</strong> – dann etwa {{ a.head_start.percent }} : {{ a.head_start.percent_red }} %. Spiele mit Vorgabe zählen nur für XP und Badges, nicht fürs Rating.
+    {% include "kicker/partials/start_link.html" with pr=a.start_hs label="Mit Vorgabe starten" %}
+  </div>
+  {% endif %}
+
+  {% if a.badges %}
+  <h3 class="k-subhead">Nur in dieser Aufstellung möglich</h3>
+  <ul class="k-mm-badges">
+    {% for b in a.badges %}
+    <li title="{{ b.badge.description }}"><span class="k-mm-badge-icon" aria-hidden="true">{{ b.badge.icon }}</span><span><strong>{{ b.player.display_name }}</strong>: {{ b.badge.name }}{% if b.note %} <span class="k-muted">– {{ b.note }}</span>{% endif %}</span><span class="k-mm-chance">{% if b.chance >= 100 %}sicher{% else %}{{ b.chance }} %{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <details class="k-impact"{% if a.recommended %} open{% endif %}>
+    <summary>Auswirkungen auf die Rangliste</summary>
+    {% for board in a.impact %}
+    <div class="k-impact-wrap">
+      <table class="k-table k-impact-table">
+        <thead>
+          <tr><th>{{ board.name }}</th>{% for p in board.players %}<th class="text-end">{{ p.display_name }}</th>{% endfor %}</tr>
+          <tr class="k-impact-now"><td class="k-muted">jetzt</td>{% for n in board.now %}<td class="text-end k-muted">{{ n.rating }}{% if n.rank %} · {{ n.rank }}.{% endif %}</td>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          {% for row in board.rows %}
+          <tr>
+            <td><span class="k-team-dot k-team-{{ row.winner }}"></span>{{ row.winner_label }} {{ row.label }} <span class="k-muted small">{{ row.score }}</span></td>
+            {% for c in row.cells %}
+            <td class="text-end">
+              <span class="{% if c.delta > 0 %}k-up{% elif c.delta < 0 %}k-down{% endif %}">{% if c.delta > 0 %}+{% endif %}{{ c.delta }}</span>
+              {% if c.rank_change %}<span class="k-rank-move {% if c.rank_change > 0 %}k-up{% else %}k-down{% endif %}" title="Platz {{ c.rank_before }} → {{ c.rank_after }}">{% if c.rank_change > 0 %}▲{% else %}▼{% endif %}{{ c.rank_after }}.</span>{% elif c.established_now %}<span class="k-rank-move k-up" title="erstmals in der Wertung">neu {{ c.rank_after }}.</span>{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+    <p class="k-hint mb-0">Ratingänderung und neuer Platz (▲/▼) für einen knappen bzw. klaren Sieg jedes Teams. Plätze nur für Spieler ab {{ min_matches }} Spielen.</p>
+  </details>
+
+  {% include "kicker/partials/start_link.html" with pr=a.start label="Mit dieser Aufstellung starten" big=a.recommended %}
+</section>
+{% endfor %}
+{% endif %}
+
+{% if queue %}
+<section class="k-card">
+  <header class="k-card-head"><h2>Spielplan · {{ mode_label }}</h2><span class="k-muted small">die nächsten {{ queue|length }} Spiele</span></header>
+  <ol class="k-queue">
+    {% for g in queue %}
+    <li>
+      <div class="k-alt">
+        <span class="k-team k-team-blue">{{ g.blue_players.0.display_name }} &amp; {{ g.blue_players.1.display_name }}</span>
+        <span class="k-score">{{ g.lineup.blue_percent }}<span class="k-colon">:</span>{{ g.lineup.red_percent }}</span>
+        <span class="k-team k-team-red">{{ g.red_players.0.display_name }} &amp; {{ g.red_players.1.display_name }}</span>
+      </div>
+      <div class="k-queue-meta">
+        erwartet {{ g.expected }}{% if g.sitting %} · Pause: {% for p in g.sitting %}{{ p.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
+        {% for r in g.lineup.reasons %} · {{ r }}{% endfor %}
+        {% if g.lineup.head_start %} · <strong>Vorgabe empfohlen</strong>{% endif %}
+      </div>
+      <div class="k-queue-actions">
+        <a class="k-btn-secondary k-btn-small" href="{{ g.analyse_url }}"><i class="fa-solid fa-magnifying-glass-chart"></i> Analyse</a>
+        {% include "kicker/partials/start_link.html" with pr=g.start label="Starten" %}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="k-hint mb-0">Zuerst spielt, wer heute am wenigsten gespielt hat. Paarungen, die heute schon zusammen gespielt haben oder weiter oben im Plan stehen, werden möglichst vermieden.</p>
+</section>
+{% endif %}
+
+{% if candidates %}
+<section class="k-card">
+  <header class="k-card-head"><h2>Bewährungsprobe</h2></header>
+  {% for c in candidates %}<div class="k-pair"><a href="{% url 'kicker:player' c.player.pk %}">{{ c.player.display_name }}</a><span class="k-muted">{{ c.reason }}</span></div>{% endfor %}
+</section>
+{% endif %}
+
+<form method="get" class="k-card">
+  <header class="k-card-head"><h2>{{ form.players.label }}</h2></header>
+  <div class="k-checks">
+    {% for cb in form.players %}
+    <label class="k-check">{{ cb.tag }}<span>{{ cb.choice_label }}</span></label>
+    {% endfor %}
+  </div>
+  {% for e in form.players.errors %}<div class="text-danger small mt-2">{{ e }}</div>{% endfor %}
+  <h3 class="k-subhead">{{ form.mode.label }}</h3>
+  <div class="k-modes" role="radiogroup">
+    {% for rb in form.mode %}
+    <label class="k-mode">{{ rb.tag }}<span>{{ rb.choice_label }}</span></label>
+    {% endfor %}
+  </div>
+  <p class="k-hint">
+    <strong>Fair:</strong> möglichst 50 : 50. <strong>Bewährung:</strong> Spieler, die bisher viel mit starken Partnern gespielt haben, müssen sich in neuer Konstellation beweisen. <strong>Abwechslung:</strong> seltene oder neue Paarungen zuerst.
+  </p>
+  <div class="mb-3 k-target">{{ form.target.label_tag }} {{ form.target }}</div>
+  <p class="k-hint">Genau 4 Spieler: Analyse aller Aufstellungen. Mehr Spieler: Spielplan für die nächsten Spiele.</p>
+  <button class="k-btn-big w-100"><i class="fa-solid fa-wand-magic-sparkles"></i> Vorschlag machen</button>
+</form>
+<p class="k-hint text-center"><a href="{% url 'kicker:forecasts' %}">Wie gut liegt der Matchmaker?</a> · <a href="{% url 'kicker:pairings' %}">Paarungs-Matrix</a></p>
+{% endblock %}

@@ -98,6 +98,20 @@ def season_leaderboard(season, trend_days=7):
     return _board_rows(ratings, counts, season.min_matches)
 
 
+def season_state(season):
+    """(player_id -> (mu, sigma), player_id -> rated matches) of a season so far."""
+    from .rating import rate_match, rated_matches
+
+    state, counts = {}, defaultdict(int)
+    for match in season.matches(rated_matches()):
+        blue = [match.blue_defender_id, match.blue_attacker_id]
+        red = [match.red_defender_id, match.red_attacker_id]
+        rate_match(state, blue, red, match.score_blue, match.score_red)
+        for pid in blue + red:
+            counts[pid] += 1
+    return state, counts
+
+
 def season_podium(season):
     """The three best placed (non-provisional) players of a season."""
     return [r for r in season_leaderboard(season) if not r["provisional"]][:3]

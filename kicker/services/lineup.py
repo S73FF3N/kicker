@@ -15,6 +15,8 @@ House rules
 * Each player operates two rods (defense: goalkeeper and defender, attack:
   midfield and striker). A goal may name the rod it was scored from.
 * Own goals count for the opponent's score (and so towards its swap).
+* A head start ("Vorgabe", e.g. 2:0) is part of the score from the start
+  and counts towards the target and the swap like any other goal.
 
 Finished matches are replayed *leniently*: they may have been recorded under
 older rules (e.g. the swap used to ignore own goals), so rule violations there
@@ -39,6 +41,8 @@ from ..constants import (
 
 GOAL = "goal"
 SWAP = "swap"
+# Larger head starts would skip the swap at 5 goals.
+MAX_HEAD_START = 4
 
 
 class RuleError(ValueError):
@@ -91,7 +95,8 @@ class Record:
 
 
 class GameState:
-    def __init__(self, blue_defender, blue_attacker, red_defender, red_attacker, target=10, lenient=False):
+    def __init__(self, blue_defender, blue_attacker, red_defender, red_attacker, target=10, lenient=False,
+                 head_start=(0, 0)):
         players = [blue_defender, blue_attacker, red_defender, red_attacker]
         if len(set(players)) != 4:
             raise RuleError("Ein Spiel braucht vier verschiedene Spieler.")
@@ -99,9 +104,12 @@ class GameState:
             raise RuleError("Das Torziel muss mindestens 1 sein.")
         self.target = target
         self.lenient = lenient
+        start_blue, start_red = head_start
+        if min(start_blue, start_red) < 0 or max(start_blue, start_red) >= min(target, MAX_HEAD_START + 1):
+            raise RuleError(f"Die Vorgabe muss zwischen 0 und {MAX_HEAD_START} Toren und unter dem Torziel liegen.")
         self.teams = {
-            BLUE: TeamState(blue_defender, blue_attacker),
-            RED: TeamState(red_defender, red_attacker),
+            BLUE: TeamState(blue_defender, blue_attacker, score=start_blue),
+            RED: TeamState(red_defender, red_attacker, score=start_red),
         }
         self.records: list[Record] = []
 
@@ -208,13 +216,13 @@ class GameState:
         return record
 
 
-def replay(lineup, events, target=10, lenient=False):
+def replay(lineup, events, target=10, lenient=False, head_start=(0, 0)):
     """Build a :class:`GameState` from a lineup tuple and a list of events.
 
     ``lineup`` is ``(blue_defender, blue_attacker, red_defender, red_attacker)``
     with the players' *starting* positions.
     """
-    state = GameState(*lineup, target=target, lenient=lenient)
+    state = GameState(*lineup, target=target, lenient=lenient, head_start=head_start)
     for event in events:
         state.apply(event)
     return state

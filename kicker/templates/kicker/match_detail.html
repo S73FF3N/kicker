@@ -70,9 +70,21 @@
 <p class="k-hint text-center">
   {{ match.ended_at|date:"l, d.m.Y H:i" }} · {{ match.get_mode_display }}
   {% if match.is_shortened and match.winner %} · verkürzt (bis {{ match.target_score }} geplant){% endif %}
-  {% if not match.winner %} · nicht gewertet{% endif %}
+  {% if not match.winner %} · nicht gewertet{% elif match.has_head_start %} · Vorgabe {{ match.head_start_blue }}:{{ match.head_start_red }} – zählt nur für XP und Badges{% endif %}
   {% if match.confirmation == 'confirmed' and match.confirmed_by %} · bestätigt von {{ match.confirmed_by.get_full_name|default:match.confirmed_by.get_username }}{% endif %}
 </p>
+
+{% if check %}
+<section class="k-card k-fc{% if check.is_surprise %} is-surprise{% endif %}">
+  <header class="k-card-head"><h2>Prognose-Check</h2><a href="{% url 'kicker:forecasts' %}">Alle Prognosen</a></header>
+  <div class="k-fc-row">
+    <div><span class="k-fc-label">Erwartet</span><span class="k-fc-score">{{ check.expected }}</span><span class="k-muted small">{{ check.p_blue }} : {{ check.p_red }} %</span></div>
+    <i class="fa-solid fa-arrow-right k-muted" aria-hidden="true"></i>
+    <div><span class="k-fc-label">Tatsächlich</span><span class="k-fc-score">{{ check.actual }}</span><span class="k-muted small">&nbsp;</span></div>
+  </div>
+  <p class="k-fc-verdict">{% if check.verdict == "Überraschung des Monats" %}🎉 {% elif check.is_surprise %}😮 {% endif %}{{ check.verdict }}{% if check.p_winner is not None and check.is_surprise %} <span class="k-muted">– der Sieger hatte nur {{ check.p_winner }} % Siegchance</span>{% endif %}</p>
+</section>
+{% endif %}
 
 {% if has_badges %}
 <section class="k-card">

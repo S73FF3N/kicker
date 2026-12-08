@@ -1,0 +1,48 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Prognosen{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Prognosen</h1>
+<p class="text-center k-muted">Wie gut sagt der Matchmaker Ergebnisse voraus?</p>
+{% if stats %}
+<div class="k-stats">
+  <div class="k-stat"><span class="k-stat-value">{% if stats.hit_rate is not None %}{{ stats.hit_rate }} %{% else %}–{% endif %}</span><span class="k-stat-label">Favorit gewinnt ({{ stats.clear_count }} Spiele mit klarem Favoriten)</span></div>
+  <div class="k-stat"><span class="k-stat-value">{{ stats.diff_error }}</span><span class="k-stat-label">Ø Abweichung der Tordifferenz</span></div>
+  <div class="k-stat"><span class="k-stat-value">{{ stats.brier }}</span><span class="k-stat-label">Brier-Score (0 = perfekt, 0,25 = Münzwurf)</span></div>
+  <div class="k-stat"><span class="k-stat-value">{{ stats.upsets }}</span><span class="k-stat-label">Überraschungen (Sieger unter 30 %)</span></div>
+</div>
+<section class="k-card">
+  <header class="k-card-head"><h2>Trefferquote nach Siegchance</h2></header>
+  <table class="k-table">
+    <thead><tr><th>Favorit laut Prognose</th><th class="text-end">Spiele</th><th class="text-end">erwartet</th><th class="text-end">tatsächlich</th></tr></thead>
+    <tbody>
+      {% for b in stats.buckets %}<tr><td>{{ b.label }}</td><td class="text-end">{{ b.count }}</td><td class="text-end">{{ b.expected }} %</td><td class="text-end">{{ b.actual }} %</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p class="k-hint mb-0 mt-2">Liegen „erwartet“ und „tatsächlich“ nah beieinander, sind die Prognosen gut kalibriert.</p>
+</section>
+<div class="k-grid">
+  <section class="k-card">
+    <header class="k-card-head"><h2>Überraschung des Monats</h2></header>
+    {% for row in months %}
+    <a class="k-pair" href="{% url 'kicker:match' row.f.match.pk %}"><span>{{ row.month|date:"F Y" }}: {{ row.f.match }}</span><span>{{ row.p }} %</span></a>
+    {% empty %}<p class="k-empty">Noch keine Überraschungen.</p>{% endfor %}
+  </section>
+  <section class="k-card">
+    <header class="k-card-head"><h2>Größte Überraschungen</h2></header>
+    {% for row in upsets %}
+    <a class="k-pair" href="{% url 'kicker:match' row.f.match.pk %}"><span>{{ row.f.match }}</span><span>erwartet {{ row.f.expected_text }} · {{ row.p }} %</span></a>
+    {% empty %}<p class="k-empty">Noch keine.</p>{% endfor %}
+  </section>
+</div>
+<section class="k-card">
+  <header class="k-card-head"><h2>Letzte Spiele</h2></header>
+  {% for row in recent %}
+  <a class="k-pair" href="{% url 'kicker:match' row.f.match.pk %}"><span>{{ row.f.match }}</span><span>erwartet {{ row.f.expected_text }} ({{ row.p_blue }} %)</span></a>
+  {% endfor %}
+</section>
+<p class="k-hint">Die Prognose stammt aus den Ratings vor dem Spiel. Der erwartete Stand: Der Favorit erreicht das Torziel, der Außenseiter seine im Schnitt zu erwartenden Tore. Spiele mit Vorgabe und Unentschieden sind nicht enthalten.</p>
+{% else %}
+<div class="k-card"><p class="k-empty">Noch keine gewerteten Spiele.</p></div>
+{% endif %}
+<p class="k-hint text-center"><a href="{% url 'kicker:matchmaker' %}">Zum Matchmaker</a></p>
+{% endblock %}

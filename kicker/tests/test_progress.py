@@ -94,10 +94,12 @@ class ProgressTests(TestCase):
         m = self.manual(10, 4, when=datetime(2026, 11, 25, 12, 0, tzinfo=BERLIN))
         entry = XPEntry.objects.get(player=self.a, match=m)
         base = XP_MATCH + XP_FIRST_OF_DAY + XP_WIN
-        badge_xp = sum(BADGES_BY_KEY[k].xp for k in ("first_match", "first_win"))
+        badge_xp = sum(BADGES_BY_KEY[k].xp for k in ("first_match", "first_win", "first_contact"))
         self.assertEqual(entry.xp, base + badge_xp)
         loser = XPEntry.objects.get(player=self.c, match=m)
-        self.assertEqual(loser.xp, XP_MATCH + XP_FIRST_OF_DAY + BADGES_BY_KEY["first_match"].xp)
+        self.assertEqual(
+            loser.xp, XP_MATCH + XP_FIRST_OF_DAY + BADGES_BY_KEY["first_match"].xp + BADGES_BY_KEY["first_contact"].xp
+        )
 
     def test_first_of_day_only_once(self):
         self.manual(10, 4, when=datetime(2026, 11, 25, 12, 0, tzinfo=BERLIN))

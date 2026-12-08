@@ -2,7 +2,7 @@
 {% block kicker_title %}Neues Spiel{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Neues Spiel</h1>
-<p class="text-center"><a href="{% url 'kicker:teams' %}"><i class="fa-solid fa-shuffle"></i> Faire Teams auslosen</a></p>
+<p class="text-center"><a href="{% url 'kicker:matchmaker' %}"><i class="fa-solid fa-wand-magic-sparkles"></i> Matchmaker: Teams vorschlagen lassen</a></p>
 <form method="post" class="k-form">{% csrf_token %}
   {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
   <div class="k-teams-form">
@@ -19,7 +19,15 @@
   </div>
   <div class="k-card">
     {% include "kicker/partials/field.html" with f=form.target_score %}
-    <p class="k-hint mb-0">Nach 5 eigenen Toren wechselt ein Team automatisch die Positionen. Das zurückliegende Team darf vorher wechseln, sobald der Gegner 5 Tore hat.</p>
+    <details class="mb-3"{% if form.head_start_blue.value|default:0|add:0 or form.head_start_red.value|default:0|add:0 %} open{% endif %}>
+      <summary class="k-muted">Vorgabe (Handicap)</summary>
+      <div class="k-headstart mt-2">
+        {% include "kicker/partials/field.html" with f=form.head_start_blue %}
+        {% include "kicker/partials/field.html" with f=form.head_start_red %}
+      </div>
+      <p class="k-hint mb-0">Das schwächere Team startet mit Toren Vorsprung, z. B. 2:0. Spiele mit Vorgabe zählen für XP und Badges, aber nicht fürs Rating.</p>
+    </details>
+    <p class="k-hint mb-0">Sobald ein Team 5 Tore auf dem Spielstand hat, wechselt es automatisch die Positionen. Das zurückliegende Team darf vorher wechseln, sobald der Gegner 5 Tore hat.</p>
   </div>
   <button class="k-btn-big w-100"><i class="fa-solid fa-play"></i> Anpfiff</button>
 </form>

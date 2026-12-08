@@ -109,6 +109,10 @@ class Match(models.Model):
     target_score = models.PositiveSmallIntegerField("Torziel", default=DEFAULT_TARGET_SCORE)
     score_blue = models.PositiveSmallIntegerField("Tore Weiß", default=0)
     score_red = models.PositiveSmallIntegerField("Tore Schwarz", default=0)
+    # Head start ("Vorgabe") for a clearly weaker team: the match starts at e.g. 2:0.
+    # Such matches count for XP and badges, but not for the rating.
+    head_start_blue = models.PositiveSmallIntegerField("Vorgabe Weiß", default=0)
+    head_start_red = models.PositiveSmallIntegerField("Vorgabe Schwarz", default=0)
     started_at = models.DateTimeField("Begonnen", default=timezone.now)
     ended_at = models.DateTimeField("Beendet", null=True, blank=True)
     created_by = models.ForeignKey(
@@ -193,6 +197,14 @@ class Match(models.Model):
     @property
     def is_counted(self):
         return self.status == self.FINISHED and self.confirmation == self.CONFIRMED
+
+    @property
+    def has_head_start(self):
+        return bool(self.head_start_blue or self.head_start_red)
+
+    @property
+    def head_start(self):
+        return (self.head_start_blue, self.head_start_red)
 
     @property
     def is_shortened(self):
@@ -381,3 +393,31 @@ class XPEntry(models.Model):
 
     def __str__(self):
         return f"{self.player} +{self.xp} XP"
+
+
+class Forecast(models.Model):
+    """Pre-match forecast of a rated match (derived; rebuilt with the ratings)."""
+
+    match = models.OneToOneField(Match, on_delete=models.CASCADE, related_name="forecast")
+    p_blue = models.FloatField("Siegchance Weiß")
+    expected_blue = models.FloatField("Erwartete Tore Weiß")
+    expected_red = models.FloatField("Erwartete Tore Schwarz")
+
+    class Meta:
+        verbose_name = "Prognose"
+        verbose_name_plural = "Prognosen"
+
+    def __str__(self):
+        return f"{self.match_id}: {self.p_blue:.0%}"
+
+    @property
+    def p_winner(self):
+        """Pre-match chance of the team that actually won (None for a draw)."""
+        m = self.match
+        if m.score_blue == m.score_red:
+            return None
+        return self.p_blue if m.score_blue > m.score_red else 1 - self.p_blue
+
+    @property
+    def expected_text(self):
+        return f"{round(self.expected_blue)}:{round(self.expected_red)}"

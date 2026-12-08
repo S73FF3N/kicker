@@ -27,6 +27,7 @@ from ..gamification import (
     level_for_xp,
 )
 from . import lineup, roles
+from .forecast import UPSET_BELOW
 
 COMEBACK_DEFICIT = 5
 GIANT_KILLER_GAP = 100
@@ -44,6 +45,7 @@ class PlayerProgress:
     shot_goals: Counter = field(default_factory=Counter)
     rod_goals: Counter = field(default_factory=Counter)
     partners_won: set = field(default_factory=set)
+    partners_played: set = field(default_factory=set)
     duo_wins: Counter = field(default_factory=Counter)
     games_per_day: Counter = field(default_factory=Counter)
     frontpin_per_day: Counter = field(default_factory=Counter)
@@ -88,10 +90,11 @@ class LiveFacts:
 def live_facts(match, events):
     facts = LiveFacts()
     try:
-        state = lineup.replay(match.lineup, events, target=match.target_score, lenient=True)
+        state = lineup.replay(match.lineup, events, target=match.target_score, lenient=True,
+                              head_start=match.head_start)
     except lineup.RuleError:
         return facts  # corrupted history (e.g. edited in the admin): skip live badges
-    for phase in roles.match_phases(match.pk, match.lineup, events, match.target_score):
+    for phase in roles.match_phases(match.pk, match.lineup, events, match.target_score, match.head_start):
         facts.phases[phase.player].append(phase)
     run_player, run_len, run_shot, run_shot_len = None, 0, None, 0
     for record in state.records:
@@ -153,9 +156,12 @@ def replay_history():
     ``xp_entries``: list of dicts per (player, match).
     ``badges``: list of (player_id, key, match, unlocked_at).
     """
-    from ..models import Match, RatingSnapshot
+    from ..models import Forecast, Match, Player, RatingSnapshot
 
     matches = list(Match.objects.counted().order_by("ended_at", "id"))
+    forecasts = dict(Forecast.objects.values_list("match_id", "p_blue"))
+    active = set(Player.objects.filter(active=True).values_list("pk", flat=True))
+    seen = set()  # players with at least one counted match so far
     events = _events_by_match([m.pk for m in matches if m.mode == Match.MODE_LIVE])
     snaps = defaultdict(dict)
     for s in RatingSnapshot.objects.all():
@@ -196,6 +202,7 @@ def replay_history():
             if all(pid in match_snaps for pid in ids):
                 pre[team] = sum(match_snaps[p].rating - match_snaps[p].delta for p in ids) / 2
 
+        seen.update(match.lineup)
         awards = {}
         for team, ids in ((BLUE, match.lineup[:2]), (RED, match.lineup[2:])):
             score_for = match.score_blue if team == BLUE else match.score_red
@@ -209,6 +216,8 @@ def replay_history():
                 badge_xp = []
 
                 ps.matches += 1
+                new_partner = partner not in ps.partners_played
+                ps.partners_played.add(partner)
                 if ps.games_per_day[day] == 0:
                     breakdown.append({"label": "Erstes Spiel des Tages", "xp": XP_FIRST_OF_DAY})
                 ps.games_per_day[day] += 1
@@ -253,6 +262,14 @@ def replay_history():
                     unlock(pid, "nerves", match, badge_xp)
                 if won and team in pre and pre[other_team(team)] - pre[team] >= GIANT_KILLER_GAP:
                     unlock(pid, "giant_killer", match, badge_xp)
+                if new_partner:
+                    unlock(pid, "first_contact", match, badge_xp)
+                family = (seen & active) - {pid}
+                if len(family) >= 4 and family <= ps.partners_played:
+                    unlock(pid, "full_house", match, badge_xp)
+                p_blue = forecasts.get(match.pk)
+                if won and p_blue is not None and (p_blue if team == BLUE else 1 - p_blue) < UPSET_BELOW:
+                    unlock(pid, "upset", match, badge_xp)
                 if lost and score_for == 0:
                     unlock(pid, "under_the_table", match, badge_xp)
                 if local.hour < 9:

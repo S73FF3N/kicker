@@ -49,6 +49,14 @@ class NewMatchForm(_LineupMixin, forms.Form):
     target_score = forms.IntegerField(
         label="Gespielt bis", min_value=1, max_value=20, initial=DEFAULT_TARGET_SCORE
     )
+    head_start_blue = forms.IntegerField(label="Vorgabe Weiß", min_value=0, max_value=4, initial=0, required=False)
+    head_start_red = forms.IntegerField(label="Vorgabe Schwarz", min_value=0, max_value=4, initial=0, required=False)
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("head_start_blue") and cleaned.get("head_start_red"):
+            raise forms.ValidationError("Nur ein Team kann eine Vorgabe bekommen.")
+        return cleaned
 
 
 class ManualMatchForm(_LineupMixin, forms.Form):
@@ -136,12 +144,32 @@ class ProfileForm(_StyledMixin, forms.ModelForm):
         return nickname
 
 
-class TeamGeneratorForm(forms.Form):
+class MatchmakerForm(forms.Form):
     players = forms.ModelMultipleChoiceField(
         queryset=Player.objects.filter(active=True),
         widget=forms.CheckboxSelectMultiple,
         label="Wer ist da?",
     )
+    mode = forms.ChoiceField(label="Schwerpunkt", required=False, widget=forms.RadioSelect)
+    target = forms.IntegerField(
+        label="Gespielt bis", min_value=3, max_value=20, required=False, initial=DEFAULT_TARGET_SCORE,
+        widget=forms.NumberInput(attrs={"class": "form-control", "placeholder": str(DEFAULT_TARGET_SCORE)}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        from .services.matchmaker import DEFAULT_MODE, MODES
+
+        super().__init__(*args, **kwargs)
+        self.fields["mode"].choices = MODES
+        self.fields["mode"].initial = DEFAULT_MODE
+
+    def clean_mode(self):
+        from .services.matchmaker import DEFAULT_MODE
+
+        return self.cleaned_data.get("mode") or DEFAULT_MODE
+
+    def clean_target(self):
+        return self.cleaned_data.get("target") or DEFAULT_TARGET_SCORE
 
     def clean_players(self):
         from .services.teams import MAX_PLAYERS

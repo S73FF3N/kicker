@@ -184,7 +184,7 @@ class Badge:
 
 
 # Badges without a counter that still make sense only once.
-ONCE_ONLY = {"bandino_debut", "block_debut", "number_one", "unlucky"}
+ONCE_ONLY = {"bandino_debut", "block_debut", "number_one", "unlucky", "full_house"}
 
 
 BADGES = [
@@ -204,10 +204,13 @@ BADGES = [
     Badge("rating_1400", "Elite", "Rating von 1400 erreicht.", "💎", "performance", "epic", counter="rating", target=1400),
     Badge("number_one", "Thronfolger", "Platz 1 der Rangliste erreicht.", "🏆", "performance", "epic"),
     Badge("giant_killer", "Riesentöter", "Gegen ein Team gewonnen, das im Schnitt 100 Punkte besser war.", "🗡️", "performance", "rare", hidden=True),
+    Badge("upset", "Favoritenschreck", "Gewonnen, obwohl die Prognose euch unter 30 % Siegchance gab.", "😈", "performance", "rare"),
     # Teamplay
     Badge("teamplayer", "Teamplayer", "Mit 5 verschiedenen Partnern gewonnen.", "🤝", "team", counter="partners_won", target=5),
     Badge("everyones_friend", "Jedermanns Freund", "Mit 8 verschiedenen Partnern gewonnen.", "🫂", "team", "rare", counter="partners_won", target=8),
     Badge("dream_team", "Dream Team", "10 Siege mit demselben Partner.", "💞", "team", "rare", counter="best_duo", target=10),
+    Badge("first_contact", "Erstkontakt", "Zum ersten Mal mit einem neuen Partner gespielt.", "👋", "team"),
+    Badge("full_house", "Kickerfamilie", "Mit allen aktiven Mitspielern mindestens einmal zusammen gespielt (mindestens 4).", "👨‍👩‍👧‍👦", "team", "epic"),
     # Drama (nur live erfasste Spiele)
     Badge("comeback", "Comeback", "Nach 5 Toren Rückstand noch gewonnen.", "🦸", "drama", "epic"),
     Badge("nerves", "Nervenstark", "Ein Spiel mit einem Tor Vorsprung gewonnen.", "😬", "drama"),
