@@ -126,8 +126,8 @@ Jeder Spieler bedient zwei Stangen: hinten Torwart und Verteidiger, vorne Mittel
 - **Welche Torart von welcher Stange geht**, steht in `SHOT_RODS` in `kicker/constants.py` und lässt sich dort anpassen:
   - Push, Pull, Front-Pin, Snake: Torwart, Verteidiger, Sturm
   - Bandino: Torwart, Verteidiger
-  - Block, Dribbling: Mittelfeld, Sturm
-  - John Wayne: Sturm
+  - Block: Mittelfeld, Sturm
+  - John Wayne, Dribbling: Sturm
   - Sonstiges, Eigentor: alle Stangen
 - **Alte Tore** haben keine Stange. Die Migration ergänzt sie, wo Torart und Position nur eine Stange zulassen (z. B. Snake von vorne → Sturm).
 - **Stangen-Skills** mit Bronze bis Meister (Torwart-Tore sind seltener, daher niedrigere Schwellen), **Stangen-Kronen** und eine Stangenkarte im Profil mit der Lieblingsstange.

@@ -56,7 +56,7 @@ SHOT_RODS = {
     "snake": ("Snake-Shot", (GOALIE, DEFENDER, STRIKER)),
     "block": ("Block", ATTACK_RODS),
     "johnwayne": ("John Wayne", (STRIKER,)),
-    "dribbling": ("Dribbling", ATTACK_RODS),
+    "dribbling": ("Dribbling", (STRIKER,)),
     OTHER: ("Sonstiges", ALL_RODS),
     OWN_GOAL: ("Eigentor", ALL_RODS),
 }
