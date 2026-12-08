@@ -6,7 +6,7 @@
 {% if not me %}
 <div class="k-card k-callout">
   <div><strong>Du bist noch kein Spieler.</strong> Verknüpfe dein Konto, damit deine Spiele zählen.</div>
-  <a class="btn btn-warning btn-sm" href="{% url 'kicker:claim' %}">Profil anlegen</a>
+  <a class="k-btn-big k-btn-small k-callout-btn" href="{% url 'kicker:claim' %}">Profil anlegen</a>
 </div>
 {% endif %}
 

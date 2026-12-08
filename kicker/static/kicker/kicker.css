@@ -64,6 +64,7 @@
 .k-card-head a { font-size: 0.875rem; }
 .k-grid { display: grid; gap: 0 1rem; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
 .k-callout { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-color: var(--k-accent); }
+.k-callout-btn { flex: none; white-space: nowrap; box-shadow: 0 3px 0 #b48e14; }
 .k-messages { margin-bottom: 0.75rem; }
 
 .k-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; margin: 1rem 0 1.5rem; }
