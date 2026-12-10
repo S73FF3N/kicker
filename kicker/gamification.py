@@ -208,7 +208,7 @@ BADGES = [
     Badge("shutout", "Weiße Weste", "Ein Spiel ohne Gegentor gewonnen.", "🧤", "performance", "rare"),
     Badge("rating_1200", "Aufsteiger", "Rating von 1200 erreicht.", "📈", "performance", counter="rating", target=1200),
     Badge("rating_1400", "Elite", "Rating von 1400 erreicht.", "💎", "performance", "epic", counter="rating", target=1400),
-    Badge("number_one", "Thronfolger", "Platz 1 der Rangliste erreicht.", "🏆", "performance", "epic"),
+    Badge("number_one", "Thronfolger", "Platz 1 der Rangliste erreicht (sobald mindestens 4 Spieler nicht mehr vorläufig sind).", "🏆", "performance", "epic"),
     Badge("giant_killer", "Riesentöter", "Gegen ein Team gewonnen, das im Schnitt 100 Punkte besser war.", "🗡️", "performance", "rare", hidden=True),
     Badge("upset", "Favoritenschreck", "Gewonnen, obwohl die Prognose euch unter 30 % Siegchance gab.", "😈", "performance", "rare"),
     # Teamplay

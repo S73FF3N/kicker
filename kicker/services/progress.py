@@ -30,6 +30,7 @@ from . import lineup, roles
 from .forecast import UPSET_BELOW
 
 COMEBACK_DEFICIT = 5
+NUMBER_ONE_MIN_FIELD = 4  # established players needed before "Thronfolger" can be earned
 DAM_BREAK_RUN = 5  # goals in a row after conceding two in a row
 GIANT_KILLER_GAP = 100
 
@@ -343,8 +344,10 @@ def replay_history():
                 awards[pid] = breakdown + badge_xp
 
         # Platz 1: best established rating after this match
+        # Only counts once the ranking has a real field: otherwise the first
+        # player to leave the provisional phase would be number one by default.
         established = [(ps.rating, pid) for pid, ps in progress.items() if ps.rated_matches >= PROVISIONAL_MATCHES]
-        if established:
+        if len(established) >= NUMBER_ONE_MIN_FIELD:
             leader = max(established)[1]
             extra = awards.setdefault(leader, [])
             unlock(leader, "number_one", match, extra)

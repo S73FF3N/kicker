@@ -197,6 +197,20 @@ class ProgressTests(TestCase):
         self.manual(10, 5)
         self.assertIn("number_one", self.badges(self.a) | self.badges(self.b))
 
+    def test_number_one_needs_a_field_of_four(self):
+        # Anna and Ben play every match, the opponents take turns: after 8
+        # matches only Anna and Ben are established, so nobody is number one yet.
+        e, f = Player.objects.create(name="Emil"), Player.objects.create(name="Fiona")
+        start = timezone.now() - timedelta(hours=20)
+        for i in range(8):
+            red = [self.c, self.d] if i % 2 else [e, f]
+            self.manual(10, 5, when=start + timedelta(minutes=10 * i), red=red)
+        self.assertFalse(PlayerBadge.objects.filter(key="number_one").exists())
+        # Cem and Dana catch up to 8 matches: now there are four established players.
+        for i in range(4):
+            self.manual(10, 5, when=start + timedelta(hours=2, minutes=10 * i))
+        self.assertTrue(PlayerBadge.objects.filter(key="number_one").exists())
+
     def test_badge_progress(self):
         self.manual(10, 5)
         progress = {r["badge"].key: r for r in stats.badge_progress(self.a)}
