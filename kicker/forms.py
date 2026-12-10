@@ -1,6 +1,7 @@
 from django import forms
 from django.utils import timezone
 
+from . import avatar
 from .constants import DEFAULT_TARGET_SCORE
 from .models import Player
 
@@ -187,3 +188,28 @@ class DisputeForm(_StyledMixin, forms.Form):
         label="Was stimmt nicht?", max_length=200, required=False,
         widget=forms.TextInput(attrs={"placeholder": "z. B. Es stand 10:8, nicht 10:4"}),
     )
+
+
+class AvatarForm(forms.Form):
+    """One radio group per avatar option."""
+
+    def __init__(self, *args, initial_avatar=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        start = avatar.clean(initial_avatar or avatar.DEFAULT)
+        for key, (label, _) in avatar.OPTIONS.items():
+            self.fields[key] = forms.ChoiceField(
+                label=label, choices=avatar.choices(key), initial=start[key], widget=forms.RadioSelect,
+            )
+
+    def groups(self):
+        """For the template: each option with its choices and swatch colours."""
+        for key, (label, opts) in avatar.OPTIONS.items():
+            field = self[key]
+            current = field.value()
+            yield {
+                "key": key, "label": label, "field": field,
+                "choices": [{"value": v, "label": l, "colour": c, "checked": v == current} for v, l, c in opts],
+            }
+
+    def config(self):
+        return avatar.clean(self.cleaned_data)

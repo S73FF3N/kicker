@@ -14,10 +14,12 @@ from .forms import (
     DisputeForm,
     ManualMatchForm,
     NewMatchForm,
+    AvatarForm,
     ProfileForm,
     MatchmakerForm,
 )
 from .models import Match, Player, Season
+from . import avatar as avatar_service
 from .services import export
 from .services import matches as match_service
 from .services import forecast, matchmaker, roles, stats
@@ -410,6 +412,33 @@ def edit_profile(request):
         messages.success(request, "Profil gespeichert.")
         return redirect("kicker:player", me.pk)
     return render(request, "kicker/profile_edit.html", {"form": form, "player": me})
+
+
+@kicker_required
+def edit_avatar(request):
+    me = current_player(request.user)
+    if not me:
+        return redirect("kicker:claim")
+    if request.method == "POST" and "remove" in request.POST:
+        me.avatar = {}
+        me.save(update_fields=["avatar"])
+        messages.success(request, "Avatar entfernt – es werden wieder deine Initialen angezeigt.")
+        return redirect("kicker:player", me.pk)
+    form = AvatarForm(request.POST or None, initial_avatar=me.avatar)
+    if request.method == "POST" and form.is_valid():
+        me.avatar = form.config()
+        me.save(update_fields=["avatar"])
+        messages.success(request, "Avatar gespeichert.")
+        return redirect("kicker:player", me.pk)
+    preview = avatar_service.render(me.avatar or avatar_service.DEFAULT)
+    return render(request, "kicker/avatar_edit.html", {"form": form, "player": me, "preview": preview})
+
+
+@kicker_required
+def avatar_preview(request):
+    """SVG for the editor's live preview; unknown values fall back to defaults."""
+    svg = avatar_service.render(request.GET.dict())
+    return HttpResponse(svg, content_type="image/svg+xml")
 
 
 class KickerLoginView(auth_views.LoginView):

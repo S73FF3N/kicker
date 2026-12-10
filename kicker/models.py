@@ -32,6 +32,7 @@ class Player(models.Model):
     )
     name = models.CharField("Name", max_length=60, unique=True)
     nickname = models.CharField("Spitzname", max_length=40, blank=True)
+    avatar = models.JSONField("Avatar", default=dict, blank=True)
     active = models.BooleanField("Aktiv", default=True)
     created_at = models.DateTimeField("Angelegt", auto_now_add=True)
 
@@ -52,6 +53,13 @@ class Player(models.Model):
     def initials(self):
         parts = self.display_name.split()
         return "".join(p[0] for p in parts[:2]).upper() or "?"
+
+    @property
+    def avatar_svg(self):
+        """The avatar as SVG, or "" if the player has not built one."""
+        from .avatar import render
+
+        return render(self.avatar) if self.avatar else ""
 
     def get_absolute_url(self):
         return reverse("kicker:player", args=[self.pk])

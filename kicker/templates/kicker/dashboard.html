@@ -82,7 +82,7 @@
       {% for row in top %}
       <li>
         <span class="k-rank">{{ row.rank }}</span>
-        <a href="{% url 'kicker:player' row.player.pk %}" class="k-top-name">{{ row.player.display_name }}</a>
+        <a href="{% url 'kicker:player' row.player.pk %}" class="k-top-name k-name-with-avatar">{% include "kicker/partials/avatar.html" with p=row.player size="k-avatar-sm" %}{{ row.player.display_name }}</a>
         <span class="k-rating">{{ row.rating }}</span>
       </li>
       {% endfor %}

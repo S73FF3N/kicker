@@ -1,0 +1,83 @@
+from django.test import TestCase
+from django.urls import reverse
+
+from kicker import avatar
+from kicker.models import Player
+
+from .test_api import make_member
+
+FULL = {
+    "hair": "afro", "hair_color": "pink", "skin": "s5", "headwear": "crown",
+    "glasses": "sun", "facial_hair": "beard", "eye_color": "green",
+}
+
+
+class AvatarRenderTests(TestCase):
+    def test_every_option_renders(self):
+        for key, (_, opts) in avatar.OPTIONS.items():
+            for value, _, _ in opts:
+                svg = avatar.render({key: value})
+                self.assertTrue(svg.startswith("<svg") and svg.endswith("</svg>"), (key, value))
+
+    def test_unknown_values_fall_back_to_default(self):
+        self.assertEqual(avatar.clean({"hair": "<script>", "skin": "s3", "evil": "x"}),
+                         dict(avatar.DEFAULT, skin="s3"))
+        self.assertNotIn("script", avatar.render({"hair": "<script>alert(1)</script>"}))
+
+    def test_colours_are_used(self):
+        svg = avatar.render(FULL)
+        for key in ("hair_color", "skin", "eye_color"):
+            self.assertIn(avatar.colour(key, FULL[key]), svg)
+
+
+class AvatarEditTests(TestCase):
+    def setUp(self):
+        self.user = make_member()
+        self.client.force_login(self.user)
+        self.me = Player.objects.create(name="Anna", user=self.user)
+        self.url = reverse("kicker:avatar_edit")
+
+    def test_initials_until_built(self):
+        resp = self.client.get(self.me.get_absolute_url())
+        self.assertContains(resp, "Avatar bauen")
+        self.assertNotContains(resp, "k-avatar-svg")
+
+    def test_build_and_show_avatar(self):
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+        resp = self.client.post(self.url, FULL)
+        self.assertRedirects(resp, self.me.get_absolute_url())
+        self.me.refresh_from_db()
+        self.assertEqual(self.me.avatar, FULL)
+        page = self.client.get(self.me.get_absolute_url())
+        self.assertContains(page, "k-avatar-svg")
+        self.assertContains(page, "Avatar ändern")
+
+    def test_invalid_choice_is_rejected(self):
+        resp = self.client.post(self.url, dict(FULL, hair="toupet"))
+        self.assertEqual(resp.status_code, 200)
+        self.me.refresh_from_db()
+        self.assertEqual(self.me.avatar, {})
+
+    def test_remove_avatar(self):
+        self.me.avatar = FULL
+        self.me.save()
+        self.client.post(self.url, {"remove": "1"})
+        self.me.refresh_from_db()
+        self.assertEqual(self.me.avatar, {})
+        self.assertEqual(self.me.avatar_svg, "")
+
+    def test_preview(self):
+        resp = self.client.get(reverse("kicker:avatar_preview"), {"hair": "mohawk", "hair_color": "green"})
+        self.assertEqual(resp["Content-Type"], "image/svg+xml")
+        self.assertContains(resp, avatar.colour("hair_color", "green"))
+
+    def test_live_state_carries_avatar(self):
+        from kicker.services import matches as svc
+
+        self.me.avatar = FULL
+        self.me.save()
+        others = [Player.objects.create(name=n) for n in ("B", "C", "D")]
+        m = svc.create_live_match(blue_defender=self.me, blue_attacker=others[0], red_defender=others[1],
+                                  red_attacker=others[2], target_score=10, user=self.user)
+        resp = self.client.get(reverse("kicker:api_state", args=[m.pk]))
+        self.assertIn("<svg", resp.content.decode())

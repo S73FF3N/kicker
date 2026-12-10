@@ -1,0 +1,31 @@
+{% extends "kicker/base.html" %}
+{% load kicker_static %}
+{% block kicker_title %}Avatar bauen{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Avatar bauen</h1>
+<form method="post" class="k-avatar-editor" data-preview="{% url 'kicker:avatar_preview' %}">{% csrf_token %}
+  <div class="k-card k-avatar-stage">
+    <span class="k-avatar k-avatar-xl k-avatar-img" data-avatar-preview>{{ preview }}</span>
+    <button type="button" class="k-btn-secondary k-btn-small" data-avatar-random><i class="fa-solid fa-dice" aria-hidden="true"></i> Zufall</button>
+  </div>
+  {% for g in form.groups %}
+  <fieldset class="k-card k-avatar-group">
+    <legend>{{ g.label }}</legend>
+    <div class="k-avatar-choices">
+      {% for c in g.choices %}
+      <input type="radio" class="btn-check" name="{{ g.key }}" id="av-{{ g.key }}-{{ c.value }}" value="{{ c.value }}"{% if c.checked %} checked{% endif %}>
+      {% if c.colour %}
+      <label class="k-swatch" for="av-{{ g.key }}-{{ c.value }}" title="{{ c.label }}" style="--swatch: {{ c.colour }}"><span class="visually-hidden">{{ c.label }}</span></label>
+      {% else %}
+      <label class="k-choice" for="av-{{ g.key }}-{{ c.value }}">{{ c.label }}</label>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endfor %}
+  <button class="k-btn-big w-100">Speichern</button>
+  <a class="k-btn-secondary w-100 mt-2" href="{{ player.get_absolute_url }}">Abbrechen</a>
+  {% if player.avatar %}<button class="k-btn-secondary k-btn-danger w-100 mt-2" name="remove" value="1">Avatar entfernen</button>{% endif %}
+</form>
+<script src="{% kicker_static 'kicker/avatar.js' %}" defer></script>
+{% endblock %}

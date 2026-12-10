@@ -47,7 +47,7 @@
     <ul class="k-result-players">
       {% for row in t.players %}
       <li>
-        <a href="{% url 'kicker:player' row.player.pk %}">{{ row.player.display_name }}</a>
+        <a href="{% url 'kicker:player' row.player.pk %}" class="k-name-with-avatar">{% include "kicker/partials/avatar.html" with p=row.player size="k-avatar-sm" %}{{ row.player.display_name }}</a>
         {% if row.change %}
         <span class="k-delta {% if row.change.delta >= 0 %}k-up{% else %}k-down{% endif %}">{% if row.change.delta >= 0 %}+{% endif %}{{ row.change.delta }}</span>
         <span class="k-muted small">→ {{ row.change.rating }}</span>

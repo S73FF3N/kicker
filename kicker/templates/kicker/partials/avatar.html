@@ -1,1 +1,1 @@
-<span class="k-avatar {{ size|default:'' }}" aria-hidden="true">{{ p.initials }}</span>
+{% if p.avatar %}<span class="k-avatar k-avatar-img {{ size|default:'' }}" aria-hidden="true">{{ p.avatar_svg }}</span>{% else %}<span class="k-avatar {{ size|default:'' }}" aria-hidden="true">{{ p.initials }}</span>{% endif %}

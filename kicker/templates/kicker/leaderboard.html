@@ -20,10 +20,10 @@
       {% for row in rows %}
       <tr class="{% if row.provisional %}is-provisional{% endif %}{% if row.player.pk == request.user.kicker_player.pk %} is-me{% endif %}">
         <td><span class="k-rank {% if not row.provisional and row.rank <= 3 %}k-rank-{{ row.rank }}{% endif %}">{% if row.provisional %}–{% else %}{{ row.rank }}{% endif %}</span></td>
-        <td><a href="{% url 'kicker:player' row.player.pk %}">{{ row.player.display_name }}</a> <span class="k-lv" title="Level {{ row.level }}">Lv {{ row.level }}</span>{% if row.provisional %} <span class="k-badge-soft" title="Weniger als {{ min_matches }} gewertete Spiele">vorläufig</span>{% endif %}</td>
+        <td><a href="{% url 'kicker:player' row.player.pk %}" class="k-name-with-avatar">{% include "kicker/partials/avatar.html" with p=row.player size="k-avatar-sm" %}{{ row.player.display_name }}</a> <span class="k-lv" title="Level {{ row.level }}">Lv {{ row.level }}</span>{% if row.provisional %} <span class="k-badge-soft" title="Weniger als {{ min_matches }} gewertete Spiele">vorläufig</span>{% endif %}</td>
         <td class="text-end k-rating">{{ row.rating }}</td>
         <td class="text-end d-none d-sm-table-cell">{{ row.matches }}</td>
-        <td class="text-end">{{ row.win_rate }} %</td>
+        <td class="text-end text-nowrap">{{ row.win_rate }}&nbsp;%</td>
         <td class="text-end">
           {% if row.trend > 0 %}<span class="k-up">▲ {{ row.trend }}</span>{% elif row.trend < 0 %}<span class="k-down">▼ {{ row.trend_abs }}</span>{% else %}<span class="k-muted">–</span>{% endif %}
         </td>
