@@ -7,7 +7,7 @@
 
   async function update() {
     const params = new URLSearchParams();
-    form.querySelectorAll("input[type=radio]:checked").forEach((r) => params.set(r.name, r.value));
+    form.querySelectorAll("input[type=radio]:checked, input[type=checkbox]:checked").forEach((r) => params.append(r.name, r.value));
     const ticket = ++pending;
     try {
       const res = await fetch(form.dataset.preview + "?" + params.toString(), { credentials: "same-origin" });
@@ -19,7 +19,7 @@
   }
 
   form.addEventListener("change", (ev) => {
-    if (ev.target.matches("input[type=radio]")) update();
+    if (ev.target.matches("input[type=radio], input[type=checkbox]")) update();
   });
 
   form.querySelector("[data-avatar-random]").addEventListener("click", () => {
@@ -28,6 +28,8 @@
     Object.values(groups).forEach((radios) => {
       radios[Math.floor(Math.random() * radios.length)].checked = true;
     });
+    // multiple choice ("Gesicht"): each item with a small chance, so most results stay plain
+    form.querySelectorAll("input[type=checkbox]").forEach((box) => (box.checked = Math.random() < 0.12));
     update();
   });
 })();

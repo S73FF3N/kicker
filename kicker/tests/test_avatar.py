@@ -8,7 +8,7 @@ from .test_api import make_member
 
 FULL = {
     "hair": "afro", "hair_color": "pink", "skin": "s5", "headwear": "crown",
-    "glasses": "sun", "facial_hair": "beard", "eye_color": "green",
+    "glasses": "sun", "face": ["beard", "freckles", "pierce_ear"], "eye_color": "green",
 }
 
 
@@ -22,6 +22,17 @@ class AvatarRenderTests(TestCase):
     def test_unknown_values_fall_back_to_default(self):
         self.assertEqual(avatar.clean({"hair": "<script>", "skin": "s3", "evil": "x"}),
                          dict(avatar.DEFAULT, skin="s3"))
+        self.assertEqual(avatar.clean({"face": ["teardrop", "<b>", "freckles", "freckles"]})["face"],
+                         ["freckles", "teardrop"])
+        self.assertEqual(avatar.clean({"face": "freckles"})["face"], [])
+
+    def test_old_facial_hair_becomes_face(self):
+        self.assertEqual(avatar.clean({"facial_hair": "goatee"})["face"], ["goatee"])
+        self.assertEqual(avatar.clean({"facial_hair": "none"})["face"], [])
+
+    def test_headwear_carries_logo(self):
+        for hat in ("cap", "beanie", "headband", "turban", "cowboy", "crown"):
+            self.assertIn("M18.8 3.6L25 11", avatar.render({"headwear": hat}), hat)
         self.assertNotIn("script", avatar.render({"hair": "<script>alert(1)</script>"}))
 
     def test_colours_are_used(self):
@@ -52,6 +63,15 @@ class AvatarEditTests(TestCase):
         self.assertContains(page, "k-avatar-svg")
         self.assertContains(page, "Avatar ändern")
 
+    def test_face_is_multiple_choice(self):
+        self.client.post(self.url, dict(FULL, face=["makeup", "warpaint"]))
+        self.me.refresh_from_db()
+        self.assertEqual(self.me.avatar["face"], ["makeup", "warpaint"])
+        data = {k: v for k, v in FULL.items() if k != "face"}
+        self.client.post(self.url, data)  # nothing ticked
+        self.me.refresh_from_db()
+        self.assertEqual(self.me.avatar["face"], [])
+
     def test_invalid_choice_is_rejected(self):
         resp = self.client.post(self.url, dict(FULL, hair="toupet"))
         self.assertEqual(resp.status_code, 200)
@@ -67,9 +87,11 @@ class AvatarEditTests(TestCase):
         self.assertEqual(self.me.avatar_svg, "")
 
     def test_preview(self):
-        resp = self.client.get(reverse("kicker:avatar_preview"), {"hair": "mohawk", "hair_color": "green"})
+        resp = self.client.get(reverse("kicker:avatar_preview") + "?hair=mohawk&hair_color=green&face=teardrop&face=pierce_lip")
         self.assertEqual(resp["Content-Type"], "image/svg+xml")
         self.assertContains(resp, avatar.colour("hair_color", "green"))
+        self.assertContains(resp, "#1f2937")  # teardrop
+        self.assertContains(resp, 'cx="53.2"')  # lip ring
 
     def test_live_state_carries_avatar(self):
         from kicker.services import matches as svc

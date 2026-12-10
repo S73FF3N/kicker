@@ -197,18 +197,26 @@ class AvatarForm(forms.Form):
         super().__init__(*args, **kwargs)
         start = avatar.clean(initial_avatar or avatar.DEFAULT)
         for key, (label, _) in avatar.OPTIONS.items():
-            self.fields[key] = forms.ChoiceField(
-                label=label, choices=avatar.choices(key), initial=start[key], widget=forms.RadioSelect,
-            )
+            if key in avatar.MULTI:
+                self.fields[key] = forms.MultipleChoiceField(
+                    label=label, choices=avatar.choices(key), initial=start[key], required=False,
+                    widget=forms.CheckboxSelectMultiple,
+                )
+            else:
+                self.fields[key] = forms.ChoiceField(
+                    label=label, choices=avatar.choices(key), initial=start[key], widget=forms.RadioSelect,
+                )
 
     def groups(self):
         """For the template: each option with its choices and swatch colours."""
         for key, (label, opts) in avatar.OPTIONS.items():
             field = self[key]
-            current = field.value()
+            multi = key in avatar.MULTI
+            current = field.value() or []
             yield {
-                "key": key, "label": label, "field": field,
-                "choices": [{"value": v, "label": l, "colour": c, "checked": v == current} for v, l, c in opts],
+                "key": key, "label": label, "field": field, "multi": multi,
+                "choices": [{"value": v, "label": l, "colour": c, "checked": v in current if multi else v == current}
+                            for v, l, c in opts],
             }
 
     def config(self):

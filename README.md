@@ -116,7 +116,9 @@ Statistiken, wie gut jemand in der Verteidigung und im Angriff spielt. Grundlage
 - Auf dem eigenen Profil führt „Profil bearbeiten“ (`/kicker/ich/bearbeiten/`) zu einem Formular für Name und Spitzname.
 - Der Spitzname wird überall statt des Namens angezeigt. Ist er leer, erscheint wieder der Name.
 - Name und Spitzname dürfen nicht mit dem Namen oder Spitznamen eines anderen Spielers übereinstimmen (Groß-/Kleinschreibung egal).
-- **Avatar:** Über „Avatar bauen“ (`/kicker/ich/avatar/`) stellt man Frisur, Haarfarbe, Hautfarbe, Kopfbedeckung, Brille, Gesichtsbehaarung und Augenfarbe ein, mit Live-Vorschau und Zufalls-Button.
+- **Avatar:** Über „Avatar bauen“ (`/kicker/ich/avatar/`) stellt man Frisur, Haarfarbe, Hautfarbe, Kopfbedeckung, Brille, Gesicht und Augenfarbe ein, mit Live-Vorschau und Zufalls-Button.
+  - „Gesicht“ erlaubt Mehrfachauswahl: Bärte, Sommersprossen, Make-up, Kriegsbemalung, Tränentattoo, Lifting, Falten und Piercings (Lippe, Nase, Augenbraue, Ohr).
+  - Die Kopfbedeckungen tragen das noxt!-Logo (außer dem Haarreif mit Schleife).
   - Der Avatar erscheint im Profil, im Live-Spiel, in der Rangliste, in den Top 5 der Startseite und auf der Ergebnisseite. Ohne Avatar stehen dort wie bisher die Initialen; „Avatar entfernen“ stellt das wieder her.
   - Die Avatare sind SVG-Zeichnungen aus festen Bausteinen (`kicker/avatar.py`); weitere Optionen lassen sich dort in `OPTIONS` und in der Zeichenfunktion ergänzen.
 

@@ -159,6 +159,7 @@
 .k-avatar-stage { display: flex; align-items: center; justify-content: center; gap: 1rem; position: sticky; top: 0.5rem; z-index: 2; padding: 0.6rem; }
 .k-avatar-stage .k-avatar-xl { width: 6.5rem; height: 6.5rem; }
 .k-avatar-group legend { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--k-muted); font-weight: 600; float: none; margin-bottom: 0.5rem; }
+.k-avatar-multi { text-transform: none; letter-spacing: 0; font-weight: 400; }
 .k-avatar-choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .k-choice {
   padding: 0.4rem 0.8rem; border-radius: 999px; background: var(--k-surface-2); border: 1px solid var(--k-border);

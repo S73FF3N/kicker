@@ -437,7 +437,10 @@ def edit_avatar(request):
 @kicker_required
 def avatar_preview(request):
     """SVG for the editor's live preview; unknown values fall back to defaults."""
-    svg = avatar_service.render(request.GET.dict())
+    config = request.GET.dict()
+    for key in avatar_service.MULTI:
+        config[key] = request.GET.getlist(key)
+    svg = avatar_service.render(config)
     return HttpResponse(svg, content_type="image/svg+xml")
 
 

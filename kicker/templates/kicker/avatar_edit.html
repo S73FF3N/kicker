@@ -10,10 +10,10 @@
   </div>
   {% for g in form.groups %}
   <fieldset class="k-card k-avatar-group">
-    <legend>{{ g.label }}</legend>
+    <legend>{{ g.label }}{% if g.multi %} <span class="k-avatar-multi">· mehrere möglich</span>{% endif %}</legend>
     <div class="k-avatar-choices">
       {% for c in g.choices %}
-      <input type="radio" class="btn-check" name="{{ g.key }}" id="av-{{ g.key }}-{{ c.value }}" value="{{ c.value }}"{% if c.checked %} checked{% endif %}>
+      <input type="{% if g.multi %}checkbox{% else %}radio{% endif %}" class="btn-check" name="{{ g.key }}" id="av-{{ g.key }}-{{ c.value }}" value="{{ c.value }}"{% if c.checked %} checked{% endif %}>
       {% if c.colour %}
       <label class="k-swatch" for="av-{{ g.key }}-{{ c.value }}" title="{{ c.label }}" style="--swatch: {{ c.colour }}"><span class="visually-hidden">{{ c.label }}</span></label>
       {% else %}
