@@ -64,6 +64,7 @@ OPTIONS = {
         ("round", "Rund", None),
         ("square", "Eckig", None),
         ("sun", "Sonnenbrille", None),
+        ("monocle", "Monokel", None),
     ]),
     "face": ("Gesicht", [
         ("stubble", "Dreitagebart", None),
@@ -80,6 +81,11 @@ OPTIONS = {
         ("pierce_nose", "Piercing Nase", None),
         ("pierce_brow", "Piercing Augenbraue", None),
         ("pierce_ear", "Piercing Ohr", None),
+        ("scar", "Narbe", None),
+        ("sunburn", "Sonnenbrand", None),
+        ("pimple_patch", "Pickel-Patch", None),
+        ("mask", "FFP2-Maske", None),
+        ("necklace", "Halskette", None),
     ]),
     "eye_color": ("Augenfarbe", [
         ("brown", "Braun", "#6b4226"),
@@ -180,6 +186,9 @@ def _render(items):
         add('<rect x="72" y="85" width="6" height="2.6" rx="1" fill="#39ff14"/>')
     add(f'<rect x="43" y="60" width="14" height="16" rx="5" fill="{skin}"/>')
     add('<rect x="43" y="60" width="14" height="16" rx="5" fill="#000" opacity=".12"/>')
+    if "necklace" in face:
+        add('<path d="M42.5 72Q50 84 57.5 72" fill="none" stroke="#f4c430" stroke-width="1.2" stroke-dasharray="1.4 .6"/>'
+            '<circle cx="50" cy="80.6" r="2" fill="#f4c430" stroke="#b48e14" stroke-width=".6"/>')
     add(f'<circle cx="30" cy="49" r="5" fill="{skin}"/><circle cx="70" cy="49" r="5" fill="{skin}"/>')
     add(f'<ellipse cx="50" cy="46" rx="20" ry="23" fill="{skin}"/>')
     # beards
@@ -212,6 +221,16 @@ def _render(items):
     if "warpaint" in face:
         add('<path d="M32.5 52L40.5 53M33 55.5L40 56.5M67.5 52L59.5 53M67 55.5L60 56.5" stroke="#111" '
             'stroke-opacity=".85" stroke-width="1.7" stroke-linecap="round"/>')
+    if "sunburn" in face:
+        add('<ellipse cx="50" cy="52.5" rx="15" ry="4.2" fill="#ef4444" opacity=".3"/>'
+            '<ellipse cx="50" cy="36" rx="9" ry="2.5" fill="#ef4444" opacity=".18"/>')
+    if "scar" in face:
+        add('<path d="M59.5 50.5L66 59" stroke="#8b3a3a" stroke-opacity=".75" stroke-width="1.2" stroke-linecap="round"/>'
+            '<path d="M60 53.4L62.4 51.6M61.6 55.5L64 53.7M63.2 57.6L65.6 55.8" stroke="#8b3a3a" stroke-opacity=".6" '
+            'stroke-width=".7" stroke-linecap="round"/>')
+    if "pimple_patch" in face:
+        add('<g fill="#fffaf0" fill-opacity=".9" stroke="#a8875a" stroke-width=".6"><circle cx="61.5" cy="56.5" r="2.5"/>'
+            '<circle cx="44.5" cy="66.3" r="1.9"/><circle cx="45" cy="34.5" r="1.8"/></g>')
     if "teardrop" in face:
         add('<path d="M40.5 51.3Q38.9 54 40.5 55.2Q42.1 54 40.5 51.3Z" fill="#1f2937"/>')
     # eyes, brows, nose, mouth
@@ -243,6 +262,12 @@ def _render(items):
         add(f'<path d="M41.5 59.5Q46 56 50 58Q54 56 58.5 59.5Q55 61.5 50 60.3Q45 61.5 41.5 59.5Z" fill="{hair}"/>')
     if "pierce_lip" in face:
         add(f'<circle cx="53.2" cy="64" r="1.5" fill="none" stroke="{SILVER}" stroke-width=".9"/>')
+    if "mask" in face:  # FFP2: folded white mask with nose clip and ear loops
+        add('<path d="M35.5 61.5L30.5 50M35 54L30.5 48.5" fill="none" stroke="#e7e5e4" stroke-width=".9"/>'
+            '<path d="M64.5 61.5L69.5 50M65 54L69.5 48.5" fill="none" stroke="#e7e5e4" stroke-width=".9"/>')
+        add('<path d="M34 53Q50 47 66 53L64.5 63Q57 72.5 50 72.5Q43 72.5 35.5 63Z" fill="#f8f8f6" stroke="#d6d3d1" stroke-width=".6"/>')
+        add('<path d="M50 49.5V72.3M35 58Q50 55 65 58" fill="none" stroke="#d6d3d1" stroke-width=".7"/>'
+            '<path d="M45 50.6Q50 49 55 50.6" fill="none" stroke="#a8a29e" stroke-width="1"/>')
     # hair in front
     if hat != "turban":
         if style in ("buzz", "undercut"):
@@ -283,7 +308,10 @@ def _render(items):
     elif g == "sun":
         add(f'<path d="M34 43H48V48Q48 53 42 53Q35 53 34 48ZM52 43H66V48Q65 53 58 53Q52 53 52 48Z" fill="{LINE}" '
             f'stroke="{LINE}" stroke-width="1.2"/><path d="M36 45L39 45" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/>')
-    if g != "none":
+    elif g == "monocle":
+        add('<circle cx="58" cy="47" r="6.3" fill="#fff" fill-opacity=".15" stroke="#c8a24a" stroke-width="1.6"/>'
+            '<path d="M63.6 50Q68.5 61 63 73" fill="none" stroke="#c8a24a" stroke-width=".7"/>')
+    if g in ("round", "square", "sun"):
         add(f'<path d="M48 46Q50 44.5 52 46M35 46L30 45M65 46L70 45" fill="none" stroke="{LINE}" stroke-width="1.8"/>')
     # headwear, branded with the noxt! lettering
     if hat == "cap":  # black baseball cap: six panels, top button, curved bill

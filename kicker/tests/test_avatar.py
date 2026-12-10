@@ -30,6 +30,14 @@ class AvatarRenderTests(TestCase):
         self.assertEqual(avatar.clean({"facial_hair": "goatee"})["face"], ["goatee"])
         self.assertEqual(avatar.clean({"facial_hair": "none"})["face"], [])
 
+    def test_new_face_features_and_monocle(self):
+        plain = avatar.render({})
+        for feature in ("scar", "sunburn", "pimple_patch", "mask", "necklace"):
+            self.assertNotEqual(avatar.render({"face": [feature]}), plain, feature)
+        monocle = avatar.render({"glasses": "monocle"})
+        self.assertIn("#c8a24a", monocle)
+        self.assertNotIn("M48 46Q50 44.5 52 46", monocle)  # no bridge for a single lens
+
     def test_headwear_carries_logo(self):
         for hat in ("cap", "beanie", "headband", "turban", "cowboy", "crown"):
             self.assertIn("M18.8 3.6L25 11", avatar.render({"headwear": hat}), hat)
