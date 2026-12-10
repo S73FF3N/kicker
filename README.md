@@ -122,6 +122,14 @@ Statistiken, wie gut jemand in der Verteidigung und im Angriff spielt. Grundlage
   - Der Avatar erscheint im Profil, im Live-Spiel, in der Rangliste, in den Top 5 der Startseite und auf der Ergebnisseite. Ohne Avatar stehen dort wie bisher die Initialen; „Avatar entfernen“ stellt das wieder her.
   - Die Avatare sind SVG-Zeichnungen aus festen Bausteinen (`kicker/avatar.py`); weitere Optionen lassen sich dort in `OPTIONS` und in der Zeichenfunktion ergänzen.
 
+## Rating verstehen
+
+- **Erklärseite** `/kicker/rating/` (verlinkt aus der Rangliste): die Regeln in Alltagssprache, ein durchgerechnetes Beispiel, die Torabstand-Faktoren und ein Rechner („Was wäre, wenn …?“) mit den aktuellen Ratings.
+- **Aufschlüsselung pro Spiel:** Auf der Ergebnisseite zeigt „Wie kam die Ratingänderung zustande?“ je Spieler Siegchance vorher, Ergebnis, Torabstand und Sicherheit. Die drei Teile ergeben exakt die angezeigte Änderung (`kicker/services/explain.py`).
+- **Profil:** „So setzt sich dein Rating zusammen“ (geschätzte Stärke − Sicherheitsabschlag = Rating, mit Sicherheitsbalken), der Abschlag als Fläche im Rating-Verlauf und eine Liste aller gewerteten Spiele mit Grund und Aufteilung.
+- **Vor dem Spiel:** Beim Anlegen eines Spiels und im Live-Spiel steht für jeden Spieler, was ein Sieg bzw. eine Niederlage bringen würde.
+- **Korrekturen:** Die erste berechnete Änderung jedes Spiels wird gespeichert (`RatingOrigin`). Ändert sie sich später durch eine Korrektur, nennt die Ergebnisseite den ursprünglichen Wert.
+
 ## Stangen und Block
 
 Jeder Spieler bedient zwei Stangen: hinten Torwart und Verteidiger, vorne Mittelfeld und Sturm.

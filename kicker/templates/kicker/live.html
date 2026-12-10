@@ -37,6 +37,16 @@
     <p class="k-empty" data-timeline-empty>Noch keine Tore. Tippe auf den Schützen, wenn ein Tor fällt.</p>
   </section>
 
+  {% if stakes %}
+  <details class="k-card k-stakes">
+    <summary><h2>Worum es geht</h2></summary>
+    {% include "kicker/partials/stakes_table.html" with rows=stakes %}
+    <p class="k-hint mb-0">Ratingänderung bei einem Sieg bzw. einer Niederlage mit {{ stakes_example }}. Knappe Ergebnisse zählen weniger, klare mehr. <a href="{% url 'kicker:rating_help' %}">Wie das Rating funktioniert</a></p>
+  </details>
+  {% elif match.has_head_start %}
+  <p class="k-hint text-center">Spiel mit Vorgabe – zählt nicht fürs Rating.</p>
+  {% endif %}
+
   <div class="k-toast" role="status" hidden></div>
 </div>
 

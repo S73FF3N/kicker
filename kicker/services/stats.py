@@ -8,7 +8,7 @@ from django.utils import timezone
 from ..constants import OWN_GOAL, PROVISIONAL_MATCHES, SHOT_TYPES
 from ..models import Match, MatchEvent, Player, RatingSnapshot
 from . import roles
-from .rating import DEFAULT_RATING
+from .rating import DEFAULT_RATING, SCALE as RATING_SCALE
 
 
 def current_ratings():
@@ -206,7 +206,8 @@ def player_profile(player):
         "nemeses": nemeses,
         "streak": streak,
         "rating_history": [
-            {"date": s.played_at.isoformat(), "rating": s.rating, "match": s.match_id} for s in snaps
+            {"date": s.played_at.isoformat(), "rating": s.rating, "match": s.match_id,
+             "estimate": s.rating + round(3 * RATING_SCALE * s.sigma)} for s in snaps
         ],
         "peak_rating": max((s.rating for s in snaps), default=rating),
     }

@@ -1,5 +1,7 @@
 {% extends "kicker/base.html" %}
+{% load kicker_static %}
 {% block kicker_title %}Neues Spiel{% endblock %}
+{% block scripts %}<script src="{% kicker_static 'kicker/stakes.js' %}" defer></script>{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Neues Spiel</h1>
 <p class="text-center"><a href="{% url 'kicker:matchmaker' %}"><i class="fa-solid fa-wand-magic-sparkles"></i> Matchmaker: Teams vorschlagen lassen</a></p>
@@ -28,6 +30,11 @@
       <p class="k-hint mb-0">Das schwächere Team startet mit Toren Vorsprung, z. B. 2:0. Spiele mit Vorgabe zählen für XP und Badges, aber nicht fürs Rating.</p>
     </details>
     <p class="k-hint mb-0">Sobald ein Team 5 Tore auf dem Spielstand hat, wechselt es automatisch die Positionen. Das zurückliegende Team darf vorher wechseln, sobald der Gegner 5 Tore hat.</p>
+  </div>
+  <div class="k-card k-stakes" data-stakes="{% url 'kicker:api_stakes' %}" hidden>
+    <h2 class="k-card-title">Worum es geht</h2>
+    <div data-stakes-body></div>
+    <p class="k-hint mb-0" data-stakes-note></p>
   </div>
   <button class="k-btn-big w-100"><i class="fa-solid fa-play"></i> Anpfiff</button>
 </form>

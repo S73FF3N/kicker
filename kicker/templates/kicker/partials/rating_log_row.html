@@ -1,0 +1,10 @@
+<li>
+  <a href="{% url 'kicker:match' m.pk %}" class="k-rating-log-link">
+    <span class="k-rating-log-main">
+      <span class="k-rating-log-reason">{{ b.reason }}</span>
+      <span class="k-muted small">{{ m.ended_at|date:"d.m." }} · {{ b.score }}{% if b.p_win_percent %} · Siegchance {{ b.p_win_percent }} %{% endif %}</span>
+    </span>
+    <span class="k-rating-log-parts k-muted small">E {% if b.result >= 0 %}+{% endif %}{{ b.result }} · T {% if b.margin >= 0 %}+{% endif %}{{ b.margin }} · S {% if b.certainty >= 0 %}+{% endif %}{{ b.certainty }}</span>
+    <span class="k-rating-log-delta {% if b.delta >= 0 %}k-up{% else %}k-down{% endif %}">{% if b.delta >= 0 %}+{% endif %}{{ b.delta }}<span class="k-muted small"> → {{ b.after }}</span></span>
+  </a>
+</li>

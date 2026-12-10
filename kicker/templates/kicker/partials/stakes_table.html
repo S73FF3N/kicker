@@ -1,0 +1,9 @@
+<table class="k-table k-stakes-table">
+  <thead><tr><th scope="col">Spieler</th><th scope="col" class="text-end">Sieg</th><th scope="col" class="text-end">Niederlage</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr class="k-team-{{ r.team }}"><td><span class="k-team-dot"></span>{{ r.player.display_name }}</td>
+      <td class="text-end k-up">{{ r.win|stringformat:"+d" }}</td><td class="text-end {% if r.loss < 0 %}k-down{% else %}k-up{% endif %}">{{ r.loss|stringformat:"+d" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>

@@ -14,14 +14,14 @@
 <div class="k-card p-0 overflow-hidden">
   <table class="k-table">
     <thead>
-      <tr><th>#</th><th>Spieler</th><th class="text-end">Rating</th><th class="text-end d-none d-sm-table-cell">Spiele</th><th class="text-end">Siege</th><th class="text-end">7 Tage</th></tr>
+      <tr><th>#</th><th>Spieler</th><th class="text-end"><a href="{% url 'kicker:rating_help' %}" title="So funktioniert das Rating">Rating <i class="fa-solid fa-circle-info" aria-hidden="true"></i></a></th><th class="text-end d-none d-sm-table-cell">Spiele</th><th class="text-end">Siege</th><th class="text-end">7 Tage</th></tr>
     </thead>
     <tbody>
       {% for row in rows %}
       <tr class="{% if row.provisional %}is-provisional{% endif %}{% if row.player.pk == request.user.kicker_player.pk %} is-me{% endif %}">
         <td><span class="k-rank {% if not row.provisional and row.rank <= 3 %}k-rank-{{ row.rank }}{% endif %}">{% if row.provisional %}–{% else %}{{ row.rank }}{% endif %}</span></td>
         <td><a href="{% url 'kicker:player' row.player.pk %}" class="k-name-with-avatar">{% include "kicker/partials/avatar.html" with p=row.player size="k-avatar-sm" %}{{ row.player.display_name }}</a> <span class="k-lv" title="Level {{ row.level }}">Lv {{ row.level }}</span>{% if row.provisional %} <span class="k-badge-soft" title="Weniger als {{ min_matches }} gewertete Spiele">vorläufig</span>{% endif %}</td>
-        <td class="text-end k-rating">{{ row.rating }}</td>
+        <td class="text-end k-rating"{% if row.spread %} title="{{ row.spread }}"{% endif %}>{{ row.rating }}</td>
         <td class="text-end d-none d-sm-table-cell">{{ row.matches }}</td>
         <td class="text-end text-nowrap">{{ row.win_rate }}&nbsp;%</td>
         <td class="text-end">
@@ -32,7 +32,7 @@
     </tbody>
   </table>
 </div>
-<p class="k-hint mt-2">Rating = vorsichtige Schätzung der Spielstärke (OpenSkill). Neue Spieler starten bei 1000 und bewegen sich anfangs schnell. Ab {{ min_matches }} Spielen zählt man zur Wertung.</p>
+<p class="k-hint mt-2">Rating = vorsichtige Schätzung der Spielstärke (OpenSkill). Neue Spieler starten bei 1000 und bewegen sich anfangs schnell. Ab {{ min_matches }} Spielen zählt man zur Wertung. <a href="{% url 'kicker:rating_help' %}">Mehr dazu</a></p>
 {% else %}
 <div class="k-card"><p class="k-empty">Noch keine gewerteten Spiele{% if season %} in dieser Saison{% endif %}.</p></div>
 {% endif %}

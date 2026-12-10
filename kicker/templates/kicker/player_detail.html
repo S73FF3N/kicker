@@ -32,9 +32,24 @@
     {% if rating_history|length > 1 %}
     <div class="k-chart"><canvas id="rating-chart" aria-label="Rating-Verlauf"></canvas></div>
     {{ rating_history|json_script:"rating-data" }}
+    <p class="k-hint mb-0">Die Fläche zwischen den Linien ist der Sicherheitsabschlag. Tippe auf „Geschätzte Stärke“, um die Linie auszublenden.</p>
     {% else %}
     <p class="k-empty">Nach ein paar Spielen erscheint hier die Kurve.</p>
     {% endif %}
+  </section>
+
+  <section class="k-card k-spread">
+    <header class="k-card-head"><h2>So setzt sich dein Rating zusammen</h2><a href="{% url 'kicker:rating_help' %}">Erklärung</a></header>
+    <div class="k-spread-formula">
+      <div><span class="k-spread-num">{{ spread.estimate }}</span><span class="k-spread-label">geschätzte Stärke</span></div>
+      <div class="k-spread-op">−</div>
+      <div><span class="k-spread-num">{{ spread.deduction }}</span><span class="k-spread-label">Sicherheits&shy;abschlag</span></div>
+      <div class="k-spread-op">=</div>
+      <div><span class="k-spread-num k-accent">{{ spread.rating }}</span><span class="k-spread-label">Rating</span></div>
+    </div>
+    <div class="k-spread-bar" role="img" aria-label="Sicherheit der Schätzung {{ spread.certainty }} Prozent"><span style="width: {{ spread.certainty }}%"></span></div>
+    <div class="k-hint">Sicherheit der Schätzung: {{ spread.certainty }} %</div>
+    <p class="k-hint mb-0 mt-2">Das Rating ist bewusst vorsichtig: Es zieht von der geschätzten Stärke einen Abschlag für die Unsicherheit ab. Neue Spieler starten mit 1000 Punkten Abschlag. Mit jedem Spiel wird er kleiner – das Rating steigt dadurch auch ohne Sieg ein wenig. Ganz verschwindet er nie, weil sich die Spielstärke mit der Zeit ändern kann.</p>
   </section>
 
   <section class="k-card">
@@ -139,6 +154,22 @@
   </div>
   {% else %}<p class="k-empty">Noch keine Badges – das erste gibt es schon fürs erste Spiel.</p>{% endif %}
 </section>
+
+{% if rating_log %}
+<section class="k-card">
+  <header class="k-card-head"><h2>Rating-Verlauf im Detail</h2></header>
+  <ol class="k-rating-log">
+    {% for m, b in rating_log %}{% include "kicker/partials/rating_log_row.html" %}{% endfor %}
+  </ol>
+  {% if rating_log_more %}
+  <details class="k-rating-log-more">
+    <summary>Ältere Spiele ({{ rating_log_more|length }})</summary>
+    <ol class="k-rating-log">{% for m, b in rating_log_more %}{% include "kicker/partials/rating_log_row.html" %}{% endfor %}</ol>
+  </details>
+  {% endif %}
+  <p class="k-hint mb-0">E = Ergebnis, T = Torabstand, S = Sicherheit. Details auf der jeweiligen Spielseite.</p>
+</section>
+{% endif %}
 
 <section class="k-card">
   <header class="k-card-head"><h2>Letzte Spiele</h2><a href="{% url 'kicker:matches' %}?spieler={{ player.pk }}">Alle</a></header>

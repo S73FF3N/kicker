@@ -88,7 +88,7 @@ def rated_matches():
 @transaction.atomic
 def recompute_ratings():
     """Rebuild all rating snapshots from the match history."""
-    from ..models import Forecast, RatingSnapshot
+    from ..models import Forecast, RatingOrigin, RatingSnapshot
     from .forecast import expected_score
     from .teams import win_probability
 
@@ -122,4 +122,9 @@ def recompute_ratings():
             )
     RatingSnapshot.objects.bulk_create(snapshots)
     Forecast.objects.bulk_create(forecasts)
+    # first computation of each change is kept (existing rows are left alone)
+    RatingOrigin.objects.bulk_create(
+        [RatingOrigin(player_id=s.player_id, match_id=s.match_id, rating=s.rating, delta=s.delta) for s in snapshots],
+        ignore_conflicts=True,
+    )
     return len(snapshots)

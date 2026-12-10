@@ -15,6 +15,7 @@ from .forms import (
     ManualMatchForm,
     NewMatchForm,
     AvatarForm,
+    RatingCalcForm,
     ProfileForm,
     MatchmakerForm,
 )
@@ -22,8 +23,10 @@ from .models import Match, Player, Season
 from . import avatar as avatar_service
 from .services import export
 from .services import matches as match_service
-from .services import forecast, matchmaker, roles, stats
+from .services import explain, forecast, matchmaker, roles, stats
 from .services.lineup import RuleError
+from .services.rating import MU, SIGMA, margin_factor
+from .services.teams import win_probability
 
 _MATCH_RELATED = ("blue_defender", "blue_attacker", "red_defender", "red_attacker")
 
@@ -111,8 +114,71 @@ def live(request, pk):
     return render(
         request,
         "kicker/live.html",
-        {"match": match, "initial_state": match_service.state_to_dict(match)},
+        {"match": match, "initial_state": match_service.state_to_dict(match), "stakes": _stakes_rows(match),
+         "stakes_example": f"{match.target_score}:{match.target_score // 2}"},
     )
+
+
+def _stakes_rows(match):
+    """What a win or a defeat would mean for each player's rating ([] with a head start)."""
+    if match.has_head_start:
+        return []
+    blue = [match.blue_defender_id, match.blue_attacker_id]
+    red = [match.red_defender_id, match.red_attacker_id]
+    table = explain.stakes(explain.current_skills(blue + red), blue, red, match.target_score)
+    return [{"player": p, "team": match.team_of(p), "win": table[p.pk][0], "loss": table[p.pk][1]}
+            for p in match.blue_players + match.red_players]
+
+
+@kicker_required
+def stakes_api(request):
+    """JSON for the new-match form: rating change on a win / a defeat per player."""
+    keys = ("blue_defender", "blue_attacker", "red_defender", "red_attacker")
+    try:
+        ids = [int(request.GET[k]) for k in keys]
+        target = max(1, min(20, int(request.GET.get("target_score") or 10)))
+    except (KeyError, ValueError):
+        return JsonResponse({"error": "Vier Spieler wählen."}, status=400)
+    if len(set(ids)) < 4:
+        return JsonResponse({"error": "Vier verschiedene Spieler wählen."}, status=400)
+    players = Player.objects.in_bulk(ids)
+    if len(players) < 4:
+        return JsonResponse({"error": "Unbekannter Spieler."}, status=400)
+    blue, red = ids[:2], ids[2:]
+    skills = explain.current_skills(ids)
+    table = explain.stakes(skills, blue, red, target)
+    p_blue = win_probability([skills.get(p, (MU, SIGMA)) for p in blue], [skills.get(p, (MU, SIGMA)) for p in red])
+    return JsonResponse({
+        "p_blue": round(100 * p_blue),
+        "example": f"{target}:{target // 2}",
+        "players": [{"name": players[p].display_name, "team": "blue" if p in blue else "red",
+                     "win": table[p][0], "loss": table[p][1]} for p in ids],
+    })
+
+
+@kicker_required
+def rating_help(request):
+    form = RatingCalcForm(request.GET or None)
+    calc = None
+    if request.GET and form.is_valid():
+        d = form.cleaned_data
+        blue, red = [d["blue_1"].pk, d["blue_2"].pk], [d["red_1"].pk, d["red_2"].pk]
+        skills = explain.current_skills(blue + red)
+        p_blue, result = explain.simulate(skills, blue, red, d["score_blue"], d["score_red"])
+        calc = {
+            "p_blue": round(100 * p_blue),
+            "score": f'{d["score_blue"]}:{d["score_red"]}',
+            "rows": [{"player": d[k], "team": "blue" if k.startswith("blue") else "red", "b": result[d[k].pk],
+                      "spread": explain.spread(*skills[d[k].pk]) if d[k].pk in skills else None}
+                     for k in ("blue_1", "blue_2", "red_1", "red_2")],
+        }
+    # worked example: four new players, 10:6
+    _, example = explain.simulate({}, [-1, -2], [-3, -4], 10, 6)
+    factors = [(f"10:{x}", f"{margin_factor(10, x):.2f}".replace(".", ",")) for x in (9, 7, 5, 3, 0)]
+    return render(request, "kicker/rating_help.html", {
+        "form": form, "calc": calc, "example_win": example[-1], "example_loss": example[-3],
+        "factors": factors, "min_matches": PROVISIONAL_MATCHES,
+    })
 
 
 @kicker_required
@@ -122,6 +188,8 @@ def match_detail(request, pk):
         return redirect("kicker:live", pk)
     changes = stats.rating_changes(match)
     rewards = stats.match_rewards(match)
+    explained = explain.match_breakdowns(match) if changes else {}
+    origins = {o.player_id: o for o in match.rating_origins.all()} if changes else {}
     teams = []
     for team, players in (("blue", match.blue_players), ("red", match.red_players)):
         teams.append(
@@ -131,7 +199,12 @@ def match_detail(request, pk):
                 "score": match.score_blue if team == "blue" else match.score_red,
                 "won": match.winner == team,
                 "players": [
-                    {"player": p, "change": changes.get(p.pk), "reward": rewards.get(p.pk)}
+                    {
+                        "player": p, "change": changes.get(p.pk), "reward": rewards.get(p.pk),
+                        "explain": explained.get(p.pk),
+                        "origin": origins[p.pk] if p.pk in origins and p.pk in changes
+                        and origins[p.pk].delta != changes[p.pk].delta else None,
+                    }
                     for p in players
                 ],
             }
@@ -151,6 +224,8 @@ def match_detail(request, pk):
             "just_finished": request.GET.get("neu") == "1",
             "has_badges": any(r["awards"] for r in rewards.values()),
             "check": forecast.match_check(match) if match.is_counted else None,
+            "explained": bool(explained),
+            "margin_factor": explain._factor(match) if explained else None,
         },
     )
 
@@ -246,6 +321,11 @@ def leaderboard(request):
     if request.GET.get("format") == "csv":
         name = f"rangliste-{season.name if season else 'gesamt'}"
         return _download(export.leaderboard_csv(rows), name, "csv")
+    if not season:  # tooltip: estimate and safety deduction behind each overall rating
+        skills = explain.current_skills()
+        for row in rows:
+            if row["player"].pk in skills:
+                row["spread"] = explain.spread(*skills[row["player"].pk]).text
     return render(
         request,
         "kicker/leaderboard.html",
@@ -370,6 +450,9 @@ def player_detail(request, pk):
     profile.update(roles.player_roles(player, viewer))
     profile["tailwind"] = matchmaker.player_tailwind(player) if viewer and viewer.pk == player.pk else None
     profile["season_titles"] = stats.season_titles(player)
+    profile["spread"] = explain.current_spread(player)
+    history = explain.player_history(player)
+    profile["rating_log"], profile["rating_log_more"] = history[:8], history[8:]
     return render(request, "kicker/player_detail.html", profile)
 
 

@@ -49,7 +49,7 @@
       <li>
         <a href="{% url 'kicker:player' row.player.pk %}" class="k-name-with-avatar">{% include "kicker/partials/avatar.html" with p=row.player size="k-avatar-sm" %}{{ row.player.display_name }}</a>
         {% if row.change %}
-        <span class="k-delta {% if row.change.delta >= 0 %}k-up{% else %}k-down{% endif %}">{% if row.change.delta >= 0 %}+{% endif %}{{ row.change.delta }}</span>
+        <span class="k-delta {% if row.change.delta >= 0 %}k-up{% else %}k-down{% endif %}"{% if row.explain %} title="{{ row.explain.summary }}"{% endif %}>{% if row.change.delta >= 0 %}+{% endif %}{{ row.change.delta }}</span>
         <span class="k-muted small">→ {{ row.change.rating }}</span>
         {% endif %}
         {% if row.reward %}
@@ -73,6 +73,34 @@
   {% if not match.winner %} · nicht gewertet{% elif match.has_head_start %} · Vorgabe {{ match.head_start_blue }}:{{ match.head_start_red }} – zählt nur für XP und Badges{% endif %}
   {% if match.confirmation == 'confirmed' and match.confirmed_by %} · bestätigt von {{ match.confirmed_by.get_full_name|default:match.confirmed_by.get_username }}{% endif %}
 </p>
+
+{% if explained %}
+<details class="k-card k-explain">
+  <summary><h2>Wie kam die Ratingänderung zustande?</h2></summary>
+  <div class="k-explain-grid">
+  {% for t in teams %}{% for row in t.players %}{% with b=row.explain %}{% if b %}
+    <section class="k-explain-player k-team-{{ t.key }}">
+      <header>
+        <strong>{{ row.player.display_name }}</strong>
+        <span>{{ b.before }} → {{ b.after }} <span class="{% if b.delta >= 0 %}k-up{% else %}k-down{% endif %}">({% if b.delta >= 0 %}+{% endif %}{{ b.delta }})</span></span>
+      </header>
+      <div class="k-muted small">{{ b.reason }}</div>
+      <table class="k-explain-table">
+        {% if b.p_win_percent %}<tr><th>Siegchance vor dem Spiel</th><td>{{ b.p_win_percent }} %</td></tr>{% endif %}
+        <tr><th>Ergebnis</th><td>{% if b.result >= 0 %}+{% endif %}{{ b.result }}</td></tr>
+        <tr><th>Torabstand ({{ match.score_blue }}:{{ match.score_red }}, ×{{ margin_factor|floatformat:2 }})</th><td>{% if b.margin >= 0 %}+{% endif %}{{ b.margin }}</td></tr>
+        <tr><th>Sicherheit</th><td>{% if b.certainty >= 0 %}+{% endif %}{{ b.certainty }}</td></tr>
+        <tr class="k-explain-sum"><th>Summe</th><td>{% if b.delta >= 0 %}+{% endif %}{{ b.delta }}</td></tr>
+      </table>
+      {% if b.first_match %}<p class="k-hint mb-0">Erstes gewertetes Spiel – Start bei 1000.</p>{% endif %}
+      {% if b.plus_despite_loss %}<p class="k-hint mb-0">Trotz Niederlage im Plus: Das Rating wird mit jedem Spiel sicherer, der Sicherheitsabschlag sinkt.</p>{% endif %}
+      {% if row.origin %}<p class="k-hint mb-0">Ursprünglich {% if row.origin.delta >= 0 %}+{% endif %}{{ row.origin.delta }} → {{ row.origin.rating }}. Der Wert hat sich geändert, weil dieses oder ein früheres Spiel nachträglich korrigiert wurde.</p>{% endif %}
+    </section>
+  {% endif %}{% endwith %}{% endfor %}{% endfor %}
+  </div>
+  <p class="k-hint mb-0 mt-2"><strong>Ergebnis:</strong> Sieg oder Niederlage, gemessen an der Siegchance – ein Sieg als Außenseiter bringt mehr. <strong>Torabstand:</strong> knappe Ergebnisse zählen weniger, klare mehr. <strong>Sicherheit:</strong> Jedes Spiel macht die Schätzung sicherer, der Sicherheitsabschlag sinkt. <a href="{% url 'kicker:rating_help' %}">So funktioniert das Rating</a></p>
+</details>
+{% endif %}
 
 {% if check %}
 <section class="k-card k-fc{% if check.is_surprise %} is-surprise{% endif %}">

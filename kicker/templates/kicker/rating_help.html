@@ -1,0 +1,99 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}So funktioniert das Rating{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">So funktioniert das Rating</h1>
+
+<section class="k-card k-prose">
+  <h2>Kurz gesagt</h2>
+  <ul>
+    <li>Jeder startet bei <strong>1000</strong>.</li>
+    <li>Siege bringen Punkte, Niederlagen kosten welche – wie viele, hängt davon ab, wie stark Partner und Gegner sind.</li>
+    <li>Knappe Ergebnisse zählen weniger, klare mehr.</li>
+    <li>Am Anfang bewegt sich das Rating schnell, später ruhiger.</li>
+  </ul>
+</section>
+
+<section class="k-card k-prose">
+  <h2>Zwei Werte pro Spieler</h2>
+  <p>Hinter jedem Rating stehen zwei Zahlen: die <strong>geschätzte Spielstärke</strong> und wie <strong>unsicher</strong> diese Schätzung noch ist. Angezeigt wird ein vorsichtiger Wert:</p>
+  <p class="k-formula">Rating = geschätzte Stärke − Sicherheitsabschlag</p>
+  <p>Neue Spieler haben einen Abschlag von 1000 Punkten. Mit jedem Spiel weiß die Liga mehr über dich, der Abschlag schrumpft – deshalb steigt das Rating am Anfang manchmal sogar nach einer Niederlage. Ganz verschwindet der Abschlag nie, weil sich die Spielstärke mit der Zeit ändern kann. Wie es bei dir aussieht, steht in deinem Profil unter „So setzt sich dein Rating zusammen“.</p>
+</section>
+
+<section class="k-card k-prose">
+  <h2>Was nach einem Spiel passiert</h2>
+  <p>Jede Ratingänderung besteht aus drei Teilen. Auf jeder Spielseite kannst du sie unter „Wie kam die Ratingänderung zustande?“ nachlesen.</p>
+  <ol>
+    <li><strong>Ergebnis:</strong> Vor dem Spiel wird aus den Stärken aller vier Spieler eine Siegchance berechnet. Gewinnt der Außenseiter, gibt es viele Punkte; gewinnt der Favorit, wenige. Bei Niederlagen umgekehrt. Unsichere Spieler (z. B. Neue) bewegen sich stärker als etablierte – auch wenn sie im selben Team spielen.</li>
+    <li><strong>Torabstand:</strong> Der Ergebnis-Teil wird je nach Deutlichkeit gestreckt oder gestaucht (im Verhältnis zu den Toren des Siegers, damit verkürzte Spiele fair zählen):
+      <table class="k-table k-factor-table"><tr>{% for score, f in factors %}<th>{{ score }}</th>{% endfor %}</tr><tr>{% for score, f in factors %}<td>×{{ f }}</td>{% endfor %}</tr></table>
+    </li>
+    <li><strong>Sicherheit:</strong> Jedes Spiel macht die Schätzung sicherer, der Abschlag sinkt etwas – das gibt meist ein paar Punkte dazu.</li>
+  </ol>
+</section>
+
+<section class="k-card k-prose">
+  <h2>Beispiel</h2>
+  <p>Vier neue Spieler (alle 1000) spielen, Weiß gewinnt 10:6:</p>
+  <table class="k-explain-table">
+    <tr><th></th><th>Sieger</th><th>Verlierer</th></tr>
+    <tr><th>Siegchance vorher</th><td>{{ example_win.p_win_percent }} %</td><td>{{ example_loss.p_win_percent }} %</td></tr>
+    <tr><th>Ergebnis</th><td>{{ example_win.result|stringformat:"+d" }}</td><td>{{ example_loss.result|stringformat:"+d" }}</td></tr>
+    <tr><th>Torabstand (×{{ factors.2.1 }} bei 10:5, hier 10:6)</th><td>{{ example_win.margin|stringformat:"+d" }}</td><td>{{ example_loss.margin|stringformat:"+d" }}</td></tr>
+    <tr><th>Sicherheit</th><td>{{ example_win.certainty|stringformat:"+d" }}</td><td>{{ example_loss.certainty|stringformat:"+d" }}</td></tr>
+    <tr class="k-explain-sum"><th>Neues Rating</th><td>{{ example_win.after }}</td><td>{{ example_loss.after }}</td></tr>
+  </table>
+</section>
+
+<section class="k-card k-prose">
+  <h2>Gut zu wissen</h2>
+  <ul>
+    <li><strong>Vorläufig:</strong> Mit weniger als {{ min_matches }} gewerteten Spielen steht man in der Rangliste noch ohne Platz.</li>
+    <li><strong>Nicht gewertet</strong> werden Unentschieden und Spiele mit Vorgabe (die zählen nur für XP und Badges).</li>
+    <li><strong>Korrekturen:</strong> Wird ein Spiel nachträglich geändert oder gelöscht, wird die ganze Historie neu berechnet. Dadurch können sich auch spätere Werte ändern; die Spielseite zeigt dann den ursprünglichen Wert an.</li>
+    <li><strong>Saisons:</strong> In jeder Saison starten alle wieder bei 1000; das Gesamt-Rating läuft unabhängig weiter.</li>
+    <li>Technisch steckt das Verfahren <em>OpenSkill</em> (Weng-Lin, Plackett-Luce) dahinter; angezeigt wird 1000 + 40 × (Stärke − 3 × Unsicherheit).</li>
+  </ul>
+</section>
+
+<section class="k-card" id="rechner">
+  <h2 class="k-card-title">Rechner: Was wäre, wenn …?</h2>
+  <p class="k-hint">Mit den aktuellen Ratings durchrechnen, was ein Ergebnis bewirken würde.</p>
+  <form method="get" action="#rechner" class="k-form">
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="k-teams-form">
+      <fieldset class="k-card k-team-box k-team-blue">
+        <legend>Team Weiß</legend>
+        {% include "kicker/partials/field.html" with f=form.blue_1 %}
+        {% include "kicker/partials/field.html" with f=form.blue_2 %}
+        {% include "kicker/partials/field.html" with f=form.score_blue %}
+      </fieldset>
+      <fieldset class="k-card k-team-box k-team-red">
+        <legend>Team Schwarz</legend>
+        {% include "kicker/partials/field.html" with f=form.red_1 %}
+        {% include "kicker/partials/field.html" with f=form.red_2 %}
+        {% include "kicker/partials/field.html" with f=form.score_red %}
+      </fieldset>
+    </div>
+    <button class="k-btn-big w-100 mt-2"><i class="fa-solid fa-calculator"></i> Berechnen</button>
+  </form>
+  {% if calc %}
+  <h3 class="k-calc-title">Ergebnis {{ calc.score }} · Siegchance Weiß vorher {{ calc.p_blue }} %</h3>
+  <div class="k-explain-grid">
+    {% for row in calc.rows %}{% with b=row.b %}
+    <section class="k-explain-player k-team-{{ row.team }}">
+      <header><strong>{{ row.player.display_name }}</strong>
+        <span>{{ b.before }} → {{ b.after }} <span class="{% if b.delta >= 0 %}k-up{% else %}k-down{% endif %}">({{ b.delta|stringformat:"+d" }})</span></span></header>
+      <div class="k-muted small">{{ b.reason }}</div>
+      <table class="k-explain-table">
+        <tr><th>Ergebnis</th><td>{{ b.result|stringformat:"+d" }}</td></tr>
+        <tr><th>Torabstand</th><td>{{ b.margin|stringformat:"+d" }}</td></tr>
+        <tr><th>Sicherheit</th><td>{{ b.certainty|stringformat:"+d" }}</td></tr>
+      </table>
+      {% if b.first_match %}<p class="k-hint mb-0">Noch ohne gewertetes Spiel – startet bei 1000.</p>{% endif %}
+    </section>
+    {% endwith %}{% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

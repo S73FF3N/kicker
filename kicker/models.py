@@ -354,6 +354,26 @@ class RatingSnapshot(models.Model):
         return f"{self.player} {self.rating} ({self.delta:+d})"
 
 
+class RatingOrigin(models.Model):
+    """The rating change of a player in a match as it was first computed.
+
+    Unlike :class:`RatingSnapshot` this is not rebuilt, so the match page can
+    point out when a later correction changed the numbers."""
+
+    player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="rating_origins")
+    match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="rating_origins")
+    rating = models.IntegerField("Rating")
+    delta = models.IntegerField("Veränderung")
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["player", "match"], name="kicker_unique_rating_origin")
+        ]
+        verbose_name = "Ursprüngliche Ratingänderung"
+        verbose_name_plural = "Ursprüngliche Ratingänderungen"
+
+
 class PlayerBadge(models.Model):
     """An unlocked badge (one row per player and badge, ``count`` for repeats).
 

@@ -16,6 +16,7 @@
       data: {
         labels: points.map((p) => fmt.format(new Date(p.date))),
         datasets: [{
+          label: "Rating",
           data: points.map((p) => p.rating),
           borderColor: accent,
           backgroundColor: accent,
@@ -23,13 +24,27 @@
           pointRadius: points.length > 40 ? 0 : 3,
           pointHoverRadius: 5,
           tension: 0.25,
+        }, {
+          // the estimate; the area down to the rating is the safety deduction
+          label: "Geschätzte Stärke",
+          data: points.map((p) => p.estimate),
+          borderColor: "rgba(255,255,255,.45)",
+          backgroundColor: "rgba(244,196,48,.12)",
+          borderDash: [5, 4],
+          borderWidth: 1.5,
+          pointRadius: 0,
+          tension: 0.25,
+          fill: 0,
         }],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         interaction: { mode: "index", intersect: false },
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `Rating ${c.parsed.y}` } } },
+        plugins: {
+          legend: { display: true, labels: { color: ticks, boxWidth: 12, boxHeight: 2 } },
+          tooltip: { callbacks: { label: (c) => `${c.dataset.label} ${c.parsed.y}` } },
+        },
         scales: {
           x: { ticks: { color: ticks, maxTicksLimit: 6 }, grid: { display: false } },
           y: { ticks: { color: ticks, maxTicksLimit: 5 }, grid: { color: grid } },

@@ -221,3 +221,22 @@ class AvatarForm(forms.Form):
 
     def config(self):
         return avatar.clean(self.cleaned_data)
+
+
+class RatingCalcForm(_LineupMixin, forms.Form):
+    """What-if calculator on the rating explanation page."""
+
+    lineup_fields = ("blue_1", "blue_2", "red_1", "red_2")
+
+    blue_1 = _player_field("Weiß – Spieler 1")
+    blue_2 = _player_field("Weiß – Spieler 2")
+    red_1 = _player_field("Schwarz – Spieler 1")
+    red_2 = _player_field("Schwarz – Spieler 2")
+    score_blue = forms.IntegerField(label="Tore Weiß", min_value=0, max_value=30, initial=10)
+    score_red = forms.IntegerField(label="Tore Schwarz", min_value=0, max_value=30, initial=6)
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("score_blue") is not None and cleaned.get("score_blue") == cleaned.get("score_red"):
+            raise forms.ValidationError("Unentschieden zählen nicht fürs Rating.")
+        return cleaned
