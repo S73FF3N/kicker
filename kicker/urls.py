@@ -25,6 +25,7 @@ urlpatterns = [
     path("spiel/<int:pk>/ablehnen/", views.match_dispute, name="match_dispute"),
     path("spiel/<int:pk>/zurueckziehen/", views.match_withdraw, name="match_withdraw"),
     path("badges/", views.badges, name="badges"),
+    path("tischpflege/", views.table_care, name="care"),
     path("teams/", views.team_generator, name="teams"),  # old address of the team generator
     path("rating/", views.rating_help, name="rating_help"),
     path("api/einsatz/", views.stakes_api, name="api_stakes"),

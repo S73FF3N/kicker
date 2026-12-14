@@ -162,6 +162,7 @@ CATEGORIES = [
     ("rods", "Stangen"),
     ("positions", "Hinten & Vorne"),
     ("fun", "Spaß"),
+    ("care", "Tischpflege"),
 ]
 
 
@@ -253,6 +254,13 @@ BADGES = [
     Badge("after_work", "Feierabendkicker", "Ein Spiel am Freitag ab 16 Uhr.", "🍻", "fun", hidden=True),
     Badge("double_shift", "Doppelschicht", "3 Spiele an einem Tag.", "⏱️", "fun"),
     Badge("unlucky", "Pechvogel", "Das erste Eigentor. Passiert den Besten.", "🙈", "fun", hidden=True, private=True),
+    Badge("care_first", "Hausmeister", "Zum ersten Mal Tischpflege gemacht.", "🧹", "care", counter="cares", target=1),
+    Badge("care_5", "Platzwart", "5-mal Tischpflege gemacht.", "🧰", "care", "rare", counter="cares", target=5),
+    Badge("care_20", "Tischflüsterer", "20-mal Tischpflege gemacht.", "🪄", "care", "epic", counter="cares", target=20),
+    Badge("care_streak", "Dauerpfleger", "4 Wochen in Folge die Tischpflege übernommen.", "📅", "care", "rare", counter="care_streak", target=4),
+    Badge("clean_win", "Saubere Sache", "Das erste eigene Spiel nach deiner Tischpflege gewonnen.", "✨", "care"),
+    Badge("early_care", "Frühputz", "Tischpflege vor 9 Uhr.", "🌄", "care", hidden=True),
+    Badge("care_after_loss", "Frust weggeputzt", "Am Tag einer Niederlage noch den Tisch gepflegt.", "🫧", "care", hidden=True),
     Badge("under_the_table", "Unter den Tisch", "Ein Spiel ohne eigenes Tor verloren.", "🫣", "fun", hidden=True, private=True),
 ]
 BADGES_BY_KEY = {b.key: b for b in BADGES}

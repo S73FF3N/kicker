@@ -2,7 +2,8 @@ from django.contrib import admin
 
 from django.utils import timezone
 
-from .models import Match, MatchEvent, Player, PlayerBadge, RatingSnapshot, Season, XPEntry
+from .models import Match, MatchEvent, Player, PlayerBadge, RatingSnapshot, Season, TableCare, XPEntry
+from .services.progress import recompute_progress
 from .services.recompute import recompute_all
 
 
@@ -56,6 +57,27 @@ class MatchAdmin(admin.ModelAdmin):
             request,
             f"Neu berechnet: {r['ratings']} Rating-Stände, {r['xp_entries']} XP-Einträge, {r['badges']} Badges.",
         )
+
+
+@admin.register(TableCare)
+class TableCareAdmin(admin.ModelAdmin):
+    """Source data: changes rebuild XP, badges and Kickcoins."""
+
+    list_display = ("__str__", "player", "done_at", "note")
+    list_filter = ("player",)
+    date_hierarchy = "done_at"
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        recompute_progress()
+
+    def delete_model(self, request, obj):
+        super().delete_model(request, obj)
+        recompute_progress()
+
+    def delete_queryset(self, request, queryset):
+        super().delete_queryset(request, queryset)
+        recompute_progress()
 
 
 @admin.register(Season)

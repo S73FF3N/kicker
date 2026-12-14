@@ -1,0 +1,62 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Tischpflege{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Tischpflege</h1>
+<p class="k-hint text-center">Ein gepflegter Tisch spielt sich besser. Wer sich diese Woche zuerst kümmert, bekommt <strong>+{{ reward }} 🪙</strong>. Pro Kalenderwoche gibt es die Tischpflege nur einmal.</p>
+
+<section class="k-card k-care">
+  <header class="k-card-head"><h2>{{ week_label }}</h2>{% if done %}<span class="k-chip">erledigt</span>{% else %}<span class="k-coin-chip">+{{ reward }} 🪙</span>{% endif %}</header>
+  {% if done %}
+    <p class="k-care-done">✨ <a href="{% url 'kicker:player' done.player.pk %}">{{ done.player.display_name }}</a> hat den Tisch am {{ done.done_at|date:"l, d.m. \u\m H:i" }} Uhr gepflegt.</p>
+    {% if done.note %}<p class="k-muted mb-2">„{{ done.note }}“</p>{% endif %}
+    <ul class="k-care-tasks">{% for key, label, icon in tasks %}<li><span aria-hidden="true">{{ icon }}</span> {{ label }} <span class="k-care-tick">✓</span></li>{% endfor %}</ul>
+    {% if can_withdraw %}
+    <form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="withdraw">
+      <button class="k-btn-secondary" onclick="return confirm('Tischpflege wirklich zurücknehmen?')"><i class="fa-solid fa-rotate-left"></i> Zurücknehmen</button>
+    </form>
+    {% endif %}
+    <p class="k-hint mb-0">Nächste Woche ab Montag ist der Tisch wieder dran.</p>
+  {% elif me %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="done">
+      <p class="mb-2">Hake ab, was du erledigt hast. Für die Kickcoins gehören alle vier Aufgaben dazu.</p>
+      <div class="k-checks k-care-checks">
+        {% for key, label, icon in tasks %}
+        <label class="k-check"><input type="checkbox" name="task" value="{{ key }}" required{% if key in checked %} checked{% endif %}><span><span aria-hidden="true">{{ icon }}</span> {{ label }}</span></label>
+        {% endfor %}
+      </div>
+      <label class="form-label mt-3" for="care-note">Notiz (optional)</label>
+      <input id="care-note" class="form-control" name="note" maxlength="200" value="{{ note }}" placeholder="z. B. Griff an der Sturmstange wackelt">
+      <button class="k-btn-big w-100 mt-3"><i class="fa-solid fa-broom"></i> Tisch gepflegt</button>
+    </form>
+  {% else %}
+    <p class="k-empty">Verknüpfe zuerst <a href="{% url 'kicker:claim' %}">dein Konto mit einem Spieler</a>, um die Tischpflege einzutragen.</p>
+  {% endif %}
+</section>
+
+<div class="k-grid">
+  <section class="k-card">
+    <header class="k-card-head"><h2>Badges</h2><a href="{% url 'kicker:badges' %}">Alle Badges</a></header>
+    <ul class="k-care-badges">
+      {% for b in badges %}
+      <li class="{% if b.owned %}is-owned{% endif %}">
+        <span class="k-care-badge-icon" aria-hidden="true">{% if b.secret %}❔{% else %}{{ b.badge.icon }}{% endif %}</span>
+        <span><strong>{% if b.secret %}Geheimes Badge{% else %}{{ b.badge.name }}{% endif %}</strong>{% if b.owned %} ✓{% endif %}<br>
+        <span class="k-muted small">{% if b.secret %}Wird beim Freischalten verraten.{% else %}{{ b.badge.description }}{% endif %}</span></span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="k-card">
+    <header class="k-card-head"><h2>Tischpfleger</h2></header>
+    {% for player, count in ranking %}
+      <a class="k-pair" href="{% url 'kicker:player' player.pk %}"><span>{{ forloop.counter }}. {{ player.display_name }}</span><span>{{ count }}×</span></a>
+    {% empty %}<p class="k-empty">Noch niemand. Sei die erste Person!</p>{% endfor %}
+    {% if history %}
+    <h3 class="k-subhead mt-3">Letzte Wochen</h3>
+    {% for c in history %}
+      <div class="k-pair"><span>{{ c.week_label }}</span><span>{{ c.player.display_name }}</span></div>
+    {% endfor %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

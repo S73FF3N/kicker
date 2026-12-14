@@ -383,6 +383,48 @@ class RatingOrigin(models.Model):
         verbose_name_plural = "Ursprüngliche Ratingänderungen"
 
 
+class TableCare(models.Model):
+    """A player looked after the table: cleaned the surface, oiled the rods,
+    levelled the table and cleaned the balls. Once per calendar week for the
+    whole table; source data (not derived), XP, badges and Kickcoins follow
+    from it in :func:`progress.recompute_progress`."""
+
+    TASKS = [
+        ("surface", "Fläche gereinigt", "🧽"),
+        ("rods", "Stangen geölt", "🛢️"),
+        ("level", "Tisch in Waage gebracht", "📐"),
+        ("balls", "Bälle gereinigt", "⚽"),
+    ]
+
+    player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="table_cares", verbose_name="Spieler")
+    done_at = models.DateTimeField("Erledigt am", default=timezone.now)
+    week_start = models.DateField("Woche (Montag)", editable=False)
+    note = models.CharField("Notiz", max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["done_at", "id"]
+        constraints = [models.UniqueConstraint(fields=["week_start"], name="kicker_one_care_per_week")]
+        verbose_name = "Tischpflege"
+        verbose_name_plural = "Tischpflegen"
+
+    def __str__(self):
+        return f"Tischpflege {self.week_label} von {self.player}"
+
+    @staticmethod
+    def week_of(moment):
+        day = timezone.localtime(moment).date()
+        return day - timedelta(days=day.weekday())
+
+    @property
+    def week_label(self):
+        year, week, _ = self.week_start.isocalendar()
+        return f"KW {week}/{year}"
+
+    def save(self, *args, **kwargs):
+        self.week_start = self.week_of(self.done_at)
+        super().save(*args, **kwargs)
+
+
 class PlayerBadge(models.Model):
     """An unlocked badge (one row per player and badge, ``count`` for repeats).
 
@@ -392,6 +434,9 @@ class PlayerBadge(models.Model):
     key = models.CharField("Badge", max_length=40)
     match = models.ForeignKey(
         Match, on_delete=models.CASCADE, null=True, blank=True, related_name="badges"
+    )
+    care = models.ForeignKey(
+        TableCare, on_delete=models.CASCADE, null=True, blank=True, related_name="badges"
     )
     unlocked_at = models.DateTimeField("Freigeschaltet")
     count = models.PositiveIntegerField("Anzahl", default=1, help_text="Wie oft das Badge verdient wurde.")
@@ -413,7 +458,8 @@ class XPEntry(models.Model):
     """XP a player earned in one match. Fully derived; rebuilt on demand."""
 
     player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="xp_entries")
-    match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="xp_entries")
+    match = models.ForeignKey(Match, on_delete=models.CASCADE, null=True, blank=True, related_name="xp_entries")
+    care = models.ForeignKey(TableCare, on_delete=models.CASCADE, null=True, blank=True, related_name="xp_entries")
     xp = models.PositiveIntegerField("XP")
     breakdown = models.JSONField("Aufschlüsselung", default=list)
     level_before = models.PositiveSmallIntegerField(default=1)
@@ -437,6 +483,7 @@ class CoinEntry(models.Model):
 
     player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="coin_entries")
     match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="coin_entries", null=True, blank=True)
+    care = models.ForeignKey("TableCare", on_delete=models.CASCADE, related_name="coin_entries", null=True, blank=True)
     kind = models.CharField("Art", max_length=20)
     reason = models.CharField("Grund", max_length=120)
     amount = models.IntegerField("Kickcoins")

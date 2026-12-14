@@ -12,6 +12,8 @@ Like XP, Kickcoins are derived from the match history and rebuilt by
   screen), confirming a result someone else entered +1, a new pairing +3,
   playing a matchmaker "Bewährungsprobe" +10 for the challenged player (+2 for
   the other three) and a game from the matchmaker queue +2 for everyone.
+* **Tischpflege** - cleaning the surface and the balls, oiling the rods and
+  levelling the table: +20, once per calendar week for the whole table.
 """
 
 from collections import defaultdict
@@ -32,9 +34,10 @@ COIN_NEW_PAIRING = 3
 COIN_PROOF = 10
 COIN_PROOF_OTHERS = 2
 COIN_QUEUE = 2
+COIN_TABLE_CARE = 20
 DAILY_MATCH_LIMIT = 5
 
-PLAY, LEVEL, BADGE, LEAGUE = "play", "level", "badge", "league"
+PLAY, LEVEL, BADGE, LEAGUE, CARE = "play", "level", "badge", "league", "care"
 
 RULES = [  # for the explanation in the profile
     ("Gewertetes Spiel", f"{COIN_MATCH}"),
@@ -48,48 +51,50 @@ RULES = [  # for the explanation in the profile
     ("Neue Paarung (erstes Spiel mit einem Partner)", f"+{COIN_NEW_PAIRING}"),
     ("Bewährungsprobe des Matchmakers gespielt", f"+{COIN_PROOF} (Mitspieler +{COIN_PROOF_OTHERS})"),
     ("Spiel aus dem Matchmaker-Spielplan", f"+{COIN_QUEUE}"),
+    ("Tischpflege (einmal pro Woche für den ganzen Tisch)", f"+{COIN_TABLE_CARE}"),
 ]
 
 
 def build_entries(xp_entries):
     """CoinEntry field dicts from the replayed XP entries (see progress.replay_history)."""
-    from ..models import Match, Player
+    from ..models import Match, Player, TableCare
 
     user_player = dict(Player.objects.exclude(user=None).values_list("user_id", "pk"))
     entries = []
 
-    def add(pid, match, kind, reason, amount, at):
-        entries.append({"player_id": pid, "match": match, "kind": kind, "reason": reason,
+    def add(pid, match, kind, reason, amount, at, care=None):
+        entries.append({"player_id": pid, "match": match, "care": care, "kind": kind, "reason": reason,
                         "amount": amount, "earned_at": at})
 
     per_day = defaultdict(int)  # (player, local date) -> counted matches so far
     for e in xp_entries:
         pid, match, at = e["player_id"], e["match"], e["earned_at"]
+        care = e.get("care")
         labels = {item["label"] for item in e["breakdown"]}
         if "Spiel" in labels:  # the player took part (not only the "Platz 1" award)
             day = timezone.localtime(at).date()
             per_day[pid, day] += 1
             if per_day[pid, day] <= DAILY_MATCH_LIMIT:
-                add(pid, match, PLAY, "Spiel", COIN_MATCH, at)
+                add(pid, match, PLAY, "Spiel", COIN_MATCH, at, care)
                 if "Sieg" in labels:
-                    add(pid, match, PLAY, "Sieg", COIN_WIN, at)
+                    add(pid, match, PLAY, "Sieg", COIN_WIN, at, care)
                 if "Erstes Spiel des Tages" in labels:
-                    add(pid, match, PLAY, "Erstes Spiel des Tages", COIN_FIRST_OF_DAY, at)
+                    add(pid, match, PLAY, "Erstes Spiel des Tages", COIN_FIRST_OF_DAY, at, care)
             elif per_day[pid, day] == DAILY_MATCH_LIMIT + 1:
-                add(pid, match, PLAY, f"Tageslimit: ab dem {DAILY_MATCH_LIMIT + 1}. Spiel keine Spiel-Kickcoins", 0, at)
+                add(pid, match, PLAY, f"Tageslimit: ab dem {DAILY_MATCH_LIMIT + 1}. Spiel keine Spiel-Kickcoins", 0, at, care)
         for item in e["breakdown"]:
             key = item.get("badge")
             if not key:
                 continue
             badge = BADGES_BY_KEY[key]
             if item.get("repeat"):
-                add(pid, match, BADGE, f"Badge {badge.name} ({item['count']}×)", COIN_BADGE_REPEAT[badge.rarity], at)
+                add(pid, match, BADGE, f"Badge {badge.name} ({item['count']}×)", COIN_BADGE_REPEAT[badge.rarity], at, care)
             else:
-                add(pid, match, BADGE, f"Badge {badge.name} (neu)", COIN_BADGE_NEW[badge.rarity], at)
+                add(pid, match, BADGE, f"Badge {badge.name} (neu)", COIN_BADGE_NEW[badge.rarity], at, care)
             if key == "first_contact":
-                add(pid, match, LEAGUE, "Neue Paarung", COIN_NEW_PAIRING, at)
+                add(pid, match, LEAGUE, "Neue Paarung", COIN_NEW_PAIRING, at, care)
         for level in range(e["level_before"] + 1, e["level_after"] + 1):
-            add(pid, match, LEVEL, f"Level {level} erreicht", COIN_PER_LEVEL * level, at)
+            add(pid, match, LEVEL, f"Level {level} erreicht", COIN_PER_LEVEL * level, at, care)
 
     for match in Match.objects.counted().order_by("ended_at", "id"):
         at = match.ended_at
@@ -107,6 +112,8 @@ def build_entries(xp_entries):
         elif match.origin == Match.ORIGIN_QUEUE:
             for pid in match.lineup:
                 add(pid, match, LEAGUE, "Spiel aus dem Matchmaker-Spielplan", COIN_QUEUE, at)
+    for care in TableCare.objects.all():
+        add(care.player_id, None, CARE, "Tischpflege", COIN_TABLE_CARE, care.done_at, care)
     return entries
 
 
@@ -140,11 +147,12 @@ def ledger(player, limit=None):
 
     groups = {}
     qs = CoinEntry.objects.filter(player=player).select_related(
-        "match", "match__blue_defender", "match__blue_attacker", "match__red_defender", "match__red_attacker",
+        "match", "care", "match__blue_defender", "match__blue_attacker", "match__red_defender", "match__red_attacker",
     ).order_by("-earned_at", "-id")
     for entry in qs:
-        key = entry.match_id or f"e{entry.pk}"
-        group = groups.setdefault(key, {"match": entry.match, "earned_at": entry.earned_at, "total": 0, "items": []})
+        key = entry.match_id or (f"c{entry.care_id}" if entry.care_id else f"e{entry.pk}")
+        group = groups.setdefault(key, {"match": entry.match, "care": entry.care, "earned_at": entry.earned_at,
+                                        "total": 0, "items": []})
         group["total"] += entry.amount
         group["items"].append(entry)
     rows = list(groups.values())

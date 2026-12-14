@@ -52,6 +52,11 @@ class PlayerProgress:
     games_per_day: Counter = field(default_factory=Counter)
     frontpin_per_day: Counter = field(default_factory=Counter)
     own_goals: int = 0
+    cares: int = 0  # table care sessions
+    care_streak: int = 0  # consecutive weeks with table care
+    last_care_week: object = None  # Monday of the latest care week
+    care_pending: bool = False  # next own match is the first after a table care
+    last_loss_day: object = None
     intercept_phases: int = 0  # attack phases without a goal of the opponent's defender
     badges: dict = field(default_factory=dict)  # key -> (match, datetime) of the first unlock
     badge_counts: Counter = field(default_factory=Counter)  # key -> times earned
@@ -166,11 +171,13 @@ def replay_history():
     """Replay all counted matches (finished and confirmed). Returns (progress, xp_entries, badges).
 
     ``xp_entries``: list of dicts per (player, match).
-    ``badges``: list of (player_id, key, match, unlocked_at).
+    ``badges``: list of (player_id, key, match, table_care, unlocked_at). Table care
+    sessions are replayed in the same timeline as the matches.
     """
-    from ..models import Forecast, Match, Player, RatingSnapshot
+    from ..models import Forecast, Match, Player, RatingSnapshot, TableCare
 
     matches = list(Match.objects.counted().order_by("ended_at", "id"))
+    cares = list(TableCare.objects.order_by("done_at", "id"))
     forecasts = dict(Forecast.objects.values_list("match_id", "p_blue"))
     active = set(Player.objects.filter(active=True).values_list("pk", flat=True))
     seen = set()  # players with at least one counted match so far
@@ -183,25 +190,62 @@ def replay_history():
     xp_entries = []
     unlocked = []
 
-    def unlock(pid, key, match, extra):
+    def unlock(pid, key, match, extra, care=None):
         """Award a badge. Repeats of repeatable badges are counted (no extra XP)."""
         ps = progress[pid]
         badge = BADGES_BY_KEY[key]
+        at = care.done_at if care else match.ended_at
         if key in ps.badges:
             if not badge.repeatable:
                 return
             ps.badge_counts[key] += 1
-            ps.badge_last[key] = match.ended_at
+            ps.badge_last[key] = at
             n = ps.badge_counts[key]
             extra.append({"label": f"Badge: {badge.name} ({n}×)", "xp": 0, "badge": key, "count": n, "repeat": True})
             return
-        ps.badges[key] = (match, match.ended_at)
+        ps.badges[key] = (match, at)
         ps.badge_counts[key] = 1
-        ps.badge_last[key] = match.ended_at
-        unlocked.append((pid, key, match, match.ended_at))
+        ps.badge_last[key] = at
+        unlocked.append((pid, key, match, care, at))
         extra.append({"label": f"Badge: {badge.name}", "xp": badge.xp, "badge": key, "count": 1})
 
-    for match in matches:
+    def table_care(care):
+        pid = care.player_id
+        ps = progress[pid]
+        local = timezone.localtime(care.done_at)
+        ps.cares += 1
+        if ps.last_care_week is not None and (care.week_start - ps.last_care_week).days == 7:
+            ps.care_streak += 1
+        else:
+            ps.care_streak = 1
+        ps.last_care_week = care.week_start
+        ps.care_pending = True
+        badge_xp = []
+        for badge in BADGES:
+            if badge.counter in ("cares", "care_streak") and ps.counter(badge.counter) >= badge.target:
+                unlock(pid, badge.key, None, badge_xp, care=care)
+        if local.hour < 9:
+            unlock(pid, "early_care", None, badge_xp, care=care)
+        if ps.last_loss_day == local.date():
+            unlock(pid, "care_after_loss", None, badge_xp, care=care)
+        if badge_xp:
+            gained = sum(item["xp"] for item in badge_xp)
+            before = level_for_xp(ps.xp)
+            ps.xp += gained
+            xp_entries.append({
+                "player_id": pid, "match": None, "care": care, "xp": gained,
+                "breakdown": [{"label": "Tischpflege", "xp": 0}] + badge_xp,
+                "level_before": before, "level_after": level_for_xp(ps.xp), "earned_at": care.done_at,
+            })
+
+    timeline = sorted(
+        [(m.ended_at, 0, m.pk, m) for m in matches] + [(c.done_at, 1, c.pk, c) for c in cares],
+        key=lambda t: t[:3],
+    )
+    for *_, match in timeline:
+        if isinstance(match, TableCare):
+            table_care(match)
+            continue
         facts = live_facts(match, events.get(match.pk, [])) if match.mode == Match.MODE_LIVE else None
         match_snaps = snaps.get(match.pk, {})
         local = timezone.localtime(match.ended_at)
@@ -245,6 +289,8 @@ def replay_history():
                         breakdown.append({"label": "Zu-Null-Sieg", "xp": XP_SHUTOUT})
                 elif lost:
                     ps.streak = 0
+                    ps.last_loss_day = day
+                after_care, ps.care_pending = ps.care_pending, False
                 if pid in match_snaps:
                     ps.rating = match_snaps[pid].rating
                     ps.rated_matches += 1
@@ -276,6 +322,8 @@ def replay_history():
                     unlock(pid, "giant_killer", match, badge_xp)
                 if new_partner:
                     unlock(pid, "first_contact", match, badge_xp)
+                if won and after_care:
+                    unlock(pid, "clean_win", match, badge_xp)
                 family = (seen & active) - {pid}
                 if len(family) >= 4 and family <= ps.partners_played:
                     unlock(pid, "full_house", match, badge_xp)
@@ -361,6 +409,7 @@ def replay_history():
                 {
                     "player_id": pid,
                     "match": match,
+                    "care": None,
                     "xp": gained,
                     "breakdown": breakdown,
                     "level_before": before,
@@ -385,9 +434,9 @@ def recompute_progress():
     CoinEntry.objects.bulk_create(CoinEntry(**entry) for entry in build_entries(xp_entries))
     PlayerBadge.objects.bulk_create(
         PlayerBadge(
-            player_id=pid, key=key, match=match, unlocked_at=at,
+            player_id=pid, key=key, match=match, care=care, unlocked_at=at,
             count=progress[pid].badge_counts[key], last_earned_at=progress[pid].badge_last[key],
         )
-        for pid, key, match, at in unlocked
+        for pid, key, match, care, at in unlocked
     )
     return len(xp_entries), len(unlocked)

@@ -61,6 +61,11 @@
   <a class="k-btn-secondary" href="{% url 'kicker:manual_match' %}"><i class="fa-solid fa-pen"></i> Ergebnis nachtragen</a>
 </div>
 
+<a class="k-card k-care-teaser{% if care %} is-done{% endif %}" href="{% url 'kicker:care' %}">
+  {% if care %}<span>✨ Tisch gepflegt diese Woche von <strong>{{ care.player.display_name }}</strong></span><span class="k-muted">Danke!</span>
+  {% else %}<span>🧹 <strong>Tischpflege</strong> ist diese Woche noch offen</span><span class="k-coin-chip">+{{ care_reward }} 🪙</span>{% endif %}
+</a>
+
 {% if proof %}
 <section class="k-card k-proof">
   <header class="k-card-head"><h2>Bewährungsprobe</h2><a href="{% url 'kicker:matchmaker' %}?mode=proof">Matchmaker</a></header>

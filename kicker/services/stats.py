@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from ..constants import OWN_GOAL, PROVISIONAL_MATCHES, SHOT_TYPES
 from ..models import Match, MatchEvent, Player, RatingSnapshot
-from . import roles
+from . import care, roles
 from .rating import DEFAULT_RATING, SCALE as RATING_SCALE
 
 
@@ -355,6 +355,7 @@ def player_counters(player):
         "rods_used": sum(1 for k in ROD_KEYS if rods.get(k)),
         "rating": last.rating if last else None,
         **roles.player_role_counters(player),
+        **care.player_counters(player),
     }
 
 

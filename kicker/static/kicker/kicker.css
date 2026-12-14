@@ -608,3 +608,19 @@ a.k-pair { color: var(--k-text); text-decoration: none; }
 .k-coin-balance { font-size: 1.2rem; font-weight: 800; color: #fbbf24; }
 .k-coin-rules summary { cursor: pointer; color: var(--k-accent); padding: 0.5rem 0 0.25rem; }
 .k-proof-hint { border-color: #fbbf24; }
+
+/* Tischpflege */
+a.k-care-teaser, a.k-care-teaser:visited { color: var(--k-text); }
+.k-care-teaser { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; color: var(--k-text); text-decoration: none; padding-top: 0.8rem; padding-bottom: 0.8rem; }
+.k-care-teaser:hover { color: var(--k-text); border-color: var(--k-accent); }
+.k-care-teaser:not(.is-done) { border-color: rgba(244, 196, 48, 0.45); }
+.k-care-checks { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.k-care-done { font-size: 1.05rem; margin-bottom: 0.5rem; }
+.k-care-tasks { list-style: none; padding: 0; margin: 0 0 0.5rem; display: grid; gap: 0.3rem; }
+.k-care-tick { color: var(--k-accent); font-weight: 700; margin-left: 0.25rem; }
+.k-care-badges { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+.k-care-badges li { display: flex; gap: 0.75rem; align-items: flex-start; opacity: 0.55; }
+.k-care-badges li.is-owned { opacity: 1; }
+.k-care-badge-icon { font-size: 1.6rem; line-height: 1; width: 2rem; text-align: center; }
+.k-care-teaser .k-coin-chip { white-space: nowrap; flex-shrink: 0; }
+.k-check input { flex-shrink: 0; }

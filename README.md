@@ -146,6 +146,21 @@ Die Ingame-Währung. Wie XP wird sie aus der Spielhistorie abgeleitet (`CoinEntr
 - **Nur bestätigte Spiele:** Kickcoins gibt es nur für Spiele, die bestätigt sind und zählen.
 - **Anzeige:** Der Kontostand steht in der Level-Zeile auf der Startseite und im Profil. Die Ergebnisseite zeigt `+N 🪙` je Spieler. Im eigenen Profil gibt es das „Kickcoin-Konto“ mit allen Buchungen und den Regeln.
 
+## Tischpflege
+
+Unter `/kicker/tischpflege/` (Kachel auf der Startseite) trägt man ein, dass man den Tisch gepflegt hat: Fläche reinigen, Stangen ölen, Tisch in Waage bringen, Bälle reinigen.
+
+- Alle vier Aufgaben gehören dazu.
+- Das bringt **+20 Kickcoins**.
+- Die Tischpflege gibt es **einmal pro Kalenderwoche für den ganzen Tisch**. Wer zuerst einträgt, bekommt sie.
+- Wer eingetragen hat, kann es in derselben Woche zurücknehmen; Staff jederzeit, auch im Admin unter „Tischpflegen“.
+- Die Tischpflege ist Quelldaten (`TableCare`). Kickcoins, Badges und XP werden daraus wie bei Spielen neu berechnet.
+- Badges:
+  - Hausmeister (1×), Platzwart (5×), Tischflüsterer (20×)
+  - Dauerpfleger: 4 Wochen in Folge
+  - Saubere Sache: das erste eigene Spiel nach der Tischpflege gewonnen
+  - geheim: Frühputz (vor 9 Uhr) und Frust weggeputzt (am Tag einer Niederlage)
+
 ## Stangen und Block
 
 Jeder Spieler bedient zwei Stangen: hinten Torwart und Verteidiger, vorne Mittelfeld und Sturm.

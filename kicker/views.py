@@ -23,6 +23,7 @@ from .models import Match, Player, Season
 from . import avatar as avatar_service
 from .services import export
 from .services import matches as match_service
+from .services import care as care_service
 from .services import coins, explain, forecast, matchmaker, roles, stats
 from .services.lineup import RuleError
 from .templatetags.kicker_origin import read_token as read_origin_token
@@ -59,6 +60,8 @@ def dashboard(request):
             "crowns": sorted(stats.crowns().values(), key=lambda c: c["name"]),
             "top": board[:5],
             "proof": matchmaker.cached_proof_suggestion(),
+            "care": care_service.this_week(),
+            "care_reward": coins.COIN_TABLE_CARE,
             "live_matches": Match.objects.filter(status=Match.LIVE).select_related(*_MATCH_RELATED),
             "recent": Match.objects.counted()
             .select_related(*_MATCH_RELATED)
@@ -485,6 +488,41 @@ def player_detail(request, pk):
     history = explain.player_history(player)
     profile["rating_log"], profile["rating_log_more"] = history[:8], history[8:]
     return render(request, "kicker/player_detail.html", profile)
+
+
+@kicker_required
+def table_care(request):
+    from .gamification import BADGES
+    from .models import PlayerBadge, TableCare
+
+    me = current_player(request.user)
+    checked, note = [], ""
+    if request.method == "POST":
+        action = request.POST.get("action")
+        try:
+            if action == "withdraw":
+                care_service.withdraw(care_service.this_week(), request.user)
+                messages.info(request, "Tischpflege zurückgenommen.")
+                return redirect("kicker:care")
+            checked, note = request.POST.getlist("task"), request.POST.get("note", "")[:200]
+            if set(checked) != {key for key, _, _ in TableCare.TASKS}:
+                raise RuleError("Für die Tischpflege gehören alle vier Aufgaben dazu.")
+            care_service.record(me, note)
+            messages.success(request, f"Danke für die Tischpflege! +{coins.COIN_TABLE_CARE} Kickcoins.")
+            return redirect("kicker:care")
+        except RuleError as exc:
+            messages.error(request, str(exc))
+    done = care_service.this_week()
+    owned = set(PlayerBadge.objects.filter(player=me).values_list("key", flat=True)) if me else set()
+    badges = [{"badge": b, "owned": b.key in owned, "secret": b.hidden and b.key not in owned}
+              for b in BADGES if b.category == "care"]
+    year, week, _ = timezone.localdate().isocalendar()
+    return render(request, "kicker/care.html", {
+        "me": me, "done": done, "can_withdraw": care_service.can_withdraw(done, request.user),
+        "tasks": TableCare.TASKS, "checked": checked, "note": note, "reward": coins.COIN_TABLE_CARE,
+        "week_label": f"Diese Woche · KW {week}", "badges": badges,
+        "ranking": care_service.ranking()[:10], "history": care_service.history(),
+    })
 
 
 @kicker_required
