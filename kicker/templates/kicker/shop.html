@@ -1,0 +1,61 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Kickcoin-Shop{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Kickcoin-Shop</h1>
+{% if me %}
+<div class="k-card k-shop-head">
+  {% include "kicker/partials/avatar.html" with p=me size="k-avatar-xl" %}
+  <div>
+    <div class="{{ me.name_class }} k-shop-name">{{ me.display_name }}</div>
+    {% if me.motto %}<div class="k-motto">„{{ me.motto }}“</div>{% endif %}
+    <div class="k-coin-balance mt-1">🪙 {{ balance }}</div>
+  </div>
+</div>
+{% else %}
+<div class="k-card"><p class="k-empty">Verknüpfe zuerst <a href="{% url 'kicker:claim' %}">dein Konto mit einem Spieler</a>, um einzukaufen.</p></div>
+{% endif %}
+<p class="k-hint text-center">Alles im Shop ist reine Optik: Rating, XP und Badges lassen sich nicht kaufen.</p>
+
+<section class="k-card" id="rahmen">
+  <header class="k-card-head"><h2>Avatar-Rahmen</h2></header>
+  <div class="k-shop-grid">
+    {% for row in frames %}{% include "kicker/partials/shop_item.html" with anchor="rahmen" %}{% endfor %}
+  </div>
+</section>
+
+<section class="k-card" id="hintergrund">
+  <header class="k-card-head"><h2>Hintergründe</h2></header>
+  <div class="k-shop-grid">
+    {% for row in backgrounds %}{% include "kicker/partials/shop_item.html" with anchor="hintergrund" %}{% endfor %}
+  </div>
+</section>
+
+<div class="k-grid">
+<section class="k-card" id="spruch">
+  <header class="k-card-head"><h2>Profil-Spruch</h2><span class="k-coin-chip">{% if motto_unlocked %}Ändern {{ motto_change_price }} 🪙{% else %}{{ motto_price }} 🪙{% endif %}</span></header>
+  <p class="k-muted">Steht in deinem Profil unter deinem Namen. Freischalten kostet {{ motto_price }} 🪙 (inklusive des ersten Spruchs), jede Änderung danach {{ motto_change_price }} 🪙. Entfernen ist kostenlos.</p>
+  {% if me %}
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="motto"><input type="hidden" name="anchor" value="spruch">
+    <input class="form-control" name="motto" maxlength="{{ motto_max }}" value="{{ me.motto }}" placeholder="z. B. Bandenkönig seit 2026">
+    <button class="k-btn-secondary mt-2"><i class="fa-solid fa-comment"></i> Spruch speichern</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="k-card" id="namensfarbe">
+  <header class="k-card-head"><h2>Namensfarbe</h2><span class="k-coin-chip">{% if name_color_unlocked %}freigeschaltet{% else %}{{ name_color_price }} 🪙{% endif %}</span></header>
+  <p class="k-muted">Dein Name leuchtet in Rangliste, Profil und Spielen in deiner Farbe. Einmal {{ name_color_price }} 🪙, danach kannst du die Farbe kostenlos wechseln.</p>
+  {% if me %}
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="name_color"><input type="hidden" name="anchor" value="namensfarbe">
+    <div class="k-colorpicks">
+      {% for key, label in name_colors %}
+      <label class="k-colorpick"><input type="radio" name="name_color" value="{{ key }}"{% if worn.name_color == key %} checked{% endif %}><span class="k-nc k-nc-{{ key }}">{{ label }}</span></label>
+      {% endfor %}
+      {% if name_color_unlocked %}<label class="k-colorpick"><input type="radio" name="name_color" value=""{% if not worn.name_color %} checked{% endif %}><span>Standard</span></label>{% endif %}
+    </div>
+    <button class="k-btn-secondary mt-2"><i class="fa-solid fa-palette"></i> {% if name_color_unlocked %}Farbe speichern{% else %}Für {{ name_color_price }} 🪙 freischalten{% endif %}</button>
+  </form>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

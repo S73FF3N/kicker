@@ -1,0 +1,49 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Tippen{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Tippen</h1>
+<div class="k-card text-center">
+  <div class="k-muted small">{% if match.status == "live" %}Läuft gerade{% else %}Beendet{% endif %} · bis {{ match.target_score }}</div>
+  <div class="k-bet-score">{{ match.score_blue }}:{{ match.score_red }}</div>
+  <a href="{% url 'kicker:match' match.pk %}" class="small">Zum Spiel</a>
+</div>
+
+{% if my_bet %}
+<div class="k-card k-proof-hint">🎲 Dein Tipp: <strong>{{ my_bet.get_team_display }}</strong> mit {{ my_bet.stake }} 🪙 – {% if my_bet.status == "open" %}bei einem Sieg bekommst du {{ my_bet.payout }} 🪙.{% elif my_bet.status == "won" %}gewonnen, +{{ my_bet.payout }} 🪙!{% else %}{{ my_bet.get_status_display|lower }}.{% endif %}</div>
+{% endif %}
+
+{% if teams %}
+<form method="post" class="k-card">{% csrf_token %}
+  <header class="k-card-head"><h2>Wer gewinnt?</h2>{% if me %}<span class="k-coin-balance">🪙 {{ balance }}</span>{% endif %}</header>
+  <div class="k-bet-teams">
+    {% for t in teams %}
+    <label class="k-bet-team k-team-{{ t.key }}">
+      <input type="radio" name="team" value="{{ t.key }}" required{% if closed %} disabled{% endif %}>
+      <span class="k-bet-team-name">{{ t.label }}</span>
+      <span>{% for p in t.players %}{{ p.display_name }}{% if not forloop.last %} &amp; {% endif %}{% endfor %}</span>
+      <span class="k-muted small">Siegchance {{ t.percent }} %</span>
+      <span class="k-bet-factor">× {{ t.factor }}</span>
+      <span class="k-muted small">10 🪙 → {{ t.example }} 🪙</span>
+    </label>
+    {% endfor %}
+  </div>
+  {% if closed %}
+  <p class="k-empty mb-0">{{ closed }}</p>
+  {% else %}
+  <label class="form-label mt-3" for="bet-stake">Einsatz ({{ min_stake }}–{{ max_stake }} 🪙)</label>
+  <input id="bet-stake" class="form-control" type="number" name="stake" min="{{ min_stake }}" max="{{ max_stake }}" value="10" required>
+  <button class="k-btn-big w-100 mt-3"><i class="fa-solid fa-dice"></i> Tipp abgeben</button>
+  {% endif %}
+  <p class="k-hint mb-0 mt-2">Die Quote kommt aus den aktuellen Ratings: Auf den Außenseiter zu tippen bringt mehr. Tippen geht bis zum ersten Tor, nur für Zuschauer und einmal pro Spiel. Wird das Spiel abgebrochen, gibt es den Einsatz zurück.</p>
+</form>
+{% elif match.has_head_start %}
+<div class="k-card"><p class="k-empty mb-0">Auf Spiele mit Vorgabe kann man nicht tippen.</p></div>
+{% endif %}
+
+{% if bets %}
+<section class="k-card">
+  <header class="k-card-head"><h2>Tipps auf dieses Spiel</h2></header>
+  {% for bet in bets %}<div class="k-pair"><span>{{ bet.player.display_name }}</span><span>{{ bet.get_team_display }} · {{ bet.stake }} 🪙{% if bet.status == "won" %} → +{{ bet.payout }}{% elif bet.status != "open" %} · {{ bet.get_status_display }}{% endif %}</span></div>{% endfor %}
+</section>
+{% endif %}
+{% endblock %}

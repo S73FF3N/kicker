@@ -10,4 +10,7 @@ from .rating import recompute_ratings
 def recompute_all():
     ratings = recompute_ratings()
     xp_entries, badges = recompute_progress()
+    from .wagers import settle
+
+    settle()  # a newly counted match can decide challenges, bounties and tips
     return {"ratings": ratings, "xp_entries": xp_entries, "badges": badges}

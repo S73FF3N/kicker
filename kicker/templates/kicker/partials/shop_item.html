@@ -1,0 +1,11 @@
+<div class="k-shop-item{% if row.worn %} is-worn{% endif %}">
+  {% if me %}{% include "kicker/partials/avatar.html" with p=me size="k-avatar-lg" extra=row.classes %}{% else %}<span class="k-avatar k-avatar-lg {{ row.classes }}">?</span>{% endif %}
+  <strong>{{ row.item.name }}</strong>
+  {% if me %}
+  <form method="post">{% csrf_token %}<input type="hidden" name="slot" value="{{ row.item.slot }}"><input type="hidden" name="anchor" value="{{ anchor }}">
+    {% if row.worn %}<input type="hidden" name="action" value="wear"><input type="hidden" name="key" value=""><button class="k-shop-btn">Ablegen</button>
+    {% elif row.owned %}<input type="hidden" name="action" value="wear"><input type="hidden" name="key" value="{{ row.item.key }}"><button class="k-shop-btn">Anlegen</button>
+    {% else %}<input type="hidden" name="action" value="buy"><input type="hidden" name="key" value="{{ row.item.key }}"><button class="k-shop-btn is-buy" onclick="return confirm('{{ row.item.name }} für {{ row.item.price }} Kickcoins kaufen?')">{{ row.item.price }} 🪙</button>{% endif %}
+  </form>
+  {% else %}<span class="k-muted">{{ row.item.price }} 🪙</span>{% endif %}
+</div>

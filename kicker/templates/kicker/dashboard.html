@@ -53,12 +53,22 @@
     {{ m.red_defender.display_name }} &amp; {{ m.red_attacker.display_name }}</span>
   <i class="fa-solid fa-chevron-right"></i>
 </a>
+<a class="k-bet-link" href="{% url 'kicker:bet' m.pk %}">🎲 Auf dieses Spiel tippen</a>
+{% endfor %}
+
+{% for c in my_challenges %}
+<a class="k-card k-care-teaser k-challenge-teaser" href="{% url 'kicker:wagers' %}#herausforderungen">
+  <span>⚔️ <strong>{{ c.created_by.display_name }} &amp; {{ c.partner.display_name }}</strong> fordern {{ c.opponent_1.display_name }} &amp; {{ c.opponent_2.display_name }}</span>
+  <span class="k-coin-chip">{{ c.stake }} 🪙</span>
+</a>
 {% endfor %}
 
 <div class="k-actions">
   <a class="k-btn-big" href="{% url 'kicker:new_match' %}"><i class="fa-solid fa-play"></i> Neues Spiel</a>
   <a class="k-btn-secondary" href="{% url 'kicker:matchmaker' %}"><i class="fa-solid fa-wand-magic-sparkles"></i> Matchmaker</a>
   <a class="k-btn-secondary" href="{% url 'kicker:manual_match' %}"><i class="fa-solid fa-pen"></i> Ergebnis nachtragen</a>
+  <a class="k-btn-secondary" href="{% url 'kicker:shop' %}"><i class="fa-solid fa-bag-shopping"></i> Shop</a>
+  <a class="k-btn-secondary" href="{% url 'kicker:wagers' %}"><i class="fa-solid fa-dice"></i> Einsätze</a>
 </div>
 
 <a class="k-card k-care-teaser{% if care %} is-done{% endif %}" href="{% url 'kicker:care' %}">
@@ -87,7 +97,7 @@
       {% for row in top %}
       <li>
         <span class="k-rank">{{ row.rank }}</span>
-        <a href="{% url 'kicker:player' row.player.pk %}" class="k-top-name k-name-with-avatar">{% include "kicker/partials/avatar.html" with p=row.player size="k-avatar-sm" %}{{ row.player.display_name }}</a>
+        <a href="{% url 'kicker:player' row.player.pk %}" class="k-top-name k-name-with-avatar">{% include "kicker/partials/avatar.html" with p=row.player size="k-avatar-sm" %}<span class="{{ row.player.name_class }}">{{ row.player.display_name }}</span></a>
         <span class="k-rating">{{ row.rating }}</span>
       </li>
       {% endfor %}

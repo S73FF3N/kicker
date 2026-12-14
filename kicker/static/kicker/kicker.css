@@ -624,3 +624,90 @@ a.k-care-teaser, a.k-care-teaser:visited { color: var(--k-text); }
 .k-care-badge-icon { font-size: 1.6rem; line-height: 1; width: 2rem; text-align: center; }
 .k-care-teaser .k-coin-chip { white-space: nowrap; flex-shrink: 0; }
 .k-check input { flex-shrink: 0; }
+
+/* ---- Kickcoin shop: avatar frames ---- */
+.k-avatar.k-frame { border: none; position: relative; overflow: visible; }
+.k-avatar.k-frame::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; pointer-events: none; border: 3px solid transparent; }
+.k-avatar-sm.k-frame::after { inset: -2px; border-width: 2px; }
+.k-avatar-xl.k-frame::after { inset: -6px; border-width: 6px; }
+.k-avatar.k-frame > svg { border-radius: 50%; }
+.k-avatar.k-frame.k-avatar-img { overflow: visible; }
+.k-frame-bronze::after { border-color: #b4733a !important; box-shadow: 0 0 0 1px #6b3f1a; }
+.k-frame-silver::after { border-color: #d7dde5 !important; box-shadow: 0 0 6px rgba(215, 221, 229, 0.6); }
+.k-frame-gold::after { border-color: #f4c430 !important; box-shadow: 0 0 8px rgba(244, 196, 48, 0.75); }
+.k-frame-neon::after { border-color: #39ff14 !important; box-shadow: 0 0 10px #39ff14; }
+.k-frame-rainbow::after, .k-frame-flame::after {
+  border: none !important; padding: 3px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.k-avatar-sm.k-frame-rainbow::after, .k-avatar-sm.k-frame-flame::after { padding: 2px; }
+.k-avatar-xl.k-frame-rainbow::after, .k-avatar-xl.k-frame-flame::after { padding: 6px; }
+.k-frame-rainbow::after { background: conic-gradient(#ef4444, #f59e0b, #facc15, #22c55e, #3b82f6, #a855f7, #ef4444); }
+.k-frame-flame::after { background: conic-gradient(from 0deg, #ff3d00, #ffb300, #ff6f00, #ffd54f, #ff3d00); animation: k-flame 2.4s linear infinite; filter: drop-shadow(0 0 4px #ff6f00); }
+@keyframes k-flame { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .k-frame-flame::after { animation: none; } }
+
+/* ---- Kickcoin shop: avatar backgrounds ---- */
+.k-avatar.k-bg { color: #fff; }
+.k-bg-red { background: #dc2626 !important; }
+.k-bg-orange { background: #ea580c !important; }
+.k-bg-yellow { background: #facc15 !important; color: #111 !important; }
+.k-bg-green { background: #16a34a !important; }
+.k-bg-teal { background: #0d9488 !important; }
+.k-bg-blue { background: #2563eb !important; }
+.k-bg-purple { background: #7c3aed !important; }
+.k-bg-pink { background: #db2777 !important; }
+.k-bg-sunset { background: linear-gradient(180deg, #7c3aed 0%, #ec4899 45%, #f97316 80%, #facc15 100%) !important; }
+.k-bg-stadium { background: repeating-linear-gradient(90deg, #15803d 0 12%, #16a34a 12% 24%) !important; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5); }
+.k-bg-night { background: radial-gradient(circle at 25% 25%, #fff 0 1px, transparent 1.5px), radial-gradient(circle at 70% 18%, #fff 0 1px, transparent 1.5px), radial-gradient(circle at 82% 60%, #fff 0 0.8px, transparent 1.3px), radial-gradient(circle at 15% 70%, #fff 0 0.8px, transparent 1.3px), radial-gradient(circle at 75% 30%, #fef9c3 0 12%, transparent 13%), linear-gradient(180deg, #0f172a, #1e3a8a) !important; }
+.k-bg-noxt { background: repeating-linear-gradient(135deg, #111 0 14%, #39ff14 14% 20%) !important; }
+
+/* ---- name colours ---- */
+.k-nc { font-weight: 700; }
+.k-nc-gold { color: #f4c430 !important; }
+.k-nc-red { color: #f87171 !important; }
+.k-nc-orange { color: #fb923c !important; }
+.k-nc-green { color: #4ade80 !important; }
+.k-nc-neon { color: #39ff14 !important; text-shadow: 0 0 6px rgba(57, 255, 20, 0.55); }
+.k-nc-teal { color: #2dd4bf !important; }
+.k-nc-blue { color: #60a5fa !important; }
+.k-nc-purple { color: #c084fc !important; }
+.k-nc-pink { color: #f472b6 !important; }
+.k-motto { font-style: italic; color: var(--k-muted); margin-top: 0.15rem; }
+
+/* ---- shop page ---- */
+.k-shop-head { display: flex; align-items: center; gap: 1.25rem; }
+.k-shop-head .k-avatar-xl { width: 6rem; height: 6rem; font-size: 2rem; }
+.k-shop-name { font-size: 1.3rem; font-weight: 800; }
+.k-shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 0.75rem; }
+.k-shop-item { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; padding: 0.75rem 0.4rem; border-radius: 12px; border: 1px solid var(--k-border); background: rgba(255, 255, 255, 0.03); text-align: center; font-size: 0.85rem; }
+.k-shop-item.is-worn { border-color: var(--k-accent); background: rgba(244, 196, 48, 0.08); }
+.k-shop-item .k-avatar-lg { margin: 0.3rem 0; }
+.k-shop-btn { display: inline-block; border: 1px solid #555; background: #262626; color: var(--k-text); border-radius: 999px; padding: 0.2rem 0.75rem; font-size: 0.8rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.k-shop-btn:hover { border-color: var(--k-accent); color: var(--k-text); }
+.k-shop-btn.is-buy { background: var(--k-accent); border-color: var(--k-accent); color: #111; }
+.k-coin-links { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
+.k-coins.is-minus { color: var(--k-down); }
+
+/* ---- wagers ---- */
+.k-wager { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.6rem 0; border-bottom: 1px solid var(--k-border); }
+.k-wager.is-mine .k-wager-main { border-left: 3px solid var(--k-accent); padding-left: 0.6rem; }
+.k-wager-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.k-wager-actions form { margin: 0; }
+.k-link-summary { color: var(--k-accent); cursor: pointer; font-weight: 600; }
+.k-form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0 1rem; }
+.k-bounty { cursor: help; }
+.k-bounty-chip { margin-top: 0.35rem; display: inline-block; }
+.k-bet-link { display: block; text-align: right; font-size: 0.85rem; margin: -0.5rem 0.25rem 0.75rem; }
+.k-bet-score { font-size: 2.6rem; font-weight: 800; }
+.k-bet-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.k-bet-team { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.8rem 0.5rem; border-radius: 12px; border: 2px solid var(--k-border); background: var(--k-team-soft); cursor: pointer; text-align: center; }
+.k-bet-team:has(input:checked) { border-color: var(--k-accent); }
+.k-bet-team input { accent-color: var(--k-accent); }
+.k-bet-team-name { font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+.k-bet-factor { font-size: 1.4rem; font-weight: 800; color: var(--k-accent); }
+.k-colorpicks { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.k-colorpick { display: inline-flex; align-items: center; gap: 0.35rem; border: 1px solid var(--k-border); border-radius: 999px; padding: 0.25rem 0.7rem; cursor: pointer; white-space: nowrap; }
+.k-colorpick:has(input:checked) { border-color: var(--k-accent); background: rgba(244, 196, 48, 0.1); }
+.k-colorpick input { accent-color: var(--k-accent); margin: 0; }

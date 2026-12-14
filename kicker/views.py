@@ -18,12 +18,16 @@ from .forms import (
     RatingCalcForm,
     ProfileForm,
     MatchmakerForm,
+    BountyForm,
+    ChallengeForm,
 )
 from .models import Match, Player, Season
 from . import avatar as avatar_service
 from .services import export
 from .services import matches as match_service
+from . import shop as shop_catalogue
 from .services import care as care_service
+from .services import wagers, wallet
 from .services import coins, explain, forecast, matchmaker, roles, stats
 from .services.lineup import RuleError
 from .templatetags.kicker_origin import read_token as read_origin_token
@@ -31,6 +35,17 @@ from .services.rating import MU, SIGMA, margin_factor
 from .services.teams import win_probability
 
 _MATCH_RELATED = ("blue_defender", "blue_attacker", "red_defender", "red_attacker")
+
+
+def _challenges_waiting_for(player):
+    """Open challenges ``player`` still has to answer."""
+    from .models import Challenge
+
+    if player is None:
+        return []
+    wagers.settle()  # expire old ones first
+    qs = Challenge.objects.filter(status=Challenge.OPEN).select_related("created_by", "partner", "opponent_1", "opponent_2")
+    return [c for c in qs if player.pk in c.player_ids and player.pk not in c.accepted]
 
 
 @kicker_required
@@ -61,6 +76,7 @@ def dashboard(request):
             "top": board[:5],
             "proof": matchmaker.cached_proof_suggestion(),
             "care": care_service.this_week(),
+            "my_challenges": _challenges_waiting_for(me),
             "care_reward": coins.COIN_TABLE_CARE,
             "live_matches": Match.objects.filter(status=Match.LIVE).select_related(*_MATCH_RELATED),
             "recent": Match.objects.counted()
@@ -349,6 +365,9 @@ def leaderboard(request):
     if request.GET.get("format") == "csv":
         name = f"rangliste-{season.name if season else 'gesamt'}"
         return _download(export.leaderboard_csv(rows), name, "csv")
+    bounties = wagers.open_bounties()
+    for row in rows:
+        row["bounty"] = bounties.get(row["player"].pk, 0)
     if not season:  # tooltip: estimate and safety deduction behind each overall rating
         skills = explain.current_skills()
         for row in rows:
@@ -480,6 +499,7 @@ def player_detail(request, pk):
     profile["season_titles"] = stats.season_titles(player)
     profile["spread"] = explain.current_spread(player)
     profile["coins"] = coins.balance(player)
+    profile["bounty"] = wagers.open_bounties().get(player.pk, 0)
     if viewer and viewer.pk == player.pk:
         book = coins.ledger(player)
         profile["coin_ledger"], profile["coin_ledger_more"] = book[:10], book[10:]
@@ -522,6 +542,142 @@ def table_care(request):
         "tasks": TableCare.TASKS, "checked": checked, "note": note, "reward": coins.COIN_TABLE_CARE,
         "week_label": f"Diese Woche · KW {week}", "badges": badges,
         "ranking": care_service.ranking()[:10], "history": care_service.history(),
+    })
+
+
+@kicker_required
+def shop_view(request):
+    me = current_player(request.user)
+    if request.method == "POST":
+        action = request.POST.get("action", "")
+        try:
+            if me is None:
+                raise RuleError("Verknüpfe zuerst dein Konto mit einem Spieler.")
+            slot, key = request.POST.get("slot", ""), request.POST.get("key", "")
+            if action == "buy":
+                wallet.buy(me, slot, key)
+                messages.success(request, f"Gekauft: {shop_catalogue.item(slot, key).name}.")
+            elif action == "wear":
+                wallet.wear(me, slot, key)
+            elif action == "motto":
+                wallet.set_motto(me, request.POST.get("motto", ""))
+                messages.success(request, "Profil-Spruch gespeichert.")
+            elif action == "name_color":
+                wallet.set_name_color(me, request.POST.get("name_color", ""))
+                messages.success(request, "Namensfarbe gespeichert.")
+        except RuleError as exc:
+            messages.error(request, str(exc))
+        return redirect(f"{reverse('kicker:shop')}#{request.POST.get('anchor', '')}")
+    owned = wallet.owned(me)
+    worn = (me.cosmetics or {}) if me else {}
+
+    def rows(items):
+        return [{"item": i, "owned": f"{i.slot}:{i.key}" in owned, "worn": worn.get(i.slot) == i.key,
+                 "classes": shop_catalogue.avatar_classes({**worn, i.slot: i.key})} for i in items]
+
+    return render(request, "kicker/shop.html", {
+        "me": me, "balance": coins.balance(me) if me else 0, "worn": worn,
+        "frames": rows(shop_catalogue.FRAMES), "backgrounds": rows(shop_catalogue.BACKGROUNDS),
+        "name_colors": shop_catalogue.NAME_COLORS, "name_color_price": shop_catalogue.NAME_COLOR_PRICE,
+        "name_color_unlocked": shop_catalogue.UNLOCK_NAME_COLOR in owned,
+        "motto_unlocked": shop_catalogue.UNLOCK_MOTTO in owned, "motto_price": shop_catalogue.MOTTO_PRICE,
+        "motto_change_price": shop_catalogue.MOTTO_CHANGE_PRICE, "motto_max": shop_catalogue.MOTTO_MAX_LENGTH,
+    })
+
+
+@kicker_required
+def wagers_view(request):
+    from .models import Bet, Bounty, Challenge
+
+    me = current_player(request.user)
+    wagers.settle()
+    challenge_form = ChallengeForm(me=me, prefix="c")
+    bounty_form = BountyForm(me=me, prefix="b", initial={"target": request.GET.get("auf")})
+    if request.method == "POST":
+        action = request.POST.get("action", "")
+        try:
+            if action == "challenge":
+                challenge_form = ChallengeForm(request.POST, me=me, prefix="c")
+                if challenge_form.is_valid():
+                    d = challenge_form.cleaned_data
+                    wagers.create_challenge(me, d["partner"], d["opponent_1"], d["opponent_2"], d["stake"])
+                    messages.success(request, "Herausforderung verschickt. Sobald alle zugesagt haben, gilt sie.")
+                    return redirect("kicker:wagers")
+            elif action == "bounty":
+                bounty_form = BountyForm(request.POST, me=me, prefix="b")
+                if bounty_form.is_valid():
+                    d = bounty_form.cleaned_data
+                    wagers.place_bounty(me, d["target"], d["amount"])
+                    messages.success(request, f"Kopfgeld auf {d['target'].display_name} ausgesetzt.")
+                    return redirect("kicker:wagers")
+            elif action in ("accept", "decline"):
+                challenge = get_object_or_404(Challenge, pk=request.POST.get("challenge"))
+                if action == "accept":
+                    c = wagers.accept_challenge(challenge, me)
+                    messages.success(request, "Angenommen! Jetzt gilt es." if c.status == Challenge.ACTIVE
+                                     else "Angenommen. Es fehlen noch Zusagen.")
+                else:
+                    wagers.decline_challenge(challenge, me)
+                    messages.info(request, "Herausforderung beendet, die Einsätze sind zurückgebucht.")
+                return redirect("kicker:wagers")
+        except RuleError as exc:
+            messages.error(request, str(exc))
+
+    related = ("created_by", "partner", "opponent_1", "opponent_2", "match")
+    challenges = list(Challenge.objects.select_related(*related)[:30])
+    for c in challenges:
+        c.mine = me is not None and me.pk in c.player_ids
+        c.can_accept = c.status == Challenge.OPEN and c.mine and me.pk not in c.accepted
+        c.can_decline = c.status == Challenge.OPEN and c.mine
+        c.start = wagers.start_query(c) if c.status == Challenge.ACTIVE else ""
+        c.accepted_names = [p.display_name for p in c.players if p.pk in c.accepted]
+    bounties = list(Bounty.objects.select_related("target", "placed_by", "match")[:30])
+    winners = Player.objects.in_bulk({pid for b in bounties for pid in b.winners})
+    for b in bounties:
+        b.winner_names = [winners[pid].display_name for pid in b.winners if pid in winners]
+    return render(request, "kicker/wagers.html", {
+        "me": me, "balance": coins.balance(me) if me else 0,
+        "challenge_form": challenge_form, "bounty_form": bounty_form,
+        "open_challenges": [c for c in challenges if c.is_open],
+        "closed_challenges": [c for c in challenges if not c.is_open][:10],
+        "open_bounties": [b for b in bounties if b.status == Bounty.OPEN],
+        "closed_bounties": [b for b in bounties if b.status != Bounty.OPEN][:10],
+        "my_bets": Bet.objects.filter(player=me)[:15] if me else [],
+        "challenge_days": wagers.CHALLENGE_DAYS, "bounty_days": wagers.BOUNTY_DAYS,
+        "live_matches": Match.objects.filter(status=Match.LIVE).select_related(*_MATCH_RELATED),
+    })
+
+
+@kicker_required
+def bet_view(request, pk):
+    from .constants import BLUE, RED
+    from .models import Bet
+
+    match = get_object_or_404(Match.objects.select_related(*_MATCH_RELATED), pk=pk)
+    me = current_player(request.user)
+    if request.method == "POST":
+        try:
+            stake = int(request.POST.get("stake") or 0)
+            wagers.place_bet(me, match, request.POST.get("team", ""), stake)
+            messages.success(request, "Tipp abgegeben. Viel Glück!")
+        except ValueError:
+            messages.error(request, "Bitte einen Einsatz angeben.")
+        except RuleError as exc:
+            messages.error(request, str(exc))
+        return redirect("kicker:bet", pk)
+    closed = wagers.bet_closed_reason(match, me)
+    teams = []
+    if match.status == Match.LIVE and not match.has_head_start:
+        p_blue, p_red = wagers.bet_odds(match)
+        example = 10
+        for team, chance, players in ((BLUE, p_blue, match.blue_players), (RED, p_red, match.red_players)):
+            teams.append({"key": team, "label": TEAM_LABELS[team], "players": players, "percent": round(100 * chance),
+                          "factor": f"{wagers.payout_for(100, chance) / 100:.2f}".replace(".", ","),
+                          "example": wagers.payout_for(example, chance)})
+    return render(request, "kicker/bet.html", {
+        "match": match, "me": me, "closed": closed, "teams": teams, "balance": coins.balance(me) if me else 0,
+        "bets": Bet.objects.filter(match=match).select_related("player"), "my_bet": Bet.objects.filter(match=match, player=me).first() if me else None,
+        "min_stake": wagers.BET_STAKES[0], "max_stake": wagers.BET_STAKES[1],
     })
 
 

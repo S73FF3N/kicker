@@ -241,3 +241,32 @@ class RatingCalcForm(_LineupMixin, forms.Form):
         if cleaned.get("score_blue") is not None and cleaned.get("score_blue") == cleaned.get("score_red"):
             raise forms.ValidationError("Unentschieden zählen nicht fürs Rating.")
         return cleaned
+
+
+class ChallengeForm(_LineupMixin, forms.Form):
+    """Challenge with a stake; the challenger is the current player."""
+
+    lineup_fields = ("partner", "opponent_1", "opponent_2")
+
+    partner = _player_field("Dein Partner")
+    opponent_1 = _player_field("Gegner 1")
+    opponent_2 = _player_field("Gegner 2")
+    stake = forms.IntegerField(label="Einsatz pro Spieler", min_value=5, max_value=100, initial=10)
+
+    def __init__(self, *args, me=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        accounts = Player.objects.filter(active=True).exclude(user=None)
+        if me is not None:
+            accounts = accounts.exclude(pk=me.pk)
+        for name in self.lineup_fields:
+            self.fields[name].queryset = accounts
+
+
+class BountyForm(_StyledMixin, forms.Form):
+    target = _player_field("Auf wen?")
+    amount = forms.IntegerField(label="Kopfgeld", min_value=10, max_value=200, initial=20)
+
+    def __init__(self, *args, me=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if me is not None:
+            self.fields["target"].queryset = Player.objects.filter(active=True).exclude(pk=me.pk)

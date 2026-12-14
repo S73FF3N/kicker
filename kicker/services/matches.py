@@ -296,6 +296,9 @@ def abort(match_id):
     if match.status != Match.LIVE:
         raise lineup.RuleError("Beendete Spiele können nur im Admin gelöscht werden.")
     match.delete()
+    from .wagers import settle
+
+    settle()  # refund the tips on this match
 
 
 @transaction.atomic

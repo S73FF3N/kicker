@@ -2,7 +2,10 @@ from django.contrib import admin
 
 from django.utils import timezone
 
-from .models import Match, MatchEvent, Player, PlayerBadge, RatingSnapshot, Season, TableCare, XPEntry
+from .models import (
+    Bet, Bounty, Challenge, CoinTransaction, Match, MatchEvent, Player, PlayerBadge, RatingSnapshot, Season,
+    TableCare, XPEntry,
+)
 from .services.progress import recompute_progress
 from .services.recompute import recompute_all
 
@@ -117,3 +120,30 @@ class PlayerBadgeAdmin(_DerivedAdmin):
 class XPEntryAdmin(_DerivedAdmin):
     list_display = ("player", "match", "xp", "level_after", "earned_at")
     list_filter = ("player",)
+
+
+@admin.register(CoinTransaction)
+class CoinTransactionAdmin(admin.ModelAdmin):
+    """Purchases, stakes and payouts. Staff may add a correction booking."""
+
+    list_display = ("player", "amount", "kind", "reason", "created_at")
+    list_filter = ("kind", "player")
+    date_hierarchy = "created_at"
+
+
+@admin.register(Challenge)
+class ChallengeAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "status", "stake", "created_at", "expires_at")
+    list_filter = ("status",)
+
+
+@admin.register(Bounty)
+class BountyAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "placed_by", "status", "created_at", "expires_at")
+    list_filter = ("status",)
+
+
+@admin.register(Bet)
+class BetAdmin(admin.ModelAdmin):
+    list_display = ("player", "match_label", "team", "stake", "payout", "status", "created_at")
+    list_filter = ("status",)

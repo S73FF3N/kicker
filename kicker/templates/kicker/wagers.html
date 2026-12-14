@@ -1,0 +1,99 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Einsätze{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Einsätze</h1>
+<p class="k-hint text-center">Herausforderungen, Kopfgelder und Tipps mit Kickcoins.{% if me %} Dein Kontostand: <strong>🪙 {{ balance }}</strong>.{% endif %} Rating und Wertung bleiben davon unberührt; Spiele mit Vorgabe entscheiden keinen Einsatz.</p>
+
+{% if live_matches %}
+<section class="k-card">
+  <header class="k-card-head"><h2>Jetzt tippen</h2></header>
+  {% for m in live_matches %}
+  <a class="k-pair" href="{% url 'kicker:bet' m.pk %}"><span>{{ m.blue_defender.display_name }} &amp; {{ m.blue_attacker.display_name }} <strong>{{ m.score_blue }}:{{ m.score_red }}</strong> {{ m.red_defender.display_name }} &amp; {{ m.red_attacker.display_name }}</span><span>🎲 Tippen</span></a>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="k-card" id="herausforderungen">
+  <header class="k-card-head"><h2>⚔️ Herausforderungen</h2></header>
+  {% for c in open_challenges %}
+  <div class="k-wager{% if c.mine %} is-mine{% endif %}">
+    <div class="k-wager-main">
+      <strong>{{ c.created_by.display_name }} &amp; {{ c.partner.display_name }}</strong> fordern <strong>{{ c.opponent_1.display_name }} &amp; {{ c.opponent_2.display_name }}</strong>
+      <div class="k-muted small">Einsatz {{ c.stake }} 🪙 pro Spieler · Topf {{ c.pot }} 🪙 · spielen bis {{ c.expires_at|date:"D d.m. H:i" }}</div>
+      <div class="small">{% if c.status == "active" %}✅ Alle haben zugesagt – das nächste gemeinsame Spiel in dieser Aufstellung entscheidet.{% else %}Zugesagt: {{ c.accepted_names|join:", " }}{% endif %}</div>
+    </div>
+    <div class="k-wager-actions">
+      {% if c.can_accept %}<form method="post">{% csrf_token %}<input type="hidden" name="challenge" value="{{ c.pk }}"><button name="action" value="accept" class="k-shop-btn is-buy">Annehmen (−{{ c.stake }} 🪙)</button></form>{% endif %}
+      {% if c.can_decline %}<form method="post">{% csrf_token %}<input type="hidden" name="challenge" value="{{ c.pk }}"><button name="action" value="decline" class="k-shop-btn">{% if me.pk == c.created_by_id %}Zurückziehen{% else %}Ablehnen{% endif %}</button></form>{% endif %}
+      {% if c.start and c.mine %}<a class="k-shop-btn is-buy" href="{% url 'kicker:new_match' %}?{{ c.start }}"><i class="fa-solid fa-play"></i> Starten</a>{% endif %}
+    </div>
+  </div>
+  {% empty %}<p class="k-empty">Gerade keine offene Herausforderung.</p>{% endfor %}
+
+  {% if me %}
+  <details class="mt-3"{% if challenge_form.errors %} open{% endif %}>
+    <summary class="k-link-summary">Neue Herausforderung</summary>
+    <form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="challenge">
+      {% if challenge_form.non_field_errors %}<div class="alert alert-danger">{{ challenge_form.non_field_errors|join:" " }}</div>{% endif %}
+      <div class="k-form-grid">
+        {% include "kicker/partials/field.html" with f=challenge_form.partner %}
+        {% include "kicker/partials/field.html" with f=challenge_form.opponent_1 %}
+        {% include "kicker/partials/field.html" with f=challenge_form.opponent_2 %}
+        {% include "kicker/partials/field.html" with f=challenge_form.stake %}
+      </div>
+      <p class="k-hint">Jeder der vier zahlt den Einsatz beim Zusagen, du sofort. Das Siegerteam teilt sich den Topf, also bekommt jeder Sieger den doppelten Einsatz. Wird nicht innerhalb von {{ challenge_days }} Tagen gespielt oder lehnt jemand ab, gibt es alles zurück. Mitmachen kann nur, wer ein Konto hat.</p>
+      <button class="k-btn-secondary"><i class="fa-solid fa-paper-plane"></i> Herausfordern</button>
+    </form>
+  </details>
+  {% endif %}
+
+  {% if closed_challenges %}
+  <h3 class="k-subhead mt-3">Zuletzt</h3>
+  {% for c in closed_challenges %}
+  <div class="k-pair"><span>{{ c.created_by.display_name }} &amp; {{ c.partner.display_name }} vs. {{ c.opponent_1.display_name }} &amp; {{ c.opponent_2.display_name }}</span>
+    <span>{% if c.status == "won" %}{% if c.match %}<a href="{% url 'kicker:match' c.match.pk %}">{% endif %}{% if c.winners.0 == c.created_by_id or c.winners.0 == c.partner_id %}Herausforderer{% else %}Geforderte{% endif %} +{{ c.pot }} 🪙{% if c.match %}</a>{% endif %}{% else %}{{ c.get_status_display }}{% endif %}</span></div>
+  {% endfor %}
+  {% endif %}
+</section>
+
+<section class="k-card" id="kopfgelder">
+  <header class="k-card-head"><h2>🎯 Kopfgelder</h2></header>
+  {% regroup open_bounties by target as by_target %}
+  {% for group in by_target %}
+  <div class="k-pair"><a href="{% url 'kicker:player' group.grouper.pk %}">{{ group.grouper.display_name }}</a>
+    <span>{% for b in group.list %}{{ b.amount }} 🪙 von {{ b.placed_by.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></div>
+  {% empty %}<p class="k-empty">Kein Kopfgeld ausgesetzt.</p>{% endfor %}
+
+  {% if me %}
+  <details class="mt-3"{% if bounty_form.errors or request.GET.auf %} open{% endif %}>
+    <summary class="k-link-summary">Kopfgeld aussetzen</summary>
+    <form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="bounty">
+      <div class="k-form-grid">
+        {% include "kicker/partials/field.html" with f=bounty_form.target %}
+        {% include "kicker/partials/field.html" with f=bounty_form.amount %}
+      </div>
+      <p class="k-hint">Wer den Spieler als Erstes schlägt, kassiert: Das Siegerteam teilt sich das Kopfgeld. Hält der Spieler {{ bounty_days }} Tage durch, bekommst du es zurück.</p>
+      <button class="k-btn-secondary"><i class="fa-solid fa-crosshairs"></i> Aussetzen</button>
+    </form>
+  </details>
+  {% endif %}
+
+  {% if closed_bounties %}
+  <h3 class="k-subhead mt-3">Zuletzt</h3>
+  {% for b in closed_bounties %}
+  <div class="k-pair"><span>{{ b.amount }} 🪙 auf {{ b.target.display_name }}</span>
+    <span>{% if b.status == "claimed" %}{% if b.match %}<a href="{% url 'kicker:match' b.match.pk %}">{% endif %}kassiert von {{ b.winner_names|join:" & " }}{% if b.match %}</a>{% endif %}{% else %}{{ b.get_status_display }}{% endif %}</span></div>
+  {% endfor %}
+  {% endif %}
+</section>
+
+{% if my_bets %}
+<section class="k-card">
+  <header class="k-card-head"><h2>🎲 Deine Tipps</h2></header>
+  {% for bet in my_bets %}
+  <div class="k-pair"><span>{{ bet.match_label }} · Tipp {{ bet.get_team_display }}, {{ bet.stake }} 🪙</span>
+    <span>{% if bet.status == "won" %}<span class="k-up">+{{ bet.payout }} 🪙</span>{% elif bet.status == "open" %}offen (bis {{ bet.payout }} 🪙){% else %}{{ bet.get_status_display }}{% endif %}</span></div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

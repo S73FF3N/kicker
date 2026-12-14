@@ -118,15 +118,19 @@ def build_entries(xp_entries):
 
 
 def balances(player_ids=None):
-    """player_id -> Kickcoins."""
+    """player_id -> Kickcoins: earned (derived) plus spent / won (CoinTransaction)."""
     from django.db.models import Sum
 
-    from ..models import CoinEntry
+    from ..models import CoinEntry, CoinTransaction
 
-    qs = CoinEntry.objects.all()
-    if player_ids is not None:
-        qs = qs.filter(player_id__in=player_ids)
-    return {r["player_id"]: r["total"] or 0 for r in qs.values("player_id").annotate(total=Sum("amount"))}
+    totals = defaultdict(int)
+    for model in (CoinEntry, CoinTransaction):
+        qs = model.objects.all()
+        if player_ids is not None:
+            qs = qs.filter(player_id__in=player_ids)
+        for r in qs.values("player_id").annotate(total=Sum("amount")):
+            totals[r["player_id"]] += r["total"] or 0
+    return dict(totals)
 
 
 def balance(player):
@@ -141,9 +145,18 @@ def match_coins(match):
             match.coin_entries.values("player_id").annotate(total=Sum("amount"))}
 
 
+TRANSACTION_ICONS = {"shop": "🛒", "motto": "💬", "challenge": "⚔️", "bounty": "🎯", "bet": "🎲"}
+
+
 def ledger(player, limit=None):
-    """[{match, earned_at, total, items}] newest first, one group per match."""
-    from ..models import CoinEntry
+    """[{title, url, earned_at, total, items}] newest first.
+
+    Earned Kickcoins are grouped per match (or table care); purchases, stakes
+    and winnings are one row each.
+    """
+    from django.urls import reverse
+
+    from ..models import CoinEntry, CoinTransaction
 
     groups = {}
     qs = CoinEntry.objects.filter(player=player).select_related(
@@ -151,11 +164,26 @@ def ledger(player, limit=None):
     ).order_by("-earned_at", "-id")
     for entry in qs:
         key = entry.match_id or (f"c{entry.care_id}" if entry.care_id else f"e{entry.pk}")
-        group = groups.setdefault(key, {"match": entry.match, "care": entry.care, "earned_at": entry.earned_at,
-                                        "total": 0, "items": []})
+        group = groups.get(key)
+        if group is None:
+            if entry.match:
+                m = entry.match
+                title = (f"{m.blue_defender.display_name} & {m.blue_attacker.display_name} {m.score_blue}:{m.score_red} "
+                         f"{m.red_defender.display_name} & {m.red_attacker.display_name}")
+                url = reverse("kicker:match", args=[m.pk])
+            elif entry.care:
+                title, url = f"🧹 Tischpflege {entry.care.week_label}", reverse("kicker:care")
+            else:
+                title, url = "Bonus", ""
+            group = groups[key] = {"title": title, "url": url, "earned_at": entry.earned_at, "total": 0, "items": []}
         group["total"] += entry.amount
         group["items"].append(entry)
     rows = list(groups.values())
     for row in rows:
         row["items"].reverse()  # in the order they were earned
+    for t in CoinTransaction.objects.filter(player=player):
+        url = reverse("kicker:shop") if t.kind in ("shop", "motto") else reverse("kicker:wagers")
+        rows.append({"title": f"{TRANSACTION_ICONS.get(t.kind, '')} {t.get_kind_display()}", "url": url,
+                     "earned_at": t.created_at, "total": t.amount, "items": [t]})
+    rows.sort(key=lambda r: r["earned_at"], reverse=True)
     return rows[:limit] if limit else rows

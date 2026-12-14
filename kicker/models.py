@@ -33,6 +33,10 @@ class Player(models.Model):
     name = models.CharField("Name", max_length=60, unique=True)
     nickname = models.CharField("Spitzname", max_length=40, blank=True)
     avatar = models.JSONField("Avatar", default=dict, blank=True)
+    cosmetics = models.JSONField(
+        "Shop-Auswahl", default=dict, blank=True,
+        help_text="Aus dem Kickcoin-Shop: frame, background, name_color, motto.",
+    )
     active = models.BooleanField("Aktiv", default=True)
     created_at = models.DateTimeField("Angelegt", auto_now_add=True)
 
@@ -63,6 +67,23 @@ class Player(models.Model):
 
     def get_absolute_url(self):
         return reverse("kicker:player", args=[self.pk])
+
+    @property
+    def avatar_classes(self):
+        """CSS classes for the frame and background bought in the shop."""
+        from .shop import avatar_classes
+
+        return avatar_classes(self.cosmetics)
+
+    @property
+    def name_class(self):
+        from .shop import name_class
+
+        return name_class(self.cosmetics)
+
+    @property
+    def motto(self):
+        return (self.cosmetics or {}).get("motto", "")
 
 
 class MatchQuerySet(models.QuerySet):
@@ -524,3 +545,134 @@ class Forecast(models.Model):
     @property
     def expected_text(self):
         return f"{round(self.expected_blue)}:{round(self.expected_red)}"
+
+
+class CoinTransaction(models.Model):
+    """A Kickcoin booking that is *not* derived: purchases, stakes, winnings and
+    refunds. The balance is the derived :class:`CoinEntry` sum plus these."""
+
+    SHOP, MOTTO, CHALLENGE, BOUNTY, BET = "shop", "motto", "challenge", "bounty", "bet"
+    KIND_CHOICES = [(SHOP, "Shop"), (MOTTO, "Profil-Spruch"), (CHALLENGE, "Herausforderung"),
+                    (BOUNTY, "Kopfgeld"), (BET, "Tipp")]
+
+    player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="coin_transactions")
+    amount = models.IntegerField("Kickcoins", help_text="Negativ: ausgegeben, positiv: gewonnen/erstattet.")
+    kind = models.CharField("Art", max_length=20, choices=KIND_CHOICES)
+    item = models.CharField("Artikel", max_length=40, blank=True)
+    reason = models.CharField("Grund", max_length=160)
+    match = models.ForeignKey(Match, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField("Gebucht", default=timezone.now)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        verbose_name = "Kickcoin-Ausgabe/-Gewinn"
+        verbose_name_plural = "Kickcoin-Ausgaben und -Gewinne"
+
+    def __str__(self):
+        return f"{self.player} {self.amount:+d} ({self.reason})"
+
+
+class Challenge(models.Model):
+    """Team challenge with a stake: every player pays ``stake`` when accepting,
+    the winning team shares the pot. Settled in :mod:`services.wagers`."""
+
+    OPEN, ACTIVE, WON, DECLINED, EXPIRED, CANCELLED = "open", "active", "won", "declined", "expired", "cancelled"
+    STATUS_CHOICES = [(OPEN, "Wartet auf Zusagen"), (ACTIVE, "Angenommen"), (WON, "Entschieden"),
+                      (DECLINED, "Abgelehnt"), (EXPIRED, "Abgelaufen"), (CANCELLED, "Zurückgezogen")]
+
+    created_by = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="+", verbose_name="Herausforderer")
+    partner = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="+", verbose_name="Partner")
+    opponent_1 = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="+", verbose_name="Gegner 1")
+    opponent_2 = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="+", verbose_name="Gegner 2")
+    stake = models.PositiveIntegerField("Einsatz pro Spieler")
+    accepted = models.JSONField("Zugesagt (Spieler-IDs)", default=list)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=OPEN)
+    created_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField("Spielen bis")
+    match = models.ForeignKey(Match, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    winners = models.JSONField("Sieger (Spieler-IDs)", default=list, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "Herausforderung"
+        verbose_name_plural = "Herausforderungen"
+
+    def __str__(self):
+        return f"{self.created_by} & {self.partner} vs. {self.opponent_1} & {self.opponent_2} ({self.stake})"
+
+    @property
+    def team_ids(self):
+        return [self.created_by_id, self.partner_id]
+
+    @property
+    def opponent_ids(self):
+        return [self.opponent_1_id, self.opponent_2_id]
+
+    @property
+    def player_ids(self):
+        return self.team_ids + self.opponent_ids
+
+    @property
+    def players(self):
+        return [self.created_by, self.partner, self.opponent_1, self.opponent_2]
+
+    @property
+    def pot(self):
+        return 4 * self.stake
+
+    @property
+    def is_open(self):
+        return self.status in (self.OPEN, self.ACTIVE)
+
+
+class Bounty(models.Model):
+    """Kickcoins put on a player: whoever beats them first shares it."""
+
+    OPEN, CLAIMED, EXPIRED = "open", "claimed", "expired"
+    STATUS_CHOICES = [(OPEN, "Offen"), (CLAIMED, "Kassiert"), (EXPIRED, "Abgelaufen")]
+
+    placed_by = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="+", verbose_name="Ausgesetzt von")
+    target = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="bounties", verbose_name="Auf")
+    amount = models.PositiveIntegerField("Kickcoins")
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=OPEN)
+    created_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField("Gültig bis")
+    match = models.ForeignKey(Match, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    winners = models.JSONField("Kassiert von (Spieler-IDs)", default=list, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "Kopfgeld"
+        verbose_name_plural = "Kopfgelder"
+
+    def __str__(self):
+        return f"{self.amount} auf {self.target}"
+
+
+class Bet(models.Model):
+    """A spectator's tip on a live match, with odds from the pre-match forecast."""
+
+    OPEN, WON, LOST, REFUNDED = "open", "won", "lost", "refunded"
+    STATUS_CHOICES = [(OPEN, "Offen"), (WON, "Gewonnen"), (LOST, "Verloren"), (REFUNDED, "Erstattet")]
+
+    player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="bets")
+    match = models.ForeignKey(Match, on_delete=models.SET_NULL, null=True, blank=True, related_name="bets")
+    match_label = models.CharField("Spiel", max_length=160)
+    team = models.CharField("Tipp", max_length=4, choices=TEAM_CHOICES)
+    stake = models.PositiveIntegerField("Einsatz")
+    chance = models.FloatField("Siegchance des Tipps")
+    payout = models.PositiveIntegerField("Auszahlung bei Treffer")
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=OPEN)
+    created_at = models.DateTimeField(default=timezone.now)
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [models.UniqueConstraint(fields=["player", "match"], name="kicker_one_bet_per_match")]
+        verbose_name = "Tipp"
+        verbose_name_plural = "Tipps"
+
+    def __str__(self):
+        return f"{self.player}: {self.stake} auf {self.team}"

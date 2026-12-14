@@ -146,6 +146,30 @@ Die Ingame-Währung. Wie XP wird sie aus der Spielhistorie abgeleitet (`CoinEntr
 - **Nur bestätigte Spiele:** Kickcoins gibt es nur für Spiele, die bestätigt sind und zählen.
 - **Anzeige:** Der Kontostand steht in der Level-Zeile auf der Startseite und im Profil. Die Ergebnisseite zeigt `+N 🪙` je Spieler. Im eigenen Profil gibt es das „Kickcoin-Konto“ mit allen Buchungen und den Regeln.
 
+## Kickcoins ausgeben
+
+Ausgaben, Einsätze und Gewinne sind feste Buchungen (`CoinTransaction`), die `kicker_recompute` nicht anfasst. Der Kontostand ist „verdient (abgeleitet) + Buchungen“. Fällt er durch eine nachträgliche Korrektur unter null, wird nichts zurückgenommen, aber bis zum Ausgleich ist kein Kauf möglich. Staff kann im Admin Korrekturbuchungen anlegen.
+
+**Shop** (`/kicker/shop/`, `kicker/shop.py`, `kicker/services/wallet.py`): nur Optik, kein Einfluss auf Rating, XP oder Badges.
+
+- **Avatar-Rahmen:** Bronze 100, Silber 200, noxt!-Neon 250, Gold 350, Regenbogen 400, Flammen 500 (animiert).
+- **Hintergründe:** acht Farben für je 50, dazu Sonnenuntergang 200, Stadion, Nachthimmel und noxt!-Streifen für je 250.
+- Gekaufte Rahmen und Hintergründe kann man jederzeit an- und ablegen. Sie erscheinen überall, wo der Avatar zu sehen ist.
+- **Profil-Spruch:** Freischalten 50 (inklusive des ersten Spruchs), jede Änderung 20, Entfernen ist kostenlos. Höchstens 60 Zeichen.
+- **Namensfarbe:** einmal 150, danach ist die Farbe frei wählbar. Sie wirkt in Rangliste, Startseite, Profil und auf der Ergebnisseite.
+
+**Einsätze** (`/kicker/einsaetze/`, `kicker/services/wagers.py`):
+
+- **Herausforderung:** Ein Spieler wählt Partner, zwei Gegner und einen Einsatz von 5–100 pro Spieler. Jeder zahlt beim Zusagen, die vier brauchen ein Konto.
+  - Entschieden wird durch das erste gewertete Spiel genau dieser beiden Teams (Farbe egal) innerhalb von 7 Tagen. Das Siegerteam teilt sich den Topf, jeder Sieger bekommt also den doppelten Einsatz.
+  - Lehnt jemand ab, zieht der Herausforderer zurück oder läuft die Frist ab, gibt es alles zurück.
+- **Kopfgeld:** 10–200 auf einen Spieler. Das Team, das ihn als Erstes schlägt, teilt es sich. Nach 30 Tagen ohne Niederlage geht es zurück. Ein offenes Kopfgeld zeigt 🎯 in der Rangliste und im Profil.
+- **Tippspiel:** Zuschauer tippen bis zum ersten Tor auf ein laufendes Spiel, mit 5–100 Kickcoins und einmal pro Spiel.
+  - Auszahlung: Einsatz × 0,9 ÷ Siegchance aus den aktuellen Ratings, mindestens Einsatz + 1 und höchstens das Fünffache.
+  - Wird das Spiel abgebrochen, gibt es den Einsatz zurück.
+- **Abrechnung:** `wagers.settle()` läuft nach jeder Neuberechnung (also nach jedem gewerteten Spiel) und beim Öffnen der Startseite oder der Einsätze-Seite, damit Abgelaufenes erstattet wird.
+- Spiele mit Vorgabe entscheiden keinen Einsatz. Eine spätere Korrektur eines entscheidenden Spiels macht eine Auszahlung nicht rückgängig.
+
 ## Tischpflege
 
 Unter `/kicker/tischpflege/` (Kachel auf der Startseite) trägt man ein, dass man den Tisch gepflegt hat: Fläche reinigen, Stangen ölen, Tisch in Waage bringen, Bälle reinigen.
