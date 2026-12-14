@@ -167,6 +167,13 @@ Ausgaben, Einsätze und Gewinne sind feste Buchungen (`CoinTransaction`), die `k
 - **Tippspiel:** Zuschauer tippen bis zum ersten Tor auf ein laufendes Spiel, mit 5–100 Kickcoins und einmal pro Spiel.
   - Auszahlung: Einsatz × 0,9 ÷ Siegchance aus den aktuellen Ratings, mindestens Einsatz + 1 und höchstens das Fünffache.
   - Wird das Spiel abgebrochen, gibt es den Einsatz zurück.
+- **Tipp-Badges** (Kategorie „Tippspiel“):
+  - Erster Tipp, Richtig gelegen (erster Treffer)
+  - Stammtipper (25 Tipps), Orakel (10 Treffer)
+  - Hellseher (3 Treffer in Folge), Prophet (5 in Folge)
+  - Außenseiter-Riecher (Treffer bei unter 30 % Siegchance)
+  - geheim: Großer Wurf (Auszahlung ab 150), Wettpech (5 Fehltipps in Folge, nur für einen selbst sichtbar)
+  - Die abgerechneten Tipps werden beim Neuberechnen nach ihrem Spiel abgespielt. XP und Kickcoins der Badges hängen am Spiel, die Ergebnisseite zeigt sie als „· Tipp“.
 - **Abrechnung:** `wagers.settle()` läuft nach jeder Neuberechnung (also nach jedem gewerteten Spiel) und beim Öffnen der Startseite oder der Einsätze-Seite, damit Abgelaufenes erstattet wird.
 - Spiele mit Vorgabe entscheiden keinen Einsatz. Eine spätere Korrektur eines entscheidenden Spiels macht eine Auszahlung nicht rückgängig.
 

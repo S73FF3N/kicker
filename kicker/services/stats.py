@@ -356,7 +356,20 @@ def player_counters(player):
         "rating": last.rating if last else None,
         **roles.player_role_counters(player),
         **care.player_counters(player),
+        **_tip_counters(player),
     }
+
+
+def _tip_counters(player):
+    """Badge counters of the tipping game: settled tips, tips won, current winning run."""
+    from ..models import Bet
+
+    results = list(Bet.objects.filter(player=player, status__in=[Bet.WON, Bet.LOST], match__isnull=False)
+                   .order_by("match__ended_at", "id").values_list("status", flat=True))
+    streak = 0
+    for status in results:
+        streak = streak + 1 if status == Bet.WON else 0
+    return {"bets": len(results), "bets_won": results.count(Bet.WON), "bet_streak": streak}
 
 
 def badge_progress(player):

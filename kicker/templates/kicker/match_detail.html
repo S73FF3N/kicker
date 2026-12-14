@@ -126,6 +126,14 @@
     </div>
     {% endif %}
     {% endfor %}{% endfor %}{% endfor %}
+    {% for player, a in spectator_awards %}
+    {% if not a.badge.private or player.pk == request.user.kicker_player.pk %}
+    <div class="k-unlock{% if a.repeat %} is-repeat{% endif %}">
+      {% include "kicker/partials/badge_tile.html" with badge=a.badge owned=True count=a.count %}
+      <span class="k-unlock-who">{{ player.display_name }} · Tipp{% if a.repeat %} · zum {{ a.count }}. Mal{% else %} · neu{% endif %}</span>
+    </div>
+    {% endif %}
+    {% endfor %}
   </div>
 </section>
 {% endif %}

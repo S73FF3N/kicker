@@ -163,6 +163,7 @@ CATEGORIES = [
     ("positions", "Hinten & Vorne"),
     ("fun", "Spaß"),
     ("care", "Tischpflege"),
+    ("tips", "Tippspiel"),
 ]
 
 
@@ -261,6 +262,15 @@ BADGES = [
     Badge("clean_win", "Saubere Sache", "Das erste eigene Spiel nach deiner Tischpflege gewonnen.", "✨", "care"),
     Badge("early_care", "Frühputz", "Tischpflege vor 9 Uhr.", "🌄", "care", hidden=True),
     Badge("care_after_loss", "Frust weggeputzt", "Am Tag einer Niederlage noch den Tisch gepflegt.", "🫧", "care", hidden=True),
+    Badge("tip_first", "Erster Tipp", "Den ersten Tipp abgegeben und abgerechnet bekommen.", "🎟️", "tips", counter="bets", target=1),
+    Badge("tip_win", "Richtig gelegen", "Den ersten Tipp gewonnen.", "✅", "tips", counter="bets_won", target=1),
+    Badge("tips_25", "Stammtipper", "25 Tipps abgegeben.", "🗒️", "tips", "rare", counter="bets", target=25),
+    Badge("tips_won_10", "Orakel", "10 Tipps gewonnen.", "🔮", "tips", "rare", counter="bets_won", target=10),
+    Badge("tip_streak_3", "Hellseher", "3 Tipps in Folge richtig.", "👁️", "tips", "rare", counter="bet_streak", target=3),
+    Badge("tip_streak_5", "Prophet", "5 Tipps in Folge richtig.", "📜", "tips", "epic", counter="bet_streak", target=5),
+    Badge("tip_underdog", "Außenseiter-Riecher", "Auf ein Team mit weniger als 30 % Siegchance getippt und gewonnen.", "🐎", "tips", "rare"),
+    Badge("tip_jackpot", "Großer Wurf", "Mit einem Tipp mindestens 150 Kickcoins gewonnen.", "💰", "tips", "epic", hidden=True),
+    Badge("tip_bad_luck", "Wettpech", "5 Tipps in Folge daneben.", "🌧️", "tips", hidden=True, private=True),
     Badge("under_the_table", "Unter den Tisch", "Ein Spiel ohne eigenes Tor verloren.", "🫣", "fun", hidden=True, private=True),
 ]
 BADGES_BY_KEY = {b.key: b for b in BADGES}

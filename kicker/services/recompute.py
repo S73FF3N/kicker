@@ -8,9 +8,10 @@ from .rating import recompute_ratings
 
 @transaction.atomic
 def recompute_all():
-    ratings = recompute_ratings()
-    xp_entries, badges = recompute_progress()
     from .wagers import settle
 
-    settle()  # a newly counted match can decide challenges, bounties and tips
+    ratings = recompute_ratings()
+    settle()  # a newly counted match can decide challenges, bounties and tips; before the
+    # progress, because settled tips earn badges
+    xp_entries, badges = recompute_progress()
     return {"ratings": ratings, "xp_entries": xp_entries, "badges": badges}

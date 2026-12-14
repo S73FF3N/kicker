@@ -218,7 +218,7 @@ class BetTests(Base):
         svc.finish(m.pk)
         bet.refresh_from_db()
         self.assertEqual(bet.status, Bet.WON)
-        self.assertEqual(coins.balance(self.e), 516)
+        self.assertEqual(coins.balance(self.e), 516 + 20)  # + badges "Erster Tipp" and "Richtig gelegen"
 
     def test_rules(self):
         m = self.live()

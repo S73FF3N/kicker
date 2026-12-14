@@ -33,6 +33,8 @@ COMEBACK_DEFICIT = 5
 NUMBER_ONE_MIN_FIELD = 4  # established players needed before "Thronfolger" can be earned
 DAM_BREAK_RUN = 5  # goals in a row after conceding two in a row
 GIANT_KILLER_GAP = 100
+TIP_JACKPOT = 150  # payout for "Großer Wurf"
+TIP_BAD_LUCK = 5  # tips lost in a row for "Wettpech"
 
 
 @dataclass
@@ -57,6 +59,10 @@ class PlayerProgress:
     last_care_week: object = None  # Monday of the latest care week
     care_pending: bool = False  # next own match is the first after a table care
     last_loss_day: object = None
+    bets: int = 0  # settled tips (won or lost)
+    bets_won: int = 0
+    bet_streak: int = 0  # tips won in a row
+    bet_miss_streak: int = 0  # tips lost in a row
     intercept_phases: int = 0  # attack phases without a goal of the opponent's defender
     badges: dict = field(default_factory=dict)  # key -> (match, datetime) of the first unlock
     badge_counts: Counter = field(default_factory=Counter)  # key -> times earned
@@ -174,10 +180,12 @@ def replay_history():
     ``badges``: list of (player_id, key, match, table_care, unlocked_at). Table care
     sessions are replayed in the same timeline as the matches.
     """
-    from ..models import Forecast, Match, Player, RatingSnapshot, TableCare
+    from ..models import Bet, Forecast, Match, Player, RatingSnapshot, TableCare
 
     matches = list(Match.objects.counted().order_by("ended_at", "id"))
     cares = list(TableCare.objects.order_by("done_at", "id"))
+    match_ids = {m.pk for m in matches}
+    bets = [b for b in Bet.objects.filter(status__in=[Bet.WON, Bet.LOST]).order_by("id") if b.match_id in match_ids]
     forecasts = dict(Forecast.objects.values_list("match_id", "p_blue"))
     active = set(Player.objects.filter(active=True).values_list("pk", flat=True))
     seen = set()  # players with at least one counted match so far
@@ -238,13 +246,58 @@ def replay_history():
                 "level_before": before, "level_after": level_for_xp(ps.xp), "earned_at": care.done_at,
             })
 
+    def tip(bet, match):
+        """A settled tip on ``match`` (the match is replayed just before)."""
+        pid = bet.player_id
+        ps = progress[pid]
+        won = bet.status == Bet.WON
+        ps.bets += 1
+        if won:
+            ps.bets_won += 1
+            ps.bet_streak += 1
+            ps.bet_miss_streak = 0
+        else:
+            ps.bet_streak = 0
+            ps.bet_miss_streak += 1
+        badge_xp = []
+        for badge in BADGES:
+            if badge.counter in ("bets", "bets_won", "bet_streak") and ps.counter(badge.counter) >= badge.target:
+                unlock(pid, badge.key, match, badge_xp)
+        if won and bet.chance < UPSET_BELOW:
+            unlock(pid, "tip_underdog", match, badge_xp)
+        if won and bet.payout >= TIP_JACKPOT:
+            unlock(pid, "tip_jackpot", match, badge_xp)
+        if ps.bet_miss_streak == TIP_BAD_LUCK:
+            unlock(pid, "tip_bad_luck", match, badge_xp)
+        if badge_xp:
+            gained = sum(item["xp"] for item in badge_xp)
+            before = level_for_xp(ps.xp)
+            ps.xp += gained
+            # The player may already have an entry for this match (the "Platz 1" award): extend it.
+            entry = next((e for e in reversed(xp_entries[-8:]) if e["player_id"] == pid and e["match"] is match), None)
+            if entry:
+                entry["xp"] += gained
+                entry["breakdown"] += [{"label": "Tipp", "xp": 0}] + badge_xp
+                entry["level_after"] = level_for_xp(ps.xp)
+            else:
+                xp_entries.append({
+                    "player_id": pid, "match": match, "care": None, "xp": gained,
+                    "breakdown": [{"label": "Tipp", "xp": 0}] + badge_xp,
+                    "level_before": before, "level_after": level_for_xp(ps.xp), "earned_at": match.ended_at,
+                })
+
+    by_id = {m.pk: m for m in matches}
     timeline = sorted(
-        [(m.ended_at, 0, m.pk, m) for m in matches] + [(c.done_at, 1, c.pk, c) for c in cares],
+        [(m.ended_at, 0, m.pk, m) for m in matches] + [(c.done_at, 1, c.pk, c) for c in cares]
+        + [(by_id[b.match_id].ended_at, 2, b.pk, b) for b in bets],
         key=lambda t: t[:3],
     )
     for *_, match in timeline:
         if isinstance(match, TableCare):
             table_care(match)
+            continue
+        if isinstance(match, Bet):
+            tip(match, by_id[match.match_id])
             continue
         facts = live_facts(match, events.get(match.pk, [])) if match.mode == Match.MODE_LIVE else None
         match_snaps = snaps.get(match.pk, {})

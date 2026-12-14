@@ -225,6 +225,13 @@ def rating_help(request):
     })
 
 
+def _spectator_awards(match, rewards):
+    """Badges that spectators earned with a tip on this match: [(player, award)]."""
+    others = [pid for pid, r in rewards.items() if pid not in match.lineup and r["awards"]]
+    players = Player.objects.in_bulk(others)
+    return [(players[pid], a) for pid in others for a in rewards[pid]["awards"]]
+
+
 @kicker_required
 def match_detail(request, pk):
     match = get_object_or_404(Match.objects.select_related(*_MATCH_RELATED), pk=pk)
@@ -267,6 +274,7 @@ def match_detail(request, pk):
             "events": state["events"] if state else [],
             "just_finished": request.GET.get("neu") == "1",
             "has_badges": any(r["awards"] for r in rewards.values()),
+            "spectator_awards": _spectator_awards(match, rewards),
             "check": forecast.match_check(match) if match.is_counted else None,
             "explained": bool(explained),
             "margin_factor": explain._factor(match) if explained else None,
