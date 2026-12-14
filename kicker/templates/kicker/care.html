@@ -12,7 +12,7 @@
     <ul class="k-care-tasks">{% for key, label, icon in tasks %}<li><span aria-hidden="true">{{ icon }}</span> {{ label }} <span class="k-care-tick">✓</span></li>{% endfor %}</ul>
     {% if can_withdraw %}
     <form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="withdraw">
-      <button class="k-btn-secondary" onclick="return confirm('Tischpflege wirklich zurücknehmen?')"><i class="fa-solid fa-rotate-left"></i> Zurücknehmen</button>
+      <button class="k-btn-secondary" data-confirm="Tischpflege wirklich zurücknehmen? Die Kickcoins und Badges dafür fallen weg." data-confirm-title="Zurücknehmen" data-confirm-ok="Zurücknehmen" data-confirm-danger><i class="fa-solid fa-rotate-left"></i> Zurücknehmen</button>
     </form>
     {% endif %}
     <p class="k-hint mb-0">Nächste Woche ab Montag ist der Tisch wieder dran.</p>

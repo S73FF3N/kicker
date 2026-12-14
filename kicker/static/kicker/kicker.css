@@ -711,3 +711,16 @@ a.k-care-teaser, a.k-care-teaser:visited { color: var(--k-text); }
 .k-colorpick { display: inline-flex; align-items: center; gap: 0.35rem; border: 1px solid var(--k-border); border-radius: 999px; padding: 0.25rem 0.7rem; cursor: pointer; white-space: nowrap; }
 .k-colorpick:has(input:checked) { border-color: var(--k-accent); background: rgba(244, 196, 48, 0.1); }
 .k-colorpick input { accent-color: var(--k-accent); margin: 0; }
+
+/* ---- confirmation modal ---- */
+.k-modal .modal-content { background: var(--k-surface); color: var(--k-text); border: 1px solid var(--k-border); border-radius: var(--k-radius); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
+.k-modal .modal-header, .k-modal .modal-footer { border-color: var(--k-border); }
+.k-modal .modal-title { font-size: 1.05rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; margin: 0; }
+.k-modal .k-confirm-text { font-size: 1.02rem; line-height: 1.45; }
+.k-modal .modal-footer { gap: 0.5rem; flex-wrap: nowrap; }
+.k-modal .modal-footer > * { margin: 0; }
+.k-modal .k-btn-big, .k-modal .k-btn-secondary { width: auto; padding: 0.55rem 1.1rem; font-size: 0.95rem; }
+.k-modal .k-confirm-ok.is-danger { background: #dc2626; border-color: #dc2626; color: #fff !important; box-shadow: 0 4px 0 #991b1b; }
+.modal-backdrop.show { opacity: 0.6; }
+.k-modal .modal-dialog { margin-left: 1rem; margin-right: 1rem; }
+@media (min-width: 576px) { .k-modal .modal-dialog { margin-left: auto; margin-right: auto; } }

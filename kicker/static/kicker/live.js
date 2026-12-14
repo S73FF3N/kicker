@@ -166,8 +166,10 @@
             class: "k-swap-btn",
             disabled: !t.can_swap,
             title: t.swap_hint || "",
-            onclick: () => {
-              if (confirm(`${t.label} wechselt jetzt die Positionen?`)) call("wechsel/", { team });
+            onclick: async () => {
+              if (await kickerConfirm({ title: "Wechseln", text: `${t.label} wechselt jetzt die Positionen?`, ok: "Wechseln" })) {
+                call("wechsel/", { team });
+              }
             },
           },
           [icon("fa-arrows-rotate"), document.createTextNode(" Wechseln")]
@@ -319,9 +321,11 @@
       const msg = tie
         ? `Spiel beim Stand von ${state.score.blue}:${state.score.red} beenden? Unentschieden werden nicht gewertet.`
         : `Spiel beim Stand von ${state.score.blue}:${state.score.red} vorzeitig beenden? Es zählt wie ein normales Spiel.`;
-      if (confirm(msg)) await call("beenden/");
+      if (await kickerConfirm({ title: "Spiel beenden", text: msg, ok: "Beenden" })) await call("beenden/");
     } else if (action === "abort") {
-      if (confirm("Spiel abbrechen und komplett löschen?")) await call("abbrechen/");
+      if (await kickerConfirm({ title: "Spiel abbrechen", text: "Spiel abbrechen und komplett löschen?", ok: "Abbrechen und löschen", cancel: "Weiterspielen", danger: true })) {
+        await call("abbrechen/");
+      }
     }
   });
 

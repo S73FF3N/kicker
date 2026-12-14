@@ -26,7 +26,7 @@
     <form method="post" action="{% url 'kicker:match_confirm' match.pk %}">{% csrf_token %}<button class="btn btn-success btn-sm"><i class="fa-solid fa-check"></i> Ergebnis stimmt</button></form>
     {% endif %}
     {% if can_withdraw %}
-    <form method="post" action="{% url 'kicker:match_withdraw' match.pk %}" onsubmit="return confirm('Ergebnis zurückziehen? Das Spiel wird gelöscht.')">{% csrf_token %}<button class="btn btn-outline-light btn-sm"><i class="fa-solid fa-rotate-left"></i> Zurückziehen</button></form>
+    <form method="post" action="{% url 'kicker:match_withdraw' match.pk %}" data-confirm="Ergebnis zurückziehen? Das Spiel wird gelöscht." data-confirm-title="Zurückziehen" data-confirm-ok="Zurückziehen" data-confirm-danger>{% csrf_token %}<button class="btn btn-outline-light btn-sm"><i class="fa-solid fa-rotate-left"></i> Zurückziehen</button></form>
     {% endif %}
   </div>
   {% if can_confirm and match.confirmation == 'pending' %}
@@ -153,7 +153,7 @@
 <div class="k-actions">
   <a class="k-btn-big" href="{% url 'kicker:new_match' %}"><i class="fa-solid fa-rotate-right"></i> Neues Spiel</a>
   {% if request.user.is_staff %}
-  <form method="post" action="{% url 'kicker:match_delete' match.pk %}" onsubmit="return confirm('Spiel wirklich löschen? Die Ratings werden neu berechnet.')">{% csrf_token %}
+  <form method="post" action="{% url 'kicker:match_delete' match.pk %}" data-confirm="Spiel wirklich löschen? Die Ratings werden neu berechnet." data-confirm-title="Spiel löschen" data-confirm-ok="Löschen" data-confirm-danger>{% csrf_token %}
     <button class="k-btn-secondary k-btn-danger"><i class="fa-solid fa-trash"></i> Löschen</button>
   </form>
   {% endif %}

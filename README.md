@@ -263,6 +263,15 @@ Spiele lassen sich im Django-Admin bearbeiten oder löschen (inkl. einzelner Tor
 Staff-User haben außerdem einen „Löschen“-Button auf der Spielseite.
 Manuell neu berechnen (Ratings, XP, Badges): `python manage.py kicker_recompute`.
 
+## Bestätigungsdialoge
+
+Rückfragen laufen über ein eigenes Modal (`kicker/static/kicker/confirm.js`, in `base.html` geladen), nicht über das `confirm()` des Browsers.
+
+- **In Templates:** `data-confirm="Frage?"` an ein `<form>` oder an einen Submit-Button schreiben. Optional sind `data-confirm-title`, `data-confirm-ok` (Beschriftung des OK-Buttons) und `data-confirm-danger` (roter Button). Name und Wert des geklickten Buttons bleiben erhalten.
+- **In JavaScript:** `if (await kickerConfirm({ title, text, ok, cancel, danger })) …`
+- **Wo nachgefragt wird:** überall, wo Kickcoins abgebucht werden, und bei allem, was löscht oder zurücknimmt.
+- **Test:** Er schlägt fehl, sobald irgendwo wieder ein natives `confirm(` auftaucht.
+
 ## Lokale Entwicklung
 
 ```bash

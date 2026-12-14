@@ -23,8 +23,8 @@
       <div class="small">{% if c.status == "active" %}✅ Alle haben zugesagt – das nächste gemeinsame Spiel in dieser Aufstellung entscheidet.{% else %}Zugesagt: {{ c.accepted_names|join:", " }}{% endif %}</div>
     </div>
     <div class="k-wager-actions">
-      {% if c.can_accept %}<form method="post">{% csrf_token %}<input type="hidden" name="challenge" value="{{ c.pk }}"><button name="action" value="accept" class="k-shop-btn is-buy">Annehmen (−{{ c.stake }} 🪙)</button></form>{% endif %}
-      {% if c.can_decline %}<form method="post">{% csrf_token %}<input type="hidden" name="challenge" value="{{ c.pk }}"><button name="action" value="decline" class="k-shop-btn">{% if me.pk == c.created_by_id %}Zurückziehen{% else %}Ablehnen{% endif %}</button></form>{% endif %}
+      {% if c.can_accept %}<form method="post">{% csrf_token %}<input type="hidden" name="challenge" value="{{ c.pk }}"><button name="action" value="accept" class="k-shop-btn is-buy" data-confirm="Herausforderung annehmen? {{ c.stake }} Kickcoins werden sofort abgebucht. Gewinnt dein Team, bekommst du {{ c.stake|add:c.stake }} zurück." data-confirm-title="Annehmen" data-confirm-ok="Für {{ c.stake }} 🪙 annehmen">Annehmen (−{{ c.stake }} 🪙)</button></form>{% endif %}
+      {% if c.can_decline %}<form method="post">{% csrf_token %}<input type="hidden" name="challenge" value="{{ c.pk }}"><button name="action" value="decline" class="k-shop-btn" data-confirm="{% if me.pk == c.created_by_id %}Herausforderung zurückziehen?{% else %}Herausforderung ablehnen?{% endif %} Alle bekommen ihren Einsatz zurück." data-confirm-title="{% if me.pk == c.created_by_id %}Zurückziehen{% else %}Ablehnen{% endif %}" data-confirm-ok="{% if me.pk == c.created_by_id %}Zurückziehen{% else %}Ablehnen{% endif %}" data-confirm-danger>{% if me.pk == c.created_by_id %}Zurückziehen{% else %}Ablehnen{% endif %}</button></form>{% endif %}
       {% if c.start and c.mine %}<a class="k-shop-btn is-buy" href="{% url 'kicker:new_match' %}?{{ c.start }}"><i class="fa-solid fa-play"></i> Starten</a>{% endif %}
     </div>
   </div>
@@ -42,7 +42,7 @@
         {% include "kicker/partials/field.html" with f=challenge_form.stake %}
       </div>
       <p class="k-hint">Jeder der vier zahlt den Einsatz beim Zusagen, du sofort. Das Siegerteam teilt sich den Topf, also bekommt jeder Sieger den doppelten Einsatz. Wird nicht innerhalb von {{ challenge_days }} Tagen gespielt oder lehnt jemand ab, gibt es alles zurück. Mitmachen kann nur, wer ein Konto hat.</p>
-      <button class="k-btn-secondary"><i class="fa-solid fa-paper-plane"></i> Herausfordern</button>
+      <button class="k-btn-secondary" data-confirm="Herausforderung verschicken? Dein Einsatz wird sofort abgebucht und kommt zurück, falls nicht gespielt wird." data-confirm-title="Herausfordern" data-confirm-ok="Herausfordern"><i class="fa-solid fa-paper-plane"></i> Herausfordern</button>
     </form>
   </details>
   {% endif %}
@@ -73,7 +73,7 @@
         {% include "kicker/partials/field.html" with f=bounty_form.amount %}
       </div>
       <p class="k-hint">Wer den Spieler als Erstes schlägt, kassiert: Das Siegerteam teilt sich das Kopfgeld. Hält der Spieler {{ bounty_days }} Tage durch, bekommst du es zurück.</p>
-      <button class="k-btn-secondary"><i class="fa-solid fa-crosshairs"></i> Aussetzen</button>
+      <button class="k-btn-secondary" data-confirm="Kopfgeld aussetzen? Der Betrag wird sofort abgebucht. Hält der Spieler {{ bounty_days }} Tage durch, bekommst du ihn zurück." data-confirm-title="Kopfgeld aussetzen" data-confirm-ok="Aussetzen"><i class="fa-solid fa-crosshairs"></i> Aussetzen</button>
     </form>
   </details>
   {% endif %}

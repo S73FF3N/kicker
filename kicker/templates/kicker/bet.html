@@ -32,7 +32,7 @@
   {% else %}
   <label class="form-label mt-3" for="bet-stake">Einsatz ({{ min_stake }}–{{ max_stake }} 🪙)</label>
   <input id="bet-stake" class="form-control" type="number" name="stake" min="{{ min_stake }}" max="{{ max_stake }}" value="10" required>
-  <button class="k-btn-big w-100 mt-3"><i class="fa-solid fa-dice"></i> Tipp abgeben</button>
+  <button class="k-btn-big w-100 mt-3" data-confirm="Tipp abgeben? Der Einsatz wird sofort abgebucht. Ändern kann man einen Tipp nicht." data-confirm-title="Tippen" data-confirm-ok="Tipp abgeben"><i class="fa-solid fa-dice"></i> Tipp abgeben</button>
   {% endif %}
   <p class="k-hint mb-0 mt-2">Die Quote kommt aus den aktuellen Ratings: Auf den Außenseiter zu tippen bringt mehr. Tippen geht bis zum ersten Tor, nur für Zuschauer und einmal pro Spiel. Wird das Spiel abgebrochen, gibt es den Einsatz zurück.</p>
 </form>

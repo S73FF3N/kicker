@@ -37,7 +37,7 @@
   {% if me %}
   <form method="post">{% csrf_token %}<input type="hidden" name="action" value="motto"><input type="hidden" name="anchor" value="spruch">
     <input class="form-control" name="motto" maxlength="{{ motto_max }}" value="{{ me.motto }}" placeholder="z. B. Bandenkönig seit 2026">
-    <button class="k-btn-secondary mt-2"><i class="fa-solid fa-comment"></i> Spruch speichern</button>
+    <button class="k-btn-secondary mt-2" data-confirm="Spruch speichern? Das kostet {% if motto_unlocked %}{{ motto_change_price }}{% else %}{{ motto_price }}{% endif %} Kickcoins. Einen leeren Spruch zu speichern (entfernen) ist kostenlos." data-confirm-title="Profil-Spruch" data-confirm-ok="Speichern"><i class="fa-solid fa-comment"></i> Spruch speichern</button>
   </form>
   {% endif %}
 </section>
@@ -53,7 +53,7 @@
       {% endfor %}
       {% if name_color_unlocked %}<label class="k-colorpick"><input type="radio" name="name_color" value=""{% if not worn.name_color %} checked{% endif %}><span>Standard</span></label>{% endif %}
     </div>
-    <button class="k-btn-secondary mt-2"><i class="fa-solid fa-palette"></i> {% if name_color_unlocked %}Farbe speichern{% else %}Für {{ name_color_price }} 🪙 freischalten{% endif %}</button>
+    <button class="k-btn-secondary mt-2"{% if not name_color_unlocked %} data-confirm="Namensfarbe für {{ name_color_price }} Kickcoins freischalten? Danach kannst du die Farbe kostenlos wechseln." data-confirm-title="Namensfarbe" data-confirm-ok="Für {{ name_color_price }} 🪙 freischalten"{% endif %}><i class="fa-solid fa-palette"></i> {% if name_color_unlocked %}Farbe speichern{% else %}Für {{ name_color_price }} 🪙 freischalten{% endif %}</button>
   </form>
   {% endif %}
 </section>
