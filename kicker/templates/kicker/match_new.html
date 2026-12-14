@@ -31,6 +31,8 @@
     </details>
     <p class="k-hint mb-0">Sobald ein Team 5 Tore auf dem Spielstand hat, wechselt es automatisch die Positionen. Das zurückliegende Team darf vorher wechseln, sobald der Gegner 5 Tore hat.</p>
   </div>
+  {% if origin_hint %}<div class="k-card k-proof-hint">🪙 {{ origin_hint }}</div>{% endif %}
+  {{ form.quelle }}
   <div class="k-card k-stakes" data-stakes="{% url 'kicker:api_stakes' %}" hidden>
     <h2 class="k-card-title">Worum es geht</h2>
     <div data-stakes-body></div>

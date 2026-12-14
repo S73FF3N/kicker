@@ -54,7 +54,7 @@
         {% endif %}
         {% if row.reward %}
         <div class="k-reward">
-          <span class="k-xp-chip">+{{ row.reward.xp }} XP</span>
+          <span class="k-xp-chip">+{{ row.reward.xp }} XP</span>{% if row.reward.coins %} <span class="k-coin-chip" title="Kickcoins aus diesem Spiel">+{{ row.reward.coins }} 🪙</span>{% endif %}
           {% if row.reward.level_up %}<span class="k-levelup-chip">⬆ Level {{ row.reward.level }} · {{ row.reward.title }}</span>{% endif %}
           {% for a in row.reward.awards %}{% if not a.badge.private or row.player.pk == request.user.kicker_player.pk %}<span class="k-mini-badge" title="{{ a.badge.name }}{% if a.repeat %} ({{ a.count }}×){% endif %}: {{ a.badge.description }}">{{ a.badge.icon }}{% if a.repeat %}<sup>{{ a.count }}</sup>{% endif %}</span>{% endif %}{% endfor %}
         </div>

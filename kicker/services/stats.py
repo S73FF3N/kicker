@@ -488,6 +488,9 @@ def match_rewards(match):
     """
     from ..gamification import BADGES_BY_KEY, title_for_level
 
+    from .coins import match_coins
+
+    earned = match_coins(match)
     rewards = {}
     for entry in match.xp_entries.all():
         awards = [
@@ -503,5 +506,6 @@ def match_rewards(match):
             "title": title_for_level(entry.level_after),
             "badges": badges,
             "awards": awards,
+            "coins": earned.get(entry.player_id, 0),
         }
     return rewards

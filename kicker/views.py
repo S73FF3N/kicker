@@ -23,8 +23,9 @@ from .models import Match, Player, Season
 from . import avatar as avatar_service
 from .services import export
 from .services import matches as match_service
-from .services import explain, forecast, matchmaker, roles, stats
+from .services import coins, explain, forecast, matchmaker, roles, stats
 from .services.lineup import RuleError
+from .templatetags.kicker_origin import read_token as read_origin_token
 from .services.rating import MU, SIGMA, margin_factor
 from .services.teams import win_probability
 
@@ -44,6 +45,7 @@ def dashboard(request):
         progress = {
             "level": level_info(stats.player_xp([me.pk]).get(me.pk, 0)),
             "next_badges": stats.badge_progress(me)[:2],
+            "coins": coins.balance(me),
         }
     return render(
         request,
@@ -70,15 +72,38 @@ def new_match(request):
     # The matchmaker links here with the line-up (and a head start) as query parameters.
     fields = NewMatchForm.lineup_fields + ("head_start_blue", "head_start_red")
     prefill = {f: request.GET[f] for f in fields if request.GET.get(f, "").isdigit()}
+    if request.GET.get("quelle"):
+        prefill["quelle"] = request.GET["quelle"]
     form = NewMatchForm(request.POST or None, initial=prefill)
     if request.method == "POST" and form.is_valid():
+        data = dict(form.cleaned_data)
+        token = data.pop("quelle", "")
+        ids = [data[f].pk for f in NewMatchForm.lineup_fields]
+        origin, proof_player = read_origin_token(token, ids) if token else ("", None)
         try:
-            match = match_service.create_live_match(user=request.user, **form.cleaned_data)
+            match = match_service.create_live_match(user=request.user, origin=origin,
+                                                    proof_player_id=proof_player, **data)
         except RuleError as exc:
             form.add_error(None, str(exc))
         else:
             return redirect("kicker:live", match.pk)
-    return render(request, "kicker/match_new.html", {"form": form})
+    return render(request, "kicker/match_new.html", {"form": form, "origin_hint": _origin_hint(prefill)})
+
+
+def _origin_hint(prefill):
+    """Tell the players about the Kickcoin bonus of a matchmaker suggestion."""
+    try:
+        ids = [int(prefill[f]) for f in NewMatchForm.lineup_fields]
+    except (KeyError, ValueError):
+        return ""
+    origin, proof = read_origin_token(prefill.get("quelle", ""), ids) if prefill.get("quelle") else ("", None)
+    if origin == Match.ORIGIN_PROOF:
+        player = Player.objects.filter(pk=proof).first()
+        return (f"Bewährungsprobe: {player} bekommt +{coins.COIN_PROOF} Kickcoins, "
+                f"die anderen +{coins.COIN_PROOF_OTHERS} – solange die Aufstellung so bleibt.")
+    if origin == Match.ORIGIN_QUEUE:
+        return f"Spiel aus dem Matchmaker-Spielplan: +{coins.COIN_QUEUE} Kickcoins für alle – solange die Aufstellung so bleibt."
+    return ""
 
 
 @kicker_required
@@ -451,6 +476,12 @@ def player_detail(request, pk):
     profile["tailwind"] = matchmaker.player_tailwind(player) if viewer and viewer.pk == player.pk else None
     profile["season_titles"] = stats.season_titles(player)
     profile["spread"] = explain.current_spread(player)
+    profile["coins"] = coins.balance(player)
+    if viewer and viewer.pk == player.pk:
+        book = coins.ledger(player)
+        profile["coin_ledger"], profile["coin_ledger_more"] = book[:10], book[10:]
+        profile["coin_rules"] = coins.RULES
+        profile["coin_daily_limit"] = coins.DAILY_MATCH_LIMIT
     history = explain.player_history(player)
     profile["rating_log"], profile["rating_log_more"] = history[:8], history[8:]
     return render(request, "kicker/player_detail.html", profile)

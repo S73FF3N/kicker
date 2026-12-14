@@ -374,12 +374,15 @@ def replay_history():
 
 @transaction.atomic
 def recompute_progress():
-    from ..models import PlayerBadge, XPEntry
+    from ..models import CoinEntry, PlayerBadge, XPEntry
+    from .coins import build_entries
 
     progress, xp_entries, unlocked = replay_history()
     XPEntry.objects.all().delete()
     PlayerBadge.objects.all().delete()
+    CoinEntry.objects.all().delete()
     XPEntry.objects.bulk_create(XPEntry(**entry) for entry in xp_entries)
+    CoinEntry.objects.bulk_create(CoinEntry(**entry) for entry in build_entries(xp_entries))
     PlayerBadge.objects.bulk_create(
         PlayerBadge(
             player_id=pid, key=key, match=match, unlocked_at=at,

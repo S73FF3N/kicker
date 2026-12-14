@@ -12,7 +12,7 @@
   </div>
 </header>
 
-<div class="k-card">{% include "kicker/partials/level.html" with lv=level %}</div>
+<div class="k-card">{% include "kicker/partials/level.html" with lv=level coins=coins %}</div>
 
 <div class="k-stats">
   <div class="k-stat"><span class="k-stat-value">{{ rating }}</span><span class="k-stat-label">Rating{% if provisional %} (vorläufig){% endif %}</span></div>
@@ -154,6 +154,30 @@
   </div>
   {% else %}<p class="k-empty">Noch keine Badges – das erste gibt es schon fürs erste Spiel.</p>{% endif %}
 </section>
+
+{% if coin_rules %}
+<section class="k-card k-coin-card">
+  <header class="k-card-head"><h2>Kickcoin-Konto</h2><span class="k-coin-balance">🪙 {{ coins }}</span></header>
+  {% if coin_ledger %}
+  <ol class="k-rating-log">
+    {% for row in coin_ledger %}{% include "kicker/partials/coin_row.html" %}{% endfor %}
+  </ol>
+  {% if coin_ledger_more %}
+  <details class="k-rating-log-more">
+    <summary>Ältere Buchungen ({{ coin_ledger_more|length }})</summary>
+    <ol class="k-rating-log">{% for row in coin_ledger_more %}{% include "kicker/partials/coin_row.html" %}{% endfor %}</ol>
+  </details>
+  {% endif %}
+  {% else %}<p class="k-empty">Noch keine Kickcoins – das erste Spiel bringt welche.</p>{% endif %}
+  <details class="k-coin-rules">
+    <summary>So verdienst du Kickcoins</summary>
+    <table class="k-explain-table">
+      {% for label, amount in coin_rules %}<tr><th>{{ label }}</th><td>{{ amount }}</td></tr>{% endfor %}
+    </table>
+    <p class="k-hint mb-0">Kickcoins fürs Spielen gibt es für die ersten {{ coin_daily_limit }} Spiele eines Tages. Wie XP werden sie bei Korrekturen neu berechnet. Nur du siehst dein Kontobuch.</p>
+  </details>
+</section>
+{% endif %}
 
 {% if rating_log %}
 <section class="k-card">

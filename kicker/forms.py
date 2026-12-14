@@ -52,6 +52,7 @@ class NewMatchForm(_LineupMixin, forms.Form):
     )
     head_start_blue = forms.IntegerField(label="Vorgabe Weiß", min_value=0, max_value=4, initial=0, required=False)
     head_start_red = forms.IntegerField(label="Vorgabe Schwarz", min_value=0, max_value=4, initial=0, required=False)
+    quelle = forms.CharField(required=False, widget=forms.HiddenInput)  # signed matchmaker origin
 
     def clean(self):
         cleaned = super().clean()

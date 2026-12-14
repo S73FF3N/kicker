@@ -95,7 +95,7 @@
       </div>
       <div class="k-queue-actions">
         <a class="k-btn-secondary k-btn-small" href="{{ g.analyse_url }}"><i class="fa-solid fa-magnifying-glass-chart"></i> Analyse</a>
-        {% include "kicker/partials/start_link.html" with pr=g.start label="Starten" %}
+        {% include "kicker/partials/start_link.html" with pr=g.start label="Starten" source="queue" %}
       </div>
     </li>
     {% endfor %}

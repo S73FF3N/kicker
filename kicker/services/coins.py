@@ -1,0 +1,153 @@
+"""Kickcoins, the in-game currency.
+
+Like XP, Kickcoins are derived from the match history and rebuilt by
+``recompute_all``; nothing can be spent yet. Sources:
+
+* **Spielen** - per counted match 3, a win +2, the first match of the day +2
+  (only the first ``DAILY_MATCH_LIMIT`` matches of a day), and 10 x the new
+  level on every level-up.
+* **Badges** - a new badge 10 / 25 / 50 (common / rare / epic), a repeat of a
+  repeatable badge 2 / 5 / 10.
+* **Für die Liga** - recording a match live +2 (whoever operated the live
+  screen), confirming a result someone else entered +1, a new pairing +3,
+  playing a matchmaker "Bewährungsprobe" +10 for the challenged player (+2 for
+  the other three) and a game from the matchmaker queue +2 for everyone.
+"""
+
+from collections import defaultdict
+
+from django.utils import timezone
+
+from ..gamification import BADGES_BY_KEY
+
+COIN_MATCH = 3
+COIN_WIN = 2
+COIN_FIRST_OF_DAY = 2
+COIN_PER_LEVEL = 10  # x the level reached
+COIN_BADGE_NEW = {"common": 10, "rare": 25, "epic": 50}
+COIN_BADGE_REPEAT = {"common": 2, "rare": 5, "epic": 10}
+COIN_LIVE_RECORDED = 2
+COIN_CONFIRMED = 1
+COIN_NEW_PAIRING = 3
+COIN_PROOF = 10
+COIN_PROOF_OTHERS = 2
+COIN_QUEUE = 2
+DAILY_MATCH_LIMIT = 5
+
+PLAY, LEVEL, BADGE, LEAGUE = "play", "level", "badge", "league"
+
+RULES = [  # for the explanation in the profile
+    ("Gewertetes Spiel", f"{COIN_MATCH}"),
+    ("Sieg", f"+{COIN_WIN}"),
+    ("Erstes Spiel des Tages", f"+{COIN_FIRST_OF_DAY}"),
+    ("Level-Aufstieg", f"{COIN_PER_LEVEL} × neues Level"),
+    ("Neues Badge (gewöhnlich / selten / episch)", "{common} / {rare} / {epic}".format(**COIN_BADGE_NEW)),
+    ("Badge wiederholt", "{common} / {rare} / {epic}".format(**COIN_BADGE_REPEAT)),
+    ("Spiel live erfasst (wer den Live-Bildschirm bedient)", f"+{COIN_LIVE_RECORDED}"),
+    ("Ergebnis eines anderen bestätigt", f"+{COIN_CONFIRMED}"),
+    ("Neue Paarung (erstes Spiel mit einem Partner)", f"+{COIN_NEW_PAIRING}"),
+    ("Bewährungsprobe des Matchmakers gespielt", f"+{COIN_PROOF} (Mitspieler +{COIN_PROOF_OTHERS})"),
+    ("Spiel aus dem Matchmaker-Spielplan", f"+{COIN_QUEUE}"),
+]
+
+
+def build_entries(xp_entries):
+    """CoinEntry field dicts from the replayed XP entries (see progress.replay_history)."""
+    from ..models import Match, Player
+
+    user_player = dict(Player.objects.exclude(user=None).values_list("user_id", "pk"))
+    entries = []
+
+    def add(pid, match, kind, reason, amount, at):
+        entries.append({"player_id": pid, "match": match, "kind": kind, "reason": reason,
+                        "amount": amount, "earned_at": at})
+
+    per_day = defaultdict(int)  # (player, local date) -> counted matches so far
+    for e in xp_entries:
+        pid, match, at = e["player_id"], e["match"], e["earned_at"]
+        labels = {item["label"] for item in e["breakdown"]}
+        if "Spiel" in labels:  # the player took part (not only the "Platz 1" award)
+            day = timezone.localtime(at).date()
+            per_day[pid, day] += 1
+            if per_day[pid, day] <= DAILY_MATCH_LIMIT:
+                add(pid, match, PLAY, "Spiel", COIN_MATCH, at)
+                if "Sieg" in labels:
+                    add(pid, match, PLAY, "Sieg", COIN_WIN, at)
+                if "Erstes Spiel des Tages" in labels:
+                    add(pid, match, PLAY, "Erstes Spiel des Tages", COIN_FIRST_OF_DAY, at)
+            elif per_day[pid, day] == DAILY_MATCH_LIMIT + 1:
+                add(pid, match, PLAY, f"Tageslimit: ab dem {DAILY_MATCH_LIMIT + 1}. Spiel keine Spiel-Kickcoins", 0, at)
+        for item in e["breakdown"]:
+            key = item.get("badge")
+            if not key:
+                continue
+            badge = BADGES_BY_KEY[key]
+            if item.get("repeat"):
+                add(pid, match, BADGE, f"Badge {badge.name} ({item['count']}×)", COIN_BADGE_REPEAT[badge.rarity], at)
+            else:
+                add(pid, match, BADGE, f"Badge {badge.name} (neu)", COIN_BADGE_NEW[badge.rarity], at)
+            if key == "first_contact":
+                add(pid, match, LEAGUE, "Neue Paarung", COIN_NEW_PAIRING, at)
+        for level in range(e["level_before"] + 1, e["level_after"] + 1):
+            add(pid, match, LEVEL, f"Level {level} erreicht", COIN_PER_LEVEL * level, at)
+
+    for match in Match.objects.counted().order_by("ended_at", "id"):
+        at = match.ended_at
+        if match.mode == Match.MODE_LIVE and match.created_by_id in user_player:
+            add(user_player[match.created_by_id], match, LEAGUE, "Spiel live erfasst", COIN_LIVE_RECORDED, at)
+        if (match.confirmed_by_id in user_player and match.confirmed_by_id != match.created_by_id):
+            add(user_player[match.confirmed_by_id], match, LEAGUE, "Ergebnis bestätigt", COIN_CONFIRMED,
+                match.confirmed_at or at)
+        if match.origin == Match.ORIGIN_PROOF and match.proof_player_id in match.lineup:
+            for pid in match.lineup:
+                if pid == match.proof_player_id:
+                    add(pid, match, LEAGUE, "Bewährungsprobe gespielt", COIN_PROOF, at)
+                else:
+                    add(pid, match, LEAGUE, "Bei einer Bewährungsprobe mitgespielt", COIN_PROOF_OTHERS, at)
+        elif match.origin == Match.ORIGIN_QUEUE:
+            for pid in match.lineup:
+                add(pid, match, LEAGUE, "Spiel aus dem Matchmaker-Spielplan", COIN_QUEUE, at)
+    return entries
+
+
+def balances(player_ids=None):
+    """player_id -> Kickcoins."""
+    from django.db.models import Sum
+
+    from ..models import CoinEntry
+
+    qs = CoinEntry.objects.all()
+    if player_ids is not None:
+        qs = qs.filter(player_id__in=player_ids)
+    return {r["player_id"]: r["total"] or 0 for r in qs.values("player_id").annotate(total=Sum("amount"))}
+
+
+def balance(player):
+    return balances([player.pk]).get(player.pk, 0)
+
+
+def match_coins(match):
+    """player_id -> Kickcoins earned in this match."""
+    from django.db.models import Sum
+
+    return {r["player_id"]: r["total"] for r in
+            match.coin_entries.values("player_id").annotate(total=Sum("amount"))}
+
+
+def ledger(player, limit=None):
+    """[{match, earned_at, total, items}] newest first, one group per match."""
+    from ..models import CoinEntry
+
+    groups = {}
+    qs = CoinEntry.objects.filter(player=player).select_related(
+        "match", "match__blue_defender", "match__blue_attacker", "match__red_defender", "match__red_attacker",
+    ).order_by("-earned_at", "-id")
+    for entry in qs:
+        key = entry.match_id or f"e{entry.pk}"
+        group = groups.setdefault(key, {"match": entry.match, "earned_at": entry.earned_at, "total": 0, "items": []})
+        group["total"] += entry.amount
+        group["items"].append(entry)
+    rows = list(groups.values())
+    for row in rows:
+        row["items"].reverse()  # in the order they were earned
+    return rows[:limit] if limit else rows

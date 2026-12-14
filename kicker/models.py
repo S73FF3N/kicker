@@ -144,6 +144,15 @@ class Match(models.Model):
     )
     confirmed_at = models.DateTimeField("Bestätigt/abgelehnt am", null=True, blank=True)
     dispute_reason = models.CharField("Grund der Ablehnung", max_length=200, blank=True)
+    # Started from a matchmaker suggestion (earns Kickcoins).
+    ORIGIN_PROOF = "proof"
+    ORIGIN_QUEUE = "queue"
+    ORIGIN_CHOICES = [("", "–"), (ORIGIN_PROOF, "Bewährungsprobe"), (ORIGIN_QUEUE, "Matchmaker-Spielplan")]
+    origin = models.CharField("Herkunft", max_length=10, choices=ORIGIN_CHOICES, blank=True, default="")
+    proof_player = models.ForeignKey(
+        Player, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+        verbose_name="Bewährungsprobe für",
+    )
 
     objects = MatchQuerySet.as_manager()
 
@@ -421,6 +430,25 @@ class XPEntry(models.Model):
 
     def __str__(self):
         return f"{self.player} +{self.xp} XP"
+
+
+class CoinEntry(models.Model):
+    """Kickcoins a player earned (one row per reason). Fully derived; rebuilt on demand."""
+
+    player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="coin_entries")
+    match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="coin_entries", null=True, blank=True)
+    kind = models.CharField("Art", max_length=20)
+    reason = models.CharField("Grund", max_length=120)
+    amount = models.IntegerField("Kickcoins")
+    earned_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["earned_at", "id"]
+        verbose_name = "Kickcoin-Buchung"
+        verbose_name_plural = "Kickcoin-Buchungen"
+
+    def __str__(self):
+        return f"{self.player} {self.amount:+d} ({self.reason})"
 
 
 class Forecast(models.Model):

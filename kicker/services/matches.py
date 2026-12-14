@@ -69,7 +69,7 @@ def _sync_score(match, state):
 
 # --------------------------------------------------------------------- create
 def create_live_match(*, blue_defender, blue_attacker, red_defender, red_attacker, target_score, user,
-                      head_start_blue=0, head_start_red=0):
+                      head_start_blue=0, head_start_red=0, origin="", proof_player_id=None):
     head_start_blue, head_start_red = head_start_blue or 0, head_start_red or 0
     if head_start_blue and head_start_red:
         raise lineup.RuleError("Nur ein Team kann eine Vorgabe bekommen.")
@@ -90,6 +90,8 @@ def create_live_match(*, blue_defender, blue_attacker, red_defender, red_attacke
         score_blue=head_start_blue,
         score_red=head_start_red,
         created_by=user,
+        origin=origin,
+        proof_player_id=proof_player_id,
     )
 
 

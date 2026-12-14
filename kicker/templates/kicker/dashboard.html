@@ -12,7 +12,7 @@
 
 {% if progress %}
 <a class="k-card k-progress-card" href="{% url 'kicker:player' me.pk %}">
-  {% include "kicker/partials/level.html" with lv=progress.level %}
+  {% include "kicker/partials/level.html" with lv=progress.level coins=progress.coins %}
   {% if progress.next_badges %}
   <div class="k-next-badges">
     <div class="k-next-title">Als Nächstes</div>
@@ -69,7 +69,7 @@
     <span class="k-team k-team-blue">{{ proof.blue_players.0.display_name }} &amp; {{ proof.blue_players.1.display_name }}</span>
     <span class="k-score">{{ proof.lineup.blue_percent }}<span class="k-colon">:</span>{{ proof.lineup.red_percent }}</span>
     <span class="k-team k-team-red">{{ proof.red_players.0.display_name }} &amp; {{ proof.red_players.1.display_name }}</span>
-    {% include "kicker/partials/start_link.html" with pr=proof.start label="Starten" %}
+    {% include "kicker/partials/start_link.html" with pr=proof.start label="Starten" source="proof" proof_player=proof.player %}
   </div>
 </section>
 {% endif %}

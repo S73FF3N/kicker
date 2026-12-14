@@ -130,6 +130,22 @@ Statistiken, wie gut jemand in der Verteidigung und im Angriff spielt. Grundlage
 - **Vor dem Spiel:** Beim Anlegen eines Spiels und im Live-Spiel steht für jeden Spieler, was ein Sieg bzw. eine Niederlage bringen würde.
 - **Korrekturen:** Die erste berechnete Änderung jedes Spiels wird gespeichert (`RatingOrigin`). Ändert sie sich später durch eine Korrektur, nennt die Ergebnisseite den ursprünglichen Wert.
 
+## Kickcoins
+
+Die Ingame-Währung. Wie XP wird sie aus der Spielhistorie abgeleitet (`CoinEntry`, `kicker/services/coins.py`) und von `kicker_recompute` neu aufgebaut. Ausgeben kann man sie noch nicht.
+
+- **Spielen:** gewertetes Spiel 3, Sieg +2, erstes Spiel des Tages +2. Das gilt nur für die ersten 5 Spiele pro Tag. Jeder Level-Aufstieg bringt 10 × das neue Level.
+- **Badges:** Ein neues Badge bringt 10 / 25 / 50 (gewöhnlich / selten / episch), eine Wiederholung 2 / 5 / 10.
+- **Für die Liga:**
+  - Spiel live erfasst: +2 für den Account, der das Spiel angelegt hat.
+  - Ergebnis eines anderen bestätigt: +1.
+  - Neue Paarung: +3.
+  - Bewährungsprobe des Matchmakers: +10 für den geforderten Spieler, +2 für die anderen drei.
+  - Spiel aus dem Matchmaker-Spielplan: +2 für alle.
+- **Herkunft:** Die „Starten“-Links des Matchmakers tragen ein signiertes Token (`quelle`), das einen Tag gilt. Den Bonus gibt es nur, wenn genau diese vier Spieler antreten.
+- **Nur bestätigte Spiele:** Kickcoins gibt es nur für Spiele, die bestätigt sind und zählen.
+- **Anzeige:** Der Kontostand steht in der Level-Zeile auf der Startseite und im Profil. Die Ergebnisseite zeigt `+N 🪙` je Spieler. Im eigenen Profil gibt es das „Kickcoin-Konto“ mit allen Buchungen und den Regeln.
+
 ## Stangen und Block
 
 Jeder Spieler bedient zwei Stangen: hinten Torwart und Verteidiger, vorne Mittelfeld und Sturm.

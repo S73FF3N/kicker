@@ -1,0 +1,9 @@
+<li>
+  {% if row.match %}<a href="{% url 'kicker:match' row.match.pk %}" class="k-rating-log-link">{% else %}<div class="k-rating-log-link">{% endif %}
+    <span class="k-rating-log-main">
+      <span class="k-rating-log-reason">{% if row.match %}{{ row.match.blue_defender.display_name }} &amp; {{ row.match.blue_attacker.display_name }} {{ row.match.score_blue }}:{{ row.match.score_red }} {{ row.match.red_defender.display_name }} &amp; {{ row.match.red_attacker.display_name }}{% else %}Bonus{% endif %}</span>
+      <span class="k-muted small">{{ row.earned_at|date:"d.m.Y" }} · {% for e in row.items %}{{ e.reason }}{% if e.amount %} {{ e.amount|stringformat:"+d" }}{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</span>
+    </span>
+    <span class="k-rating-log-delta k-coins">{{ row.total|stringformat:"+d" }} 🪙</span>
+  {% if row.match %}</a>{% else %}</div>{% endif %}
+</li>

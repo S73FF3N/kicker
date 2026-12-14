@@ -627,7 +627,7 @@ def cached_proof_suggestion():
 
     agg = Match.objects.counted().aggregate(n=Count("id"), last=Max("ended_at"), last_id=Max("id"))
     players = Player.objects.filter(active=True).aggregate(n=Count("id"), last=Max("id"))
-    key = f"kicker:proof:{agg['n']}:{agg['last']}:{agg['last_id']}:{players['n']}:{players['last']}"
+    key = f"kicker:proof:{agg['n']}:{agg['last'].timestamp() if agg['last'] else 0}:{agg['last_id']}:{players['n']}:{players['last']}"
     result = cache.get(key)
     if result is None:
         result = proof_suggestion() or {}
