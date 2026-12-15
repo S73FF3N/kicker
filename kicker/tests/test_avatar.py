@@ -67,7 +67,7 @@ class AvatarBodyTests(TestCase):
 
     def test_belly(self):
         self.assertNotEqual(avatar.render({"build": "belly"}, full=True), avatar.render({}, full=True))
-        self.assertIn("Q17 117 33 133", avatar.render({"build": "belly"}, full=True))
+        self.assertIn("32,123 68,123", avatar.render({"build": "belly"}, full=True))  # wider hips
 
     def test_every_option_renders_as_figure(self):
         for key, (_, opts) in avatar.OPTIONS.items():
@@ -138,11 +138,13 @@ class AvatarEditTests(TestCase):
         resp = self.client.get(reverse("kicker:avatar_preview") + "?view=full&build=belly")
         self.assertContains(resp, "k-figure-svg")
 
-    def test_editor_shows_figure_and_build_but_no_single_choice_outfit(self):
+    def test_editor_shows_figure_build_and_locked_outfit(self):
         page = self.client.get(self.url)
         self.assertContains(page, "k-figure-svg")
         self.assertContains(page, 'name="build"')
-        self.assertNotContains(page, 'name="top"')
+        self.assertContains(page, 'value="hawaii" data-price="120"')
+        self.assertNotContains(page, 'value="noxt_shirt" data-price')  # the standard piece is free
+        self.assertContains(page, 'name="number"')
 
     def test_live_state_carries_avatar(self):
         from kicker.services import matches as svc
@@ -154,3 +156,96 @@ class AvatarEditTests(TestCase):
                                   red_attacker=others[2], target_score=10, user=self.user)
         resp = self.client.get(reverse("kicker:api_state", args=[m.pk]))
         self.assertIn("<svg", resp.content.decode())
+
+
+class OutfitTests(TestCase):
+    def setUp(self):
+        from kicker.models import CoinTransaction
+        from kicker.services import wallet
+
+        self.user = make_member()
+        self.client.force_login(self.user)
+        self.me = Player.objects.create(name="Anna", user=self.user)
+        wallet.book(self.me, 1000, CoinTransaction.SHOP, "Startguthaben (Test)")
+        self.url = reverse("kicker:avatar_edit")
+
+    def balance(self):
+        from kicker.services.coins import balance
+
+        return balance(self.me)
+
+    def test_catalogue_prices_every_piece_but_the_standard(self):
+        from kicker import shop
+
+        for slot in avatar.OUTFIT:
+            values = [v for v, _, _ in avatar.OPTIONS[slot][1]]
+            self.assertIsNone(shop.item(slot, values[0]))
+            self.assertTrue(all(shop.item(slot, v).price > 0 for v in values[1:]), slot)
+        self.assertEqual(shop.item("top", "gold").price, 500)
+        self.assertEqual(shop.item("shoes", "slides").name, "noxt!-Badelatschen mit Tennissocken")
+
+    def test_every_piece_renders_for_both_builds(self):
+        for slot in avatar.OUTFIT:
+            for value, _, _ in avatar.OPTIONS[slot][1]:
+                for build in ("athletic", "belly"):
+                    figure = avatar.render({slot: value, "build": build}, full=True)
+                    self.assertTrue(figure.endswith("</svg>"), (slot, value, build))
+                self.assertTrue(avatar.render({slot: value}).endswith("</svg>"))
+
+    def test_slides_and_socks_are_branded(self):
+        figure = avatar.render({"shoes": "slides"}, full=True)
+        self.assertEqual(figure.count("M18.8 3.6L25 11"), 2 + 4)  # shirt, shorts + two slides, two socks
+
+    def test_jersey_number(self):
+        self.assertEqual(avatar.clean({"number": "7"})["number"], 7)
+        self.assertEqual(avatar.clean({"number": "120"})["number"], 10)
+        self.assertEqual(avatar.clean({"number": "<b>"})["number"], 10)
+        self.assertIn(">7</text>", avatar.render({"top": "jersey", "number": 7}, full=True))
+
+    def test_locked_piece_cannot_be_saved(self):
+        resp = self.client.post(self.url, dict(FULL, top="hawaii"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "erst kaufen")
+        self.assertContains(resp, "#0891b2")  # but the preview shows the shirt (try-on)
+        self.me.refresh_from_db()
+        self.assertEqual(self.me.avatar, {})
+
+    def test_buy_in_the_editor_keeps_the_selection(self):
+        resp = self.client.post(self.url, dict(FULL, top="hawaii", buy="top:hawaii"))
+        self.assertRedirects(resp, self.url)
+        self.me.refresh_from_db()
+        self.assertEqual(self.me.avatar["top"], "hawaii")
+        self.assertEqual(self.me.avatar["hair"], "afro")
+        self.assertEqual(self.balance(), 1000 - 120)
+        # bought once, worn freely afterwards
+        self.client.post(self.url, dict(FULL, top="noxt_shirt"))
+        self.client.post(self.url, dict(FULL, top="hawaii"))
+        self.me.refresh_from_db()
+        self.assertEqual((self.me.avatar["top"], self.balance()), ("hawaii", 880))
+
+    def test_buy_wear_and_take_off_in_the_shop(self):
+        shop_url = reverse("kicker:shop")
+        page = self.client.get(shop_url)
+        self.assertContains(page, "Rollschuhe")
+        self.client.post(shop_url, {"action": "buy", "slot": "shoes", "key": "rollerskates"})
+        self.me.refresh_from_db()
+        self.assertEqual(self.me.avatar["shoes"], "rollerskates")  # a bought piece is put on at once
+        self.assertEqual(self.balance(), 750)
+        self.client.post(shop_url, {"action": "wear", "slot": "shoes", "key": ""})
+        self.me.refresh_from_db()
+        self.assertEqual(self.me.avatar["shoes"], "barefoot")
+        self.client.post(shop_url, {"action": "wear", "slot": "shoes", "key": "rollerskates"})
+        self.client.post(shop_url, {"action": "wear", "slot": "top", "key": "tux"})  # not bought
+        self.me.refresh_from_db()
+        self.assertEqual((self.me.avatar["shoes"], self.me.avatar["top"]), ("rollerskates", "noxt_shirt"))
+        self.assertEqual(self.balance(), 750)
+
+    def test_cannot_afford(self):
+        from kicker.models import CoinTransaction
+        from kicker.services import wallet
+
+        wallet.book(self.me, -900, CoinTransaction.SHOP, "Test")
+        self.client.post(reverse("kicker:shop"), {"action": "buy", "slot": "top", "key": "gold"})
+        self.me.refresh_from_db()
+        self.assertEqual(self.me.avatar, {})
+        self.assertEqual(self.balance(), 100)

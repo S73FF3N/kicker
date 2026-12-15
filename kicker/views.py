@@ -583,8 +583,18 @@ def shop_view(request):
         return [{"item": i, "owned": f"{i.slot}:{i.key}" in owned, "worn": worn.get(i.slot) == i.key,
                  "classes": shop_catalogue.avatar_classes({**worn, i.slot: i.key})} for i in items]
 
+    config = avatar_service.clean(me.avatar if me else {})
+
+    def outfit_rows(items):
+        return [{"item": i, "owned": f"{i.slot}:{i.key}" in owned, "worn": bool(me and me.avatar) and config[i.slot] == i.key,
+                 "figure": avatar_service.render({**config, i.slot: i.key}, full=True)} for i in items]
+
+    outfit = [{"slot": slot, "label": label, "anchor": f"outfit-{slot}",
+               "rows": outfit_rows({"top": shop_catalogue.TOPS, "bottom": shop_catalogue.BOTTOMS,
+                                    "shoes": shop_catalogue.SHOES}[slot])}
+              for slot, label in (("top", "Oberteile"), ("bottom", "Hosen"), ("shoes", "Schuhe"))]
     return render(request, "kicker/shop.html", {
-        "me": me, "balance": coins.balance(me) if me else 0, "worn": worn,
+        "me": me, "balance": coins.balance(me) if me else 0, "worn": worn, "outfit": outfit,
         "frames": rows(shop_catalogue.FRAMES), "backgrounds": rows(shop_catalogue.BACKGROUNDS),
         "name_colors": shop_catalogue.NAME_COLORS, "name_color_price": shop_catalogue.NAME_COLOR_PRICE,
         "name_color_unlocked": shop_catalogue.UNLOCK_NAME_COLOR in owned,
@@ -740,16 +750,30 @@ def edit_avatar(request):
         me.save(update_fields=["avatar"])
         messages.success(request, "Avatar entfernt – es werden wieder deine Initialen angezeigt.")
         return redirect("kicker:player", me.pk)
-    form = AvatarForm(request.POST or None, initial_avatar=me.avatar)
+    buying = request.method == "POST" and request.POST.get("buy")
+    if buying:  # buy an outfit piece from the editor, then keep the rest of the selection
+        slot, _, key = request.POST["buy"].partition(":")
+        try:
+            if slot not in shop_catalogue.OUTFIT_SLOTS:
+                raise RuleError("Diesen Artikel gibt es nicht.")
+            wallet.buy(me, slot, key)
+            messages.success(request, f"Gekauft: {shop_catalogue.item(slot, key).name}.")
+        except RuleError as exc:
+            messages.error(request, str(exc))
+    form = AvatarForm(request.POST or None, initial_avatar=me.avatar, owned=wallet.owned(me))
     if request.method == "POST" and form.is_valid():
         me.avatar = form.config()
         me.save(update_fields=["avatar"])
+        if buying:
+            return redirect("kicker:avatar_edit")
         messages.success(request, "Avatar gespeichert.")
         return redirect("kicker:player", me.pk)
-    config = me.avatar or avatar_service.DEFAULT
+    config = form.config() if form.is_bound and form.is_valid() else (
+        avatar_service.clean(form.data.dict() | {k: form.data.getlist(k) for k in avatar_service.MULTI})
+        if form.is_bound else (me.avatar or avatar_service.DEFAULT))
     return render(request, "kicker/avatar_edit.html", {
         "form": form, "player": me, "preview": avatar_service.render(config),
-        "figure": avatar_service.render(config, full=True),
+        "figure": avatar_service.render(config, full=True), "balance": coins.balance(me),
     })
 
 

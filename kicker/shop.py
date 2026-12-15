@@ -9,13 +9,15 @@ catalogue ever reach the page.
 
 from dataclasses import dataclass
 
+from . import avatar
+
 
 @dataclass(frozen=True)
 class Item:
     key: str
     name: str
     price: int
-    slot: str  # "frame", "background" or "name_color" (the cosmetics key it fills)
+    slot: str  # "frame", "background", or an outfit slot ("top", "bottom", "shoes")
 
 
 FRAMES = [
@@ -54,13 +56,38 @@ MOTTO_PRICE = 50  # unlock, including the first text
 MOTTO_CHANGE_PRICE = 20
 MOTTO_MAX_LENGTH = 60
 
-ITEMS = {f"{i.slot}:{i.key}": i for i in FRAMES + BACKGROUNDS}
+# Avatar outfit: the first piece of each slot is the free standard (noxt!-Shirt,
+# neon shorts, barefoot); everything else is bought once and then worn freely.
+OUTFIT_SLOTS = {"top": "Oberteil", "bottom": "Hose", "shoes": "Schuhe"}
+OUTFIT_PRICES = {
+    "top": {"shirtless": 30, "bikini": 60, "stripes": 60, "office": 100, "hawaii": 120, "jersey": 150,
+            "hoodie": 150, "goalie": 150, "xmas": 150, "leather": 200, "tux": 300, "gold": 500},
+    "bottom": {"jeans": 60, "joggers": 60, "bikini_bottom": 60, "swim": 80, "suit": 100, "kilt": 120,
+               "golf": 150, "lederhose": 200},
+    "shoes": {"slides": 50, "sneakers": 80, "boots": 80, "slippers": 100, "cleats": 120, "patent": 150,
+              "cowboy_boots": 150, "rollerskates": 250},
+}
+
+
+def _outfit(slot):
+    return sorted((Item(value, label, OUTFIT_PRICES[slot][value], slot)
+                   for value, label, _ in avatar.OPTIONS[slot][1][1:]), key=lambda i: i.price)
+
+
+TOPS, BOTTOMS, SHOES = _outfit("top"), _outfit("bottom"), _outfit("shoes")
+
+ITEMS = {f"{i.slot}:{i.key}": i for i in FRAMES + BACKGROUNDS + TOPS + BOTTOMS + SHOES}
 UNLOCK_NAME_COLOR = "unlock:name_color"
 UNLOCK_MOTTO = "unlock:motto"
 
 
 def item(slot, key):
     return ITEMS.get(f"{slot}:{key}")
+
+
+def outfit_allowed(owned, slot, key):
+    """May a player with these bought items wear this outfit piece?"""
+    return key == avatar.DEFAULT[slot] or f"{slot}:{key}" in owned
 
 
 def avatar_classes(cosmetics):

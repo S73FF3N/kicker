@@ -10,6 +10,8 @@ from functools import lru_cache
 
 from django.utils.safestring import mark_safe
 
+from .avatar_body import NEON, NEON_DARK, figure, logo, shoulders  # noqa: F401 (NEON for callers)
+
 # option key -> (label, [(value, label, colour or None), ...]); the first
 # value is the default. Options in MULTI take a list of values (checkboxes).
 OPTIONS = {
@@ -102,17 +104,48 @@ OPTIONS = {
     # Outfit: the free standard pieces; more follow in the shop.
     "top": ("Oberteil", [
         ("noxt_shirt", "noxt!-Shirt neongrün", None),
+        ("shirtless", "Oberkörperfrei", None),
+        ("bikini", "Bikini", None),
+        ("stripes", "Ringelshirt", None),
+        ("office", "Hemd mit Krawatte", None),
+        ("hawaii", "Hawaiihemd", None),
+        ("jersey", "Kickerliga-Trikot", None),
+        ("hoodie", "noxt!-Hoodie", None),
+        ("goalie", "Torwartpulli", None),
+        ("xmas", "Weihnachtspulli", None),
+        ("leather", "Lederjacke", None),
+        ("tux", "Smoking", None),
+        ("gold", "Goldenes Meistertrikot", None),
     ]),
     "bottom": ("Hose", [
         ("neon_shorts", "Kurze Hose neongrün", None),
+        ("jeans", "Jeans", None),
+        ("joggers", "Jogginghose", None),
+        ("swim", "Badeshorts mit Palmen", None),
+        ("bikini_bottom", "Bikinihose", None),
+        ("suit", "Anzughose", None),
+        ("kilt", "Schottenrock", None),
+        ("golf", "Karierte Golfhose", None),
+        ("lederhose", "Lederhose", None),
     ]),
     "shoes": ("Schuhe", [
         ("barefoot", "Barfuß", None),
+        ("slides", "noxt!-Badelatschen mit Tennissocken", None),
+        ("sneakers", "Sneaker", None),
+        ("boots", "Gummistiefel", None),
+        ("slippers", "Plüsch-Hausschuhe", None),
+        ("cleats", "Fußballschuhe", None),
+        ("patent", "Lackschuhe", None),
+        ("cowboy_boots", "Cowboystiefel", None),
+        ("rollerskates", "Rollschuhe", None),
     ]),
 }
 MULTI = {"face"}
+OUTFIT = ("top", "bottom", "shoes")  # the first choice is free, the rest is sold in the shop
+NUMBER_DEFAULT = 10  # shirt number on the Kickerliga jersey (1-99)
 
 DEFAULT = {key: [] if key in MULTI else choices[0][0] for key, (_, choices) in OPTIONS.items()}
+DEFAULT["number"] = NUMBER_DEFAULT
 
 
 def choices(key):
@@ -136,6 +169,11 @@ def clean(config):
             result[key] = [v for v, _, _ in opts if v in chosen]
         else:
             result[key] = value if any(value == v for v, _, _ in opts) else DEFAULT[key]
+    try:
+        number = int(config.get("number", NUMBER_DEFAULT))
+    except (TypeError, ValueError):
+        number = NUMBER_DEFAULT
+    result["number"] = number if 1 <= number <= 99 else NUMBER_DEFAULT
     return result
 
 
@@ -146,82 +184,9 @@ def render(config, full=False):
     return mark_safe(_render(tuple((k, tuple(v) if k in MULTI else v) for k, v in sorted(c.items())), full))
 
 
-NEON = "#39ff14"
-NEON_DARK = "#2ed60f"
 LINE = "#1b1b1b"
 SILVER = "#d1d5db"
 TALL_HATS = {"cap", "beanie", "cowboy", "crown", "turban"}  # hide what sticks out on top of the head
-
-
-def logo(cx, cy, width, colour):
-    """The noxt! lettering, centred at (cx, cy)."""
-    s = width / 36
-    return (f'<g transform="translate({cx - width / 2:.2f} {cy - 5.5 * s:.2f}) scale({s:.3f})" fill="none" '
-            f'stroke="{colour}" stroke-width="2.1">'
-            '<path d="M1 11V6.5A3.2 3.2 0 0 1 7.4 6.5V11"/><circle cx="13.6" cy="7.1" r="3.4"/>'
-            '<path d="M18.8 3.6L25 11M25 3.6L18.8 11M28.6 .8V8.6Q28.6 11 31 11M26.8 4H31M34.6 0V7.6"/>'
-            f'<circle cx="34.6" cy="10.4" r="1.15" fill="{colour}" stroke="none"/></g>')
-
-
-def _arm(add, skin, x0, y0, x1, y1):
-    add(f'<path d="M{x0} {y0}L{x1} {y1}" stroke="{skin}" stroke-width="8" stroke-linecap="round"/>')
-    add(f'<circle cx="{x1}" cy="{y1 + 1.5}" r="4.6" fill="{skin}"/>')
-    add(f'<path d="M{x1 - 2.6} {y1 + 3.6}Q{x1} {y1 + 5.4} {x1 + 2.6} {y1 + 3.6}" fill="none" stroke="#000" '
-        'stroke-opacity=".15" stroke-width=".8" stroke-linecap="round"/>')
-
-
-def _body(add, c, skin):
-    """Everything below the neck for the full figure: legs, feet, trousers,
-    top and arms (drawn before the neck and head, which sit on top)."""
-    belly = c["build"] == "belly"
-    shade = '<path d="{}" fill="none" stroke="#000" stroke-opacity=".14" stroke-width=".9" stroke-linecap="round"/>'
-    # legs and bare feet
-    legs = ((36.5, 47.5), (52.5, 63.5)) if belly else ((38, 48), (52, 62))
-    for x0, x1 in legs:
-        add(f'<rect x="{x0}" y="140" width="{x1 - x0}" height="52" rx="4.5" fill="{skin}"/>')
-        mid = (x0 + x1) / 2
-        add(shade.format(f"M{mid - 2.2} 170Q{mid} 171.6 {mid + 2.2} 170"))  # knee
-    if c["shoes"] == "barefoot":
-        for x0, x1 in legs:
-            out = -1 if x0 < 50 else 1  # feet point a little outwards
-            cx = (x0 + x1) / 2 + out * 1.5
-            add(f'<ellipse cx="{cx}" cy="193" rx="7.5" ry="3.8" fill="{skin}"/>')
-            toes = [cx + out * d for d in (4.6, 2.2, -0.2, -2.6, -4.6)]
-            add("".join(f'<circle cx="{t:.1f}" cy="{195.6 + (0.4 if i else 0)}" r="{1.5 if i == 0 else 1.15}" fill="{skin}"/>'
-                        for i, t in enumerate(toes)))
-            add(shade.format(f"M{cx - 5} 195.4Q{cx} 197.2 {cx + 5} 195.4"))
-    # trousers: neon shorts with a darker waistband and side stripes
-    if c["bottom"] == "neon_shorts":
-        w0, w1 = (32, 68) if belly else (34, 66)
-        l0, l1 = (legs[0][0] - 3, legs[1][1] + 3)
-        add(f'<path d="M{w0} 126H{w1}L{l1} 153H51.5L50 143L48.5 153H{l0}Z" fill="{NEON}" stroke="#000" '
-            'stroke-opacity=".18" stroke-width=".7" stroke-linejoin="round"/>')
-        add(f'<path d="M{w0} 126H{w1}V131H{w0}Z" fill="{NEON_DARK}"/>')
-        add(f'<path d="M{w0 + 1.2} 131L{l0 + 1.2} 153M{w1 - 1.2} 131L{l1 - 1.2} 153" stroke="#111" stroke-opacity=".7" '
-            'stroke-width="1.4"/>')
-        add(logo(l0 + 8, 147, 8, "#111"))
-    # arms hang beside the body; the belly pushes them outwards
-    if belly:
-        _arm(add, skin, 22.5, 97, 15, 127)
-        _arm(add, skin, 77.5, 97, 85, 127)
-    else:
-        _arm(add, skin, 25.5, 97, 22, 127)
-        _arm(add, skin, 74.5, 97, 78, 127)
-    # top: neon green T-shirt with the noxt! lettering
-    if c["top"] == "noxt_shirt":
-        if belly:
-            torso = ("M42 74L31 77L18.5 93L26.5 100L31 93Q17 117 33 133Q50 142 67 133Q83 117 69 93L73.5 100"
-                     "L81.5 93L69 77L58 74Q50 79 42 74Z")
-        else:
-            torso = ("M42 74L31 77L21.5 93L29.5 99L32 92L34 133Q50 136 66 133L68 92L70.5 99L78.5 93L69 77L58 74"
-                     "Q50 79 42 74Z")
-        add(f'<path d="{torso}" fill="{NEON}" stroke="#000" stroke-opacity=".18" stroke-width=".7" stroke-linejoin="round"/>')
-        add(f'<path d="M42 74Q50 80 58 74" fill="none" stroke="{NEON_DARK}" stroke-width="2.2"/>')
-        if belly:  # the shirt stretches over the belly
-            add(shade.format("M37 118Q50 128 63 118M41 125Q50 131 59 125"))
-            add(logo(50, 99, 20, "#111"))
-        else:
-            add(logo(50, 97, 18, "#111"))
 
 
 @lru_cache(maxsize=512)
@@ -255,11 +220,9 @@ def _render(items, full=False):
         add(f'<circle cx="50" cy="17" r="9" fill="{hair}"/>')
     # body, braid over the shoulder, neck, ears, head
     if full:
-        _body(add, c, skin)
+        figure(add, c, skin)
     else:  # shoulders in the chosen top
-        add(f'<path d="M12 100C12 82 30 74 50 74C70 74 88 82 88 100Z" fill="{NEON}"/>')
-        add(f'<path d="M42 74Q50 80 58 74" fill="none" stroke="{NEON_DARK}" stroke-width="2.2"/>')
-        add(logo(50, 85, 13, "#111"))
+        shoulders(add, c, skin)
     if style == "braid":
         for i in range(5):
             add(f'<ellipse cx="{68.5 + i * 1.3:.1f}" cy="{57 + i * 6}" rx="3.8" ry="4" fill="{hair}" '

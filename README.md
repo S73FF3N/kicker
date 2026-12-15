@@ -155,6 +155,11 @@ Ausgaben, Einsätze und Gewinne sind feste Buchungen (`CoinTransaction`), die `k
 
 **Shop** (`/kicker/shop/`, `kicker/shop.py`, `kicker/services/wallet.py`): nur Optik, kein Einfluss auf Rating, XP oder Badges.
 
+- **Outfit** (Kleidung für die ganze Figur; Standard: noxt!-Shirt, neongrüne Shorts, barfuß gratis). Einmal kaufen, danach frei an- und ausziehen, im Shop oder im Avatar-Editor. Dort lässt sich alles vorher anprobieren; Gekauftes wird sofort angezogen.
+  - **Oberteile:** Oberkörperfrei 30, Bikini 60, Ringelshirt 60, Hemd mit Krawatte 100, Hawaiihemd 120, Kickerliga-Trikot mit eigener Nummer (1–99) 150, noxt!-Hoodie 150, Torwartpulli 150, Weihnachtspulli 150, Lederjacke 200, Smoking 300, Goldenes Meistertrikot 500.
+  - **Hosen:** Jeans 60, Jogginghose 60, Bikinihose 60, Badeshorts mit Palmen 80, Anzughose 100, Schottenrock 120, Karierte Golfhose 150, Lederhose mit Hosenträgern 200.
+  - **Schuhe:** noxt!-Badelatschen mit noxt!-Tennissocken 50, Sneaker 80, Gummistiefel 80, Plüsch-Hausschuhe 100, Fußballschuhe 120, Lackschuhe 150, Cowboystiefel 150, Rollschuhe 250.
+  - Gezeichnet in `kicker/avatar_body.py`, Preise in `OUTFIT_PRICES` (`kicker/shop.py`).
 - **Avatar-Rahmen:** Bronze 100, Silber 200, noxt!-Neon 250, Gold 350, Regenbogen 400, Flammen 500 (animiert).
 - **Hintergründe:** acht Farben für je 50, dazu Sonnenuntergang 200, Stadion, Nachthimmel und noxt!-Streifen für je 250.
 - Gekaufte Rahmen und Hintergründe kann man jederzeit an- und ablegen. Sie erscheinen überall, wo der Avatar zu sehen ist.

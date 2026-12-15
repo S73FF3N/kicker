@@ -195,8 +195,9 @@ class AvatarForm(forms.Form):
     """One radio group per avatar option. Options with a single choice (the
     standard outfit, until more pieces are for sale) need no field."""
 
-    def __init__(self, *args, initial_avatar=None, **kwargs):
+    def __init__(self, *args, initial_avatar=None, owned=(), **kwargs):
         super().__init__(*args, **kwargs)
+        self.owned = set(owned)
         start = avatar.clean(initial_avatar or avatar.DEFAULT)
         for key, (label, opts) in avatar.OPTIONS.items():
             if len(opts) < 2:
@@ -207,9 +208,24 @@ class AvatarForm(forms.Form):
                     widget=forms.CheckboxSelectMultiple,
                 )
             else:
-                self.fields[key] = forms.ChoiceField(
+                self.fields[key] = forms.ChoiceField(  # outfit left out: the standard piece
                     label=label, choices=avatar.choices(key), initial=start[key], widget=forms.RadioSelect,
+                    required=key not in avatar.OUTFIT,
                 )
+        self.fields["number"] = forms.IntegerField(
+            label="Trikotnummer", min_value=1, max_value=99, initial=start["number"], required=False,
+            widget=forms.NumberInput(attrs={"class": "form-control k-avatar-number", "inputmode": "numeric"}),
+        )
+
+    def clean(self):
+        from .shop import outfit_allowed
+
+        data = super().clean()
+        for slot in avatar.OUTFIT:
+            key = data.get(slot)
+            if key and not outfit_allowed(self.owned, slot, key):
+                self.add_error(slot, "Dieses Teil musst du erst kaufen.")
+        return data
 
     def groups(self):
         """For the template: each option with its choices and swatch colours."""
@@ -221,9 +237,18 @@ class AvatarForm(forms.Form):
             current = field.value() or []
             yield {
                 "key": key, "label": label, "field": field, "multi": multi,
-                "choices": [{"value": v, "label": l, "colour": c, "checked": v in current if multi else v == current}
-                            for v, l, c in opts],
+                "number": self["number"] if key == "top" else None,
+                "choices": [{"value": v, "label": l, "colour": c, "checked": v in current if multi else v == current,
+                             "price": self._price(key, v)} for v, l, c in opts],
             }
+
+    def _price(self, key, value):
+        """Kickcoin price of an outfit piece the player has not bought yet, else None."""
+        from .shop import item, outfit_allowed
+
+        if key not in avatar.OUTFIT or outfit_allowed(self.owned, key, value):
+            return None
+        return item(key, value).price
 
     def config(self):
         return avatar.clean(self.cleaned_data)

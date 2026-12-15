@@ -55,9 +55,21 @@ def _save_cosmetics(player, **changes):
     player.save(update_fields=["cosmetics"])
 
 
+def _wear_outfit(player, slot, key):
+    from .. import avatar
+
+    config = avatar.clean(player.avatar or {})
+    config[slot] = key or avatar.DEFAULT[slot]
+    player.avatar = config
+    player.save(update_fields=["avatar"])
+
+
+SLOT_LABELS = {"frame": "Rahmen", "background": "Hintergrund", **shop.OUTFIT_SLOTS}
+
+
 @transaction.atomic
 def buy(player, slot, key):
-    """Buy a frame or background and wear it right away."""
+    """Buy a frame, background or outfit piece and wear it right away."""
     from ..models import CoinTransaction
 
     it = shop.item(slot, key)
@@ -66,18 +78,23 @@ def buy(player, slot, key):
     code = f"{slot}:{key}"
     if code in owned(player):
         raise RuleError("Den hast du schon.")
-    label = "Rahmen" if slot == "frame" else "Hintergrund"
-    spend(player, it.price, CoinTransaction.SHOP, f"{label} {it.name}", item=code)
-    _save_cosmetics(player, **{slot: key})
+    spend(player, it.price, CoinTransaction.SHOP, f"{SLOT_LABELS[slot]} {it.name}", item=code)
+    if slot in shop.OUTFIT_SLOTS:
+        _wear_outfit(player, slot, key)
+    else:
+        _save_cosmetics(player, **{slot: key})
 
 
 def wear(player, slot, key):
-    """Put on a bought frame / background, or take it off (key "")."""
+    """Put on a bought item, or take it off (key ""; outfit: back to the standard piece)."""
+    if slot not in ("frame", "background", *shop.OUTFIT_SLOTS):
+        raise RuleError("Unbekannte Auswahl.")
     if key and f"{slot}:{key}" not in owned(player):
         raise RuleError("Den musst du erst kaufen.")
-    if slot not in ("frame", "background"):
-        raise RuleError("Unbekannte Auswahl.")
-    _save_cosmetics(player, **{slot: key})
+    if slot in shop.OUTFIT_SLOTS:
+        _wear_outfit(player, slot, key)
+    else:
+        _save_cosmetics(player, **{slot: key})
 
 
 @transaction.atomic

@@ -16,6 +16,17 @@
 {% endif %}
 <p class="k-hint text-center">Alles im Shop ist reine Optik: Rating, XP und Badges lassen sich nicht kaufen.</p>
 
+<section class="k-card" id="outfit">
+  <header class="k-card-head"><h2>Outfit</h2></header>
+  <p class="k-muted">Kleidung für deinen Avatar. Einmal kaufen, danach jederzeit kostenlos an- und ausziehen – auch im <a href="{% url 'kicker:avatar_edit' %}">Avatar-Editor</a>, wo du alles vorher anprobieren kannst. Standard ist das noxt!-Outfit: neongrünes Shirt, neongrüne Shorts, barfuß.</p>
+  {% for group in outfit %}
+  <h3 class="k-shop-sub" id="{{ group.anchor }}">{{ group.label }}</h3>
+  <div class="k-shop-grid">
+    {% for row in group.rows %}{% include "kicker/partials/outfit_item.html" with anchor=group.anchor %}{% endfor %}
+  </div>
+  {% endfor %}
+</section>
+
 <section class="k-card" id="rahmen">
   <header class="k-card-head"><h2>Avatar-Rahmen</h2></header>
   <div class="k-shop-grid">

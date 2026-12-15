@@ -159,6 +159,17 @@
 .k-figure.k-frame { border: none; }
 .k-figure.k-frame::after { content: ""; position: absolute; inset: -3px; border-radius: 19px; pointer-events: none; border: 3px solid transparent; }
 .k-avatar-stage .k-figure { width: 4.6rem; height: 10rem; }
+.k-avatar-stage { flex-wrap: wrap; }
+.k-avatar-stage-side { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.k-avatar-buy { flex-basis: 100%; text-align: center; }
+.k-avatar-buy-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; }
+.k-choice.is-locked { opacity: 0.8; border-style: dashed; }
+.k-choice-price { font-size: 0.75em; font-weight: 600; white-space: nowrap; }
+.k-avatar-number-row { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.75rem; font-size: 0.9rem; }
+.k-avatar-number-row[hidden] { display: none; }
+.k-avatar-number { width: 5rem; }
+.k-error { color: #f87171; font-size: 0.85rem; margin-bottom: 0.4rem; }
+.k-figure-sm { width: 3.6rem; height: 7.8rem; }
 .k-profile-head .k-figure { width: 5.2rem; height: 11.4rem; }
 .k-name-with-avatar { display: inline-flex; align-items: center; gap: 0.5rem; vertical-align: middle; }
 
@@ -687,6 +698,7 @@ a.k-care-teaser, a.k-care-teaser:visited { color: var(--k-text); }
 .k-shop-head { display: flex; align-items: center; gap: 1.25rem; }
 .k-shop-head .k-avatar-xl { width: 6rem; height: 6rem; font-size: 2rem; }
 .k-shop-name { font-size: 1.3rem; font-weight: 800; }
+.k-shop-sub { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--k-muted); font-weight: 700; margin: 1rem 0 0.5rem; }
 .k-shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 0.75rem; }
 .k-shop-item { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; padding: 0.75rem 0.4rem; border-radius: 12px; border: 1px solid var(--k-border); background: rgba(255, 255, 255, 0.03); text-align: center; font-size: 0.85rem; }
 .k-shop-item.is-worn { border-color: var(--k-accent); background: rgba(244, 196, 48, 0.08); }
