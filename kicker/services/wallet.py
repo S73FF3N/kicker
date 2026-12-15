@@ -87,14 +87,18 @@ def buy(player, slot, key):
 
 def wear(player, slot, key):
     """Put on a bought item, or take it off (key ""; outfit: back to the standard piece)."""
+    from .unlocks import unlocked
+
     if slot not in ("frame", "background", *shop.OUTFIT_SLOTS):
         raise RuleError("Unbekannte Auswahl.")
+    if slot in shop.OUTFIT_SLOTS:
+        if key and not shop.outfit_allowed(unlocked(player), slot, key):
+            raise RuleError(shop.EARNED.get((slot, key), "Das musst du erst kaufen."))
+        _wear_outfit(player, slot, key)
+        return
     if key and f"{slot}:{key}" not in owned(player):
         raise RuleError("Den musst du erst kaufen.")
-    if slot in shop.OUTFIT_SLOTS:
-        _wear_outfit(player, slot, key)
-    else:
-        _save_cosmetics(player, **{slot: key})
+    _save_cosmetics(player, **{slot: key})
 
 
 @transaction.atomic

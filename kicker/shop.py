@@ -58,7 +58,8 @@ MOTTO_MAX_LENGTH = 60
 
 # Avatar outfit: the first piece of each slot is the free standard (noxt!-Shirt,
 # neon shorts, barefoot); everything else is bought once and then worn freely.
-OUTFIT_SLOTS = {"top": "Oberteil", "bottom": "Hose", "shoes": "Schuhe"}
+OUTFIT_SLOTS = {"top": "Oberteil", "bottom": "Hose", "shoes": "Schuhe", "acc_hand": "Accessoire",
+                "acc_neck": "Accessoire", "acc_body": "Accessoire", "acc_pet": "Begleiter"}
 OUTFIT_PRICES = {
     "top": {"shirtless": 30, "bikini": 60, "stripes": 60, "office": 100, "hawaii": 120, "jersey": 150,
             "hoodie": 150, "goalie": 150, "xmas": 150, "leather": 200, "tux": 300, "gold": 500},
@@ -66,17 +67,34 @@ OUTFIT_PRICES = {
                "golf": 150, "lederhose": 200},
     "shoes": {"slides": 50, "sneakers": 80, "boots": 80, "slippers": 100, "cleats": 120, "patent": 150,
               "cowboy_boots": 150, "rollerskates": 250},
+    "acc_hand": {"ball": 50, "mug": 50, "foam_finger": 150, "mic": 150, "trophy": 400},
+    "acc_neck": {"scarf": 80, "whistle": 80, "armband": 100, "cape": 300},
+    "acc_body": {"sweatbands": 40, "bumbag": 60, "shinguards": 60, "backpack": 80},
+    "acc_pet": {"duck": 100, "cat": 250, "dog": 250},
 }
+FREE = {("acc_neck", "necklace")}  # was part of "Gesicht" before the accessories came
+# Not for sale: unlocked by playing (services.unlocks); value = how to get it.
+EARNED = {
+    ("acc_hand", "oilcan"): "Badge „Tischflüsterer“ (20-mal Tischpflege)",
+    ("acc_hand", "scepter"): "Level 20",
+    ("acc_hand", "wanted"): "Badge „Meistgesucht“",
+    ("acc_neck", "medal"): "Platz 1 der Rangliste – nur solange du oben stehst",
+}
+ACCESSORY_SLOTS = ("acc_hand", "acc_neck", "acc_body", "acc_pet")
 
 
 def _outfit(slot):
     return sorted((Item(value, label, OUTFIT_PRICES[slot][value], slot)
-                   for value, label, _ in avatar.OPTIONS[slot][1][1:]), key=lambda i: i.price)
+                   for value, label, _ in avatar.OPTIONS[slot][1][1:] if value in OUTFIT_PRICES[slot]),
+                  key=lambda i: i.price)
 
 
 TOPS, BOTTOMS, SHOES = _outfit("top"), _outfit("bottom"), _outfit("shoes")
+ACCESSORIES = [i for slot in ACCESSORY_SLOTS for i in _outfit(slot)]
+EARNED_ITEMS = [{"slot": slot, "key": key, "name": dict(avatar.choices(slot))[key], "requires": text}
+                for (slot, key), text in EARNED.items()]
 
-ITEMS = {f"{i.slot}:{i.key}": i for i in FRAMES + BACKGROUNDS + TOPS + BOTTOMS + SHOES}
+ITEMS = {f"{i.slot}:{i.key}": i for i in FRAMES + BACKGROUNDS + TOPS + BOTTOMS + SHOES + ACCESSORIES}
 UNLOCK_NAME_COLOR = "unlock:name_color"
 UNLOCK_MOTTO = "unlock:motto"
 
@@ -85,9 +103,9 @@ def item(slot, key):
     return ITEMS.get(f"{slot}:{key}")
 
 
-def outfit_allowed(owned, slot, key):
-    """May a player with these bought items wear this outfit piece?"""
-    return key == avatar.DEFAULT[slot] or f"{slot}:{key}" in owned
+def outfit_allowed(unlocked, slot, key):
+    """May a player with these bought or earned items (``"slot:key"`` codes) wear this piece?"""
+    return key == avatar.DEFAULT[slot] or (slot, key) in FREE or f"{slot}:{key}" in unlocked
 
 
 def avatar_classes(cosmetics):

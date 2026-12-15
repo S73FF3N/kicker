@@ -27,6 +27,29 @@
   {% endfor %}
 </section>
 
+<section class="k-card" id="accessoires">
+  <header class="k-card-head"><h2>Accessoires</h2></header>
+  <p class="k-muted">Je eins in der Hand, an Hals &amp; Schulter, am Körper und ein Begleiter zu deinen Füßen. Die Halskette gibt es gratis im Editor.</p>
+  <div class="k-shop-grid">
+    {% for row in accessories %}{% include "kicker/partials/outfit_item.html" with anchor="accessoires" %}{% endfor %}
+  </div>
+  <h3 class="k-shop-sub" id="verdienen">Nicht zu kaufen – nur zu verdienen</h3>
+  <div class="k-shop-grid">
+    {% for e in earned %}
+    <div class="k-shop-item{% if e.worn %} is-worn{% endif %}{% if not e.unlocked %} is-locked{% endif %}">
+      <span class="k-figure k-figure-sm" aria-hidden="true">{{ e.figure }}</span>
+      <strong>{{ e.name }}</strong>
+      <span class="k-muted k-shop-requires">{% if e.unlocked %}✅ {% else %}🔒 {% endif %}{{ e.requires }}</span>
+      {% if me and e.unlocked %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="slot" value="{{ e.slot }}"><input type="hidden" name="anchor" value="verdienen"><input type="hidden" name="action" value="wear">
+        {% if e.worn %}<input type="hidden" name="key" value=""><button class="k-shop-btn">Ablegen</button>{% else %}<input type="hidden" name="key" value="{{ e.key }}"><button class="k-shop-btn">Anlegen</button>{% endif %}
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
 <section class="k-card" id="rahmen">
   <header class="k-card-head"><h2>Avatar-Rahmen</h2></header>
   <div class="k-shop-grid">

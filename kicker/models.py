@@ -63,14 +63,18 @@ class Player(models.Model):
         """The avatar as SVG, or "" if the player has not built one."""
         from .avatar import render
 
-        return render(self.avatar) if self.avatar else ""
+        from .services.unlocks import shown
+
+        return render(shown(self)) if self.avatar else ""
 
     @property
     def avatar_figure(self):
         """The whole figure as SVG, or "" if the player has not built an avatar."""
         from .avatar import render
 
-        return render(self.avatar, full=True) if self.avatar else ""
+        from .services.unlocks import shown
+
+        return render(shown(self), full=True) if self.avatar else ""
 
     def get_absolute_url(self):
         return reverse("kicker:player", args=[self.pk])

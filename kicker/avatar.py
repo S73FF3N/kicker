@@ -10,6 +10,7 @@ from functools import lru_cache
 
 from django.utils.safestring import mark_safe
 
+from .avatar_accessories import neckwear
 from .avatar_body import NEON, NEON_DARK, figure, logo, shoulders  # noqa: F401 (NEON for callers)
 
 # option key -> (label, [(value, label, colour or None), ...]); the first
@@ -91,7 +92,6 @@ OPTIONS = {
         ("sunburn", "Sonnenbrand", None),
         ("pimple_patch", "Pickel-Patch", None),
         ("mask", "FFP2-Maske", None),
-        ("necklace", "Halskette", None),
     ]),
     "eye_color": ("Augenfarbe", [
         ("brown", "Braun", "#6b4226"),
@@ -139,9 +139,45 @@ OPTIONS = {
         ("cowboy_boots", "Cowboystiefel", None),
         ("rollerskates", "Rollschuhe", None),
     ]),
+    # Accessories: one per place. Some are bought, the necklace is free, and a
+    # few can only be earned (see shop.EARNED).
+    "acc_hand": ("In der Hand", [
+        ("none", "Nichts", None),
+        ("ball", "Kickerball", None),
+        ("mug", "noxt!-Kaffeetasse", None),
+        ("foam_finger", "Schaumstoffhand „#1“", None),
+        ("mic", "Mikrofon", None),
+        ("trophy", "Pokal", None),
+        ("oilcan", "Ölkännchen", None),
+        ("scepter", "Kickerstangen-Zepter", None),
+        ("wanted", "Kopfgeld-Steckbrief", None),
+    ]),
+    "acc_neck": ("Hals & Schulter", [
+        ("none", "Nichts", None),
+        ("necklace", "Halskette", None),
+        ("scarf", "noxt!-Fanschal", None),
+        ("whistle", "Schiri-Pfeife", None),
+        ("armband", "Kapitänsbinde", None),
+        ("cape", "Superhelden-Umhang", None),
+        ("medal", "Goldmedaille", None),
+    ]),
+    "acc_body": ("Am Körper", [
+        ("none", "Nichts", None),
+        ("sweatbands", "Schweißbänder", None),
+        ("bumbag", "Bauchtasche", None),
+        ("shinguards", "Schienbeinschoner", None),
+        ("backpack", "Rucksack", None),
+    ]),
+    "acc_pet": ("Begleiter", [
+        ("none", "Keiner", None),
+        ("duck", "Gummiente", None),
+        ("cat", "Katze", None),
+        ("dog", "Hund", None),
+    ]),
 }
 MULTI = {"face"}
-OUTFIT = ("top", "bottom", "shoes")  # the first choice is free, the rest is sold in the shop
+# Outfit and accessories: the first choice is free, the rest is bought or earned.
+OUTFIT = ("top", "bottom", "shoes", "acc_hand", "acc_neck", "acc_body", "acc_pet")
 NUMBER_DEFAULT = 10  # shirt number on the Kickerliga jersey (1-99)
 
 DEFAULT = {key: [] if key in MULTI else choices[0][0] for key, (_, choices) in OPTIONS.items()}
@@ -161,6 +197,9 @@ def clean(config):
     config = dict(config or {})
     if "face" not in config and config.get("facial_hair") not in (None, "none"):
         config["face"] = [config["facial_hair"]]  # avatars saved before "Gesicht" replaced it
+    face = config.get("face")
+    if isinstance(face, (list, tuple)) and "necklace" in face and "acc_neck" not in config:
+        config["acc_neck"] = "necklace"  # the necklace moved from "Gesicht" to the accessories
     result = {}
     for key, (_, opts) in OPTIONS.items():
         value = config.get(key)
@@ -230,9 +269,7 @@ def _render(items, full=False):
         add('<rect x="72" y="85" width="6" height="2.6" rx="1" fill="#39ff14"/>')
     add(f'<rect x="43" y="60" width="14" height="16" rx="5" fill="{skin}"/>')
     add('<rect x="43" y="60" width="14" height="16" rx="5" fill="#000" opacity=".12"/>')
-    if "necklace" in face:
-        add('<path d="M42.5 72Q50 84 57.5 72" fill="none" stroke="#f4c430" stroke-width="1.2" stroke-dasharray="1.4 .6"/>'
-            '<circle cx="50" cy="80.6" r="2" fill="#f4c430" stroke="#b48e14" stroke-width=".6"/>')
+    neckwear(add, c, full)
     add(f'<circle cx="30" cy="49" r="5" fill="{skin}"/><circle cx="70" cy="49" r="5" fill="{skin}"/>')
     add(f'<ellipse cx="50" cy="46" rx="20" ry="23" fill="{skin}"/>')
     # beards

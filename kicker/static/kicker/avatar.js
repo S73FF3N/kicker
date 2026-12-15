@@ -11,9 +11,15 @@
 
   // Outfit pieces not bought yet can be tried on; saving needs a purchase first.
   function refreshBuy() {
-    const locked = [...form.querySelectorAll("input[data-price]:checked")];
+    const locked = [...form.querySelectorAll("input[data-price]:checked, input[data-requires]:checked")];
     buyItems.replaceChildren(
       ...locked.map((input) => {
+        if (input.dataset.requires) {
+          const note = document.createElement("span");
+          note.className = "k-avatar-earn";
+          note.textContent = "🏅 " + input.dataset.label + ": " + input.dataset.requires;
+          return note;
+        }
         const btn = document.createElement("button");
         btn.className = "k-shop-btn is-buy";
         btn.name = "buy";
@@ -62,7 +68,7 @@
   form.querySelector("[data-avatar-random]").addEventListener("click", () => {
     const groups = {};
     // the dice only picks outfit pieces you own
-    form.querySelectorAll("input[type=radio]:not([data-price])").forEach((r) => (groups[r.name] = groups[r.name] || []).push(r));
+    form.querySelectorAll("input[type=radio]:not([data-price]):not([data-requires])").forEach((r) => (groups[r.name] = groups[r.name] || []).push(r));
     Object.values(groups).forEach((radios) => {
       radios[Math.floor(Math.random() * radios.length)].checked = true;
     });

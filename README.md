@@ -159,7 +159,9 @@ Ausgaben, Einsätze und Gewinne sind feste Buchungen (`CoinTransaction`), die `k
   - **Oberteile:** Oberkörperfrei 30, Bikini 60, Ringelshirt 60, Hemd mit Krawatte 100, Hawaiihemd 120, Kickerliga-Trikot mit eigener Nummer (1–99) 150, noxt!-Hoodie 150, Torwartpulli 150, Weihnachtspulli 150, Lederjacke 200, Smoking 300, Goldenes Meistertrikot 500.
   - **Hosen:** Jeans 60, Jogginghose 60, Bikinihose 60, Badeshorts mit Palmen 80, Anzughose 100, Schottenrock 120, Karierte Golfhose 150, Lederhose mit Hosenträgern 200.
   - **Schuhe:** noxt!-Badelatschen mit noxt!-Tennissocken 50, Sneaker 80, Gummistiefel 80, Plüsch-Hausschuhe 100, Fußballschuhe 120, Lackschuhe 150, Cowboystiefel 150, Rollschuhe 250.
-  - Gezeichnet in `kicker/avatar_body.py`, Preise in `OUTFIT_PRICES` (`kicker/shop.py`).
+  - **Accessoires** (je eins pro Stelle): in der Hand Kickerball 50, noxt!-Kaffeetasse 50, Schaumstoffhand „#1“ 150, Mikrofon 150, Pokal 400; an Hals & Schulter Halskette (gratis), noxt!-Fanschal 80, Schiri-Pfeife 80, Kapitänsbinde 100, Superhelden-Umhang 300; am Körper Schweißbänder 40, Bauchtasche 60, Schienbeinschoner 60, Rucksack 80; als Begleiter Gummiente 100, Katze 250, Hund 250.
+  - **Nur zu verdienen:** Ölkännchen (Badge „Tischflüsterer“), Kickerstangen-Zepter (Level 20), Kopfgeld-Steckbrief (Badge „Meistgesucht“), Goldmedaille (Platz 1 der Rangliste; sie verschwindet automatisch, sobald man nicht mehr vorne steht). Regeln in `kicker/services/unlocks.py`.
+  - Gezeichnet in `kicker/avatar_body.py` und `kicker/avatar_accessories.py`, Preise in `OUTFIT_PRICES` (`kicker/shop.py`).
 - **Avatar-Rahmen:** Bronze 100, Silber 200, noxt!-Neon 250, Gold 350, Regenbogen 400, Flammen 500 (animiert).
 - **Hintergründe:** acht Farben für je 50, dazu Sonnenuntergang 200, Stadion, Nachthimmel und noxt!-Streifen für je 250.
 - Gekaufte Rahmen und Hintergründe kann man jederzeit an- und ablegen. Sie erscheinen überall, wo der Avatar zu sehen ist.

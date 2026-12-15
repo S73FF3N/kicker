@@ -180,7 +180,10 @@ class OutfitTests(TestCase):
         for slot in avatar.OUTFIT:
             values = [v for v, _, _ in avatar.OPTIONS[slot][1]]
             self.assertIsNone(shop.item(slot, values[0]))
-            self.assertTrue(all(shop.item(slot, v).price > 0 for v in values[1:]), slot)
+            for v in values[1:]:
+                special = (slot, v) in shop.FREE or (slot, v) in shop.EARNED
+                self.assertEqual(shop.item(slot, v) is None, special, (slot, v))
+                self.assertTrue(special or shop.item(slot, v).price > 0)
         self.assertEqual(shop.item("top", "gold").price, 500)
         self.assertEqual(shop.item("shoes", "slides").name, "noxt!-Badelatschen mit Tennissocken")
 
@@ -249,3 +252,98 @@ class OutfitTests(TestCase):
         self.me.refresh_from_db()
         self.assertEqual(self.me.avatar, {})
         self.assertEqual(self.balance(), 100)
+
+
+class AccessoryTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+
+        from kicker.models import CoinTransaction
+        from kicker.services import wallet
+
+        cache.clear()
+        self.user = make_member()
+        self.client.force_login(self.user)
+        self.me = Player.objects.create(name="Anna", user=self.user)
+        wallet.book(self.me, 1000, CoinTransaction.SHOP, "Startguthaben (Test)")
+        self.url = reverse("kicker:avatar_edit")
+
+    def test_every_accessory_renders(self):
+        for slot in ("acc_hand", "acc_neck", "acc_body", "acc_pet"):
+            plain = avatar.render({}, full=True)
+            for value, _, _ in avatar.OPTIONS[slot][1][1:]:
+                for build in ("athletic", "belly"):
+                    figure = avatar.render({slot: value, "build": build}, full=True)
+                    self.assertNotEqual(figure, avatar.render({"build": build}, full=True), (slot, value))
+                self.assertTrue(avatar.render({slot: value}).endswith("</svg>"))
+            self.assertTrue(plain)
+
+    def test_necklace_moved_to_accessories(self):
+        old = {"face": ["freckles", "necklace"]}
+        self.assertEqual(avatar.clean(old)["face"], ["freckles"])
+        self.assertEqual(avatar.clean(old)["acc_neck"], "necklace")
+        self.assertIn("#f4c430", avatar.render(old))
+        # free for everyone
+        resp = self.client.post(self.url, dict(FULL, acc_neck="necklace"))
+        self.assertRedirects(resp, self.me.get_absolute_url())
+
+    def test_buy_accessory_in_the_shop(self):
+        from kicker.services.coins import balance
+
+        self.client.post(reverse("kicker:shop"), {"action": "buy", "slot": "acc_pet", "key": "dog"})
+        self.me.refresh_from_db()
+        self.assertEqual(self.me.avatar["acc_pet"], "dog")
+        self.assertEqual(balance(self.me), 750)
+        self.assertContains(self.client.get(reverse("kicker:shop")), "Nicht zu kaufen")
+
+    def test_earned_pieces_cannot_be_bought(self):
+        from kicker import shop
+
+        self.assertIsNone(shop.item("acc_hand", "oilcan"))
+        self.client.post(reverse("kicker:shop"), {"action": "buy", "slot": "acc_hand", "key": "oilcan"})
+        self.me.refresh_from_db()
+        self.assertEqual(self.me.avatar, {})
+
+    def test_oil_can_needs_the_care_badge(self):
+        from kicker.models import PlayerBadge
+
+        resp = self.client.post(self.url, dict(FULL, acc_hand="oilcan"))
+        self.assertContains(resp, "Noch nicht freigeschaltet")
+        from django.utils import timezone
+
+        PlayerBadge.objects.create(player=self.me, key="care_20", unlocked_at=timezone.now())
+        self.assertRedirects(self.client.post(self.url, dict(FULL, acc_hand="oilcan")), self.me.get_absolute_url())
+        self.me.refresh_from_db()
+        self.assertEqual(self.me.avatar["acc_hand"], "oilcan")
+
+    def test_scepter_from_level_20(self):
+        from unittest import mock
+
+        from kicker.services import unlocks
+
+        self.assertNotIn("acc_hand:scepter", unlocks.earned(self.me))
+        with mock.patch("kicker.services.stats.player_xp", return_value={self.me.pk: 10_450}):
+            self.assertIn("acc_hand:scepter", unlocks.earned(self.me))
+
+    def test_medal_only_while_first(self):
+        from unittest import mock
+
+        from kicker.services import unlocks
+
+        with mock.patch.object(unlocks, "leader_id", return_value=self.me.pk):
+            self.assertIn("acc_neck:medal", unlocks.earned(self.me))
+            self.client.post(self.url, dict(FULL, acc_neck="medal"))
+            self.me.refresh_from_db()
+            self.assertEqual(self.me.avatar["acc_neck"], "medal")
+            self.assertIn("#2563eb", self.me.avatar_svg)  # the ribbon
+        with mock.patch.object(unlocks, "leader_id", return_value=None):
+            self.assertNotIn("#2563eb", self.me.avatar_svg)  # off the top: medal hidden
+            self.assertNotIn("#2563eb", self.me.avatar_figure)
+            resp = self.client.post(self.url, dict(FULL, acc_neck="medal"))
+            self.assertContains(resp, "Platz 1")
+
+    def test_editor_marks_earned_pieces(self):
+        page = self.client.get(self.url)
+        self.assertContains(page, 'value="oilcan" data-requires=')
+        self.assertContains(page, 'value="dog" data-price="250"')
+        self.assertNotContains(page, 'value="necklace" data-')

@@ -224,7 +224,10 @@ class AvatarForm(forms.Form):
         for slot in avatar.OUTFIT:
             key = data.get(slot)
             if key and not outfit_allowed(self.owned, slot, key):
-                self.add_error(slot, "Dieses Teil musst du erst kaufen.")
+                from .shop import EARNED
+
+                self.add_error(slot, f"Noch nicht freigeschaltet: {EARNED[(slot, key)]}." if (slot, key) in EARNED
+                               else "Dieses Teil musst du erst kaufen.")
         return data
 
     def groups(self):
@@ -239,7 +242,7 @@ class AvatarForm(forms.Form):
                 "key": key, "label": label, "field": field, "multi": multi,
                 "number": self["number"] if key == "top" else None,
                 "choices": [{"value": v, "label": l, "colour": c, "checked": v in current if multi else v == current,
-                             "price": self._price(key, v)} for v, l, c in opts],
+                             "price": self._price(key, v), "requires": self._requires(key, v)} for v, l, c in opts],
             }
 
     def _price(self, key, value):
@@ -248,7 +251,16 @@ class AvatarForm(forms.Form):
 
         if key not in avatar.OUTFIT or outfit_allowed(self.owned, key, value):
             return None
-        return item(key, value).price
+        it = item(key, value)
+        return it.price if it else None
+
+    def _requires(self, key, value):
+        """How to earn a piece that is not for sale, if the player has not earned it yet."""
+        from .shop import EARNED, outfit_allowed
+
+        if (key, value) not in EARNED or outfit_allowed(self.owned, key, value):
+            return None
+        return EARNED[(key, value)]
 
     def config(self):
         return avatar.clean(self.cleaned_data)

@@ -465,7 +465,10 @@ def _shoes(add, s, c, skin):
 
 def figure(add, c, skin):
     """The body for the full figure, drawn before the neck and head."""
+    from . import avatar_accessories as acc
+
     s = Shape(c["build"] == "belly")
+    acc.back(add, s, c)
     w0, w1 = s.waist
     (a0, a1), (b0, b1) = s.legs
     # skin: hips, legs, torso, arms
@@ -476,12 +479,15 @@ def figure(add, c, skin):
         add(SHADE.format(f"M{mid - 2.2} 170Q{mid} 171.6 {mid + 2.2} 170"))  # knee
     add(f'<path d="{s.torso(neckline=False)}" fill="{skin}"/>')
     over = _bottom(add, s, c, skin)
+    acc.legs(add, s, c)
     _shoes(add, s, c, skin)
     _arm(add, s, skin)
     _arm(add, s, skin, right=True)
     _top(add, s, c, skin)
     if over:
         add(over)
+    acc.front(add, s, c, skin)
+    acc.pet(add, s, c)
 
 
 # portrait: the shoulders are the curve M12 100C12 82 30 74 50 74 (and mirrored)
@@ -553,3 +559,6 @@ def shoulders(add, c, skin):
     elif top == "gold":
         add('<path d="M42 74L50 82L58 74" fill="none" stroke="#b48e14" stroke-width="2.2" stroke-linejoin="round"/>'
             '<path d="M50 83.5L51.2 86.8H54.7L51.9 88.8L52.9 92L50 90.1L47.1 92L48.1 88.8L45.3 86.8H48.8Z" fill="#fff7d6"/>')
+    from . import avatar_accessories as acc
+
+    acc.portrait(add, c)

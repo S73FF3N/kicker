@@ -12,7 +12,7 @@
       <span class="k-coin-chip" title="Dein Kontostand">🪙 {{ balance }}</span>
     </div>
     <div class="k-avatar-buy" data-avatar-buy hidden>
-      <p class="k-muted mb-1">Anprobiert – zum Speichern erst kaufen:</p>
+      <p class="k-muted mb-1">Anprobiert – zum Speichern erst kaufen oder verdienen:</p>
       <div class="k-avatar-buy-items" data-avatar-buy-items></div>
     </div>
   </div>
@@ -23,11 +23,11 @@
     {% if g.field.errors %}<div class="k-error">{{ g.field.errors|join:" " }}</div>{% endif %}
     <div class="k-avatar-choices">
       {% for c in g.choices %}
-      <input type="{% if g.multi %}checkbox{% else %}radio{% endif %}" class="btn-check" name="{{ g.key }}" id="av-{{ g.key }}-{{ c.value }}" value="{{ c.value }}"{% if c.checked %} checked{% endif %}{% if c.price %} data-price="{{ c.price }}" data-label="{{ c.label }}"{% endif %}>
+      <input type="{% if g.multi %}checkbox{% else %}radio{% endif %}" class="btn-check" name="{{ g.key }}" id="av-{{ g.key }}-{{ c.value }}" value="{{ c.value }}"{% if c.checked %} checked{% endif %}{% if c.price %} data-price="{{ c.price }}" data-label="{{ c.label }}"{% elif c.requires %} data-requires="{{ c.requires }}" data-label="{{ c.label }}"{% endif %}>
       {% if c.colour %}
       <label class="k-swatch" for="av-{{ g.key }}-{{ c.value }}" title="{{ c.label }}" style="--swatch: {{ c.colour }}"><span class="visually-hidden">{{ c.label }}</span></label>
       {% else %}
-      <label class="k-choice{% if c.price %} is-locked{% endif %}" for="av-{{ g.key }}-{{ c.value }}">{{ c.label }}{% if c.price %} <span class="k-choice-price">🔒 {{ c.price }} 🪙</span>{% endif %}</label>
+      <label class="k-choice{% if c.price or c.requires %} is-locked{% endif %}" for="av-{{ g.key }}-{{ c.value }}"{% if c.requires %} title="{{ c.requires }}"{% endif %}>{{ c.label }}{% if c.price %} <span class="k-choice-price">🔒 {{ c.price }} 🪙</span>{% elif c.requires %} <span class="k-choice-price">🏅</span>{% endif %}</label>
       {% endif %}
       {% endfor %}
     </div>

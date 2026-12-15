@@ -27,7 +27,7 @@ from .services import export
 from .services import matches as match_service
 from . import shop as shop_catalogue
 from .services import care as care_service
-from .services import wagers, wallet
+from .services import unlocks, wagers, wallet
 from .services import coins, explain, forecast, matchmaker, roles, stats
 from .services.lineup import RuleError
 from .templatetags.kicker_origin import read_token as read_origin_token
@@ -593,8 +593,15 @@ def shop_view(request):
                "rows": outfit_rows({"top": shop_catalogue.TOPS, "bottom": shop_catalogue.BOTTOMS,
                                     "shoes": shop_catalogue.SHOES}[slot])}
               for slot, label in (("top", "Oberteile"), ("bottom", "Hosen"), ("shoes", "Schuhe"))]
+    earned_now = unlocks.earned(me) if me else set()
+    accessories = outfit_rows(shop_catalogue.ACCESSORIES)
+    earned = [{**e, "unlocked": f"{e['slot']}:{e['key']}" in earned_now,
+               "worn": bool(me and me.avatar) and config[e["slot"]] == e["key"],
+               "figure": avatar_service.render({**config, e["slot"]: e["key"]}, full=True)}
+              for e in shop_catalogue.EARNED_ITEMS]
     return render(request, "kicker/shop.html", {
         "me": me, "balance": coins.balance(me) if me else 0, "worn": worn, "outfit": outfit,
+        "accessories": accessories, "earned": earned,
         "frames": rows(shop_catalogue.FRAMES), "backgrounds": rows(shop_catalogue.BACKGROUNDS),
         "name_colors": shop_catalogue.NAME_COLORS, "name_color_price": shop_catalogue.NAME_COLOR_PRICE,
         "name_color_unlocked": shop_catalogue.UNLOCK_NAME_COLOR in owned,
@@ -760,7 +767,7 @@ def edit_avatar(request):
             messages.success(request, f"Gekauft: {shop_catalogue.item(slot, key).name}.")
         except RuleError as exc:
             messages.error(request, str(exc))
-    form = AvatarForm(request.POST or None, initial_avatar=me.avatar, owned=wallet.owned(me))
+    form = AvatarForm(request.POST or None, initial_avatar=me.avatar, owned=unlocks.unlocked(me))
     if request.method == "POST" and form.is_valid():
         me.avatar = form.config()
         me.save(update_fields=["avatar"])
