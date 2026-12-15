@@ -467,7 +467,10 @@ def figure(add, c, skin):
     """The body for the full figure, drawn before the neck and head."""
     from . import avatar_accessories as acc
 
+    from . import avatar_animals as animals
+
     s = Shape(c["build"] == "belly")
+    animals.tail(add, c["species"])
     acc.back(add, s, c)
     w0, w1 = s.waist
     (a0, a1), (b0, b1) = s.legs

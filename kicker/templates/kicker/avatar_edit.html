@@ -18,7 +18,7 @@
   </div>
   {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
   {% for g in form.groups %}
-  <fieldset class="k-card k-avatar-group">
+  <fieldset class="k-card k-avatar-group" data-group="{{ g.key }}">
     <legend>{{ g.label }}{% if g.multi %} <span class="k-avatar-multi">· mehrere möglich</span>{% endif %}</legend>
     {% if g.field.errors %}<div class="k-error">{{ g.field.errors|join:" " }}</div>{% endif %}
     <div class="k-avatar-choices">
@@ -31,6 +31,7 @@
       {% endif %}
       {% endfor %}
     </div>
+    {% if g.key == "species" %}<p class="k-hint mt-2 mb-0">Als Tier werden Frisur, Haarfarbe, Hautfarbe, Gesicht und Augenfarbe ausgeblendet; sie bleiben für später gespeichert.</p>{% endif %}
     {% if g.number %}<label class="k-avatar-number-row" data-avatar-number>{{ g.number.label }} (Kickerliga-Trikot) {{ g.number }}</label>{% if g.number.errors %}<div class="k-error">{{ g.number.errors|join:" " }}</div>{% endif %}{% endif %}
   </fieldset>
   {% endfor %}

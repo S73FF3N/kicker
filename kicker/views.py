@@ -595,13 +595,14 @@ def shop_view(request):
               for slot, label in (("top", "Oberteile"), ("bottom", "Hosen"), ("shoes", "Schuhe"))]
     earned_now = unlocks.earned(me) if me else set()
     accessories = outfit_rows(shop_catalogue.ACCESSORIES)
+    animals = outfit_rows(shop_catalogue.ANIMALS)
     earned = [{**e, "unlocked": f"{e['slot']}:{e['key']}" in earned_now,
                "worn": bool(me and me.avatar) and config[e["slot"]] == e["key"],
                "figure": avatar_service.render({**config, e["slot"]: e["key"]}, full=True)}
               for e in shop_catalogue.EARNED_ITEMS]
     return render(request, "kicker/shop.html", {
         "me": me, "balance": coins.balance(me) if me else 0, "worn": worn, "outfit": outfit,
-        "accessories": accessories, "earned": earned,
+        "accessories": accessories, "earned": earned, "animals": animals,
         "frames": rows(shop_catalogue.FRAMES), "backgrounds": rows(shop_catalogue.BACKGROUNDS),
         "name_colors": shop_catalogue.NAME_COLORS, "name_color_price": shop_catalogue.NAME_COLOR_PRICE,
         "name_color_unlocked": shop_catalogue.UNLOCK_NAME_COLOR in owned,

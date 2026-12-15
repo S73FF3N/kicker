@@ -33,6 +33,12 @@
     );
     buyBox.hidden = locked.length === 0;
     save.disabled = locked.length > 0;
+    const species = form.querySelector("input[name=species]:checked");
+    const animal = species && species.value !== "human";
+    ["hair", "hair_color", "skin", "face", "eye_color"].forEach((key) => {
+      const group = form.querySelector(`[data-group="${key}"]`);
+      if (group) group.classList.toggle("is-muted", animal);
+    });
     const top = form.querySelector("input[name=top]:checked");
     const row = form.querySelector("[data-avatar-number]");
     if (row) row.hidden = !(top && top.value === "jersey");

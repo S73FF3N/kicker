@@ -347,3 +347,58 @@ class AccessoryTests(TestCase):
         self.assertContains(page, 'value="oilcan" data-requires=')
         self.assertContains(page, 'value="dog" data-price="250"')
         self.assertNotContains(page, 'value="necklace" data-')
+
+
+class AnimalTests(TestCase):
+    SPECIES = ("squirrel", "lizard", "panda", "snake", "giraffe")
+
+    def setUp(self):
+        from kicker.models import CoinTransaction
+        from kicker.services import wallet
+
+        self.user = make_member()
+        self.client.force_login(self.user)
+        self.me = Player.objects.create(name="Anna", user=self.user)
+        wallet.book(self.me, 1000, CoinTransaction.SHOP, "Startguthaben (Test)")
+        self.url = reverse("kicker:avatar_edit")
+
+    def test_every_animal_renders(self):
+        from kicker import avatar_animals
+
+        human_full, human = avatar.render({}, full=True), avatar.render({})
+        for sp in self.SPECIES:
+            full, portrait = avatar.render({"species": sp}, full=True), avatar.render({"species": sp})
+            self.assertNotEqual(full, human_full)
+            self.assertNotEqual(portrait, human)
+            self.assertIn(avatar_animals.LIMBS[sp], full)  # fur on arms and legs
+            self.assertTrue(full.endswith("</svg>") and portrait.endswith("</svg>"))
+
+    def test_human_features_are_ignored_but_hat_and_glasses_stay(self):
+        for sp in self.SPECIES:
+            self.assertEqual(avatar.render({"species": sp, "hair": "afro", "face": ["beard"], "skin": "s6"}),
+                             avatar.render({"species": sp}))
+            self.assertIn("M18.8 3.6L25 11", avatar.render({"species": sp, "headwear": "cap", "top": "shirtless"}))
+        self.assertIn("scale(0.78)", avatar.render({"species": "giraffe", "glasses": "sun"}))  # head on a long neck
+
+    def test_tails(self):
+        self.assertIn("#fdba74", avatar.render({"species": "squirrel"}, full=True))
+        self.assertNotIn("C86 144", avatar.render({"species": "squirrel"}))  # no tail in the portrait
+
+    def test_buy_animal_and_switch_back(self):
+        from kicker.services.coins import balance
+
+        self.me.avatar = avatar.clean(FULL)
+        self.me.save()
+        page = self.client.get(self.url)
+        self.assertContains(page, 'value="giraffe" data-price="1000"')
+        self.assertContains(self.client.get(reverse("kicker:shop")), "Tier-Avatare")
+        self.client.post(reverse("kicker:shop"), {"action": "buy", "slot": "species", "key": "squirrel"})
+        self.me.refresh_from_db()
+        self.assertEqual((self.me.avatar["species"], balance(self.me)), ("squirrel", 400))
+        self.assertEqual(self.me.avatar["hair"], "afro")  # kept for later
+        self.client.post(self.url, dict(FULL, species="human"))
+        self.client.post(self.url, dict(FULL, species="squirrel"))
+        self.me.refresh_from_db()
+        self.assertEqual((self.me.avatar["species"], balance(self.me)), ("squirrel", 400))
+        resp = self.client.post(self.url, dict(FULL, species="panda"))  # not bought
+        self.assertContains(resp, "erst kaufen")

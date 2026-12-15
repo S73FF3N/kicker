@@ -27,6 +27,14 @@
   {% endfor %}
 </section>
 
+<section class="k-card" id="tiere">
+  <header class="k-card-head"><h2>Tier-Avatare</h2></header>
+  <p class="k-muted">Dein Avatar im Maskottchen-Kostüm: Tierkopf, Fell an Armen und Beinen, bei manchen ein Schwanz. Kleidung, Kopfbedeckung, Brille und Accessoires bleiben. Wechsel jederzeit zurück zum Menschen – deine Frisur und dein Gesicht bleiben gespeichert.</p>
+  <div class="k-shop-grid">
+    {% for row in animals %}{% include "kicker/partials/outfit_item.html" with anchor="tiere" %}{% endfor %}
+  </div>
+</section>
+
 <section class="k-card" id="accessoires">
   <header class="k-card-head"><h2>Accessoires</h2></header>
   <p class="k-muted">Je eins in der Hand, an Hals &amp; Schulter, am Körper und ein Begleiter zu deinen Füßen. Die Halskette gibt es gratis im Editor.</p>

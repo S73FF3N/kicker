@@ -10,6 +10,7 @@ from functools import lru_cache
 
 from django.utils.safestring import mark_safe
 
+from . import avatar_animals as animals
 from .avatar_accessories import neckwear
 from .avatar_body import NEON, NEON_DARK, figure, logo, shoulders  # noqa: F401 (NEON for callers)
 
@@ -139,6 +140,15 @@ OPTIONS = {
         ("cowboy_boots", "Cowboystiefel", None),
         ("rollerskates", "Rollschuhe", None),
     ]),
+    # Animal head in mascot style (bought in the shop); the body stays.
+    "species": ("Tier-Avatar", [
+        ("human", "Kein Tier", None),
+        ("squirrel", "Eichhörnchen", None),
+        ("lizard", "Eidechse", None),
+        ("panda", "Panda", None),
+        ("snake", "Schlange", None),
+        ("giraffe", "Giraffe", None),
+    ]),
     # Accessories: one per place. Some are bought, the necklace is free, and a
     # few can only be earned (see shop.EARNED).
     "acc_hand": ("In der Hand", [
@@ -177,7 +187,8 @@ OPTIONS = {
 }
 MULTI = {"face"}
 # Outfit and accessories: the first choice is free, the rest is bought or earned.
-OUTFIT = ("top", "bottom", "shoes", "acc_hand", "acc_neck", "acc_body", "acc_pet")
+OUTFIT = ("top", "bottom", "shoes", "acc_hand", "acc_neck", "acc_body", "acc_pet", "species")
+HUMAN_ONLY = ("hair", "hair_color", "skin", "face", "eye_color")  # not drawn on an animal
 NUMBER_DEFAULT = 10  # shirt number on the Kickerliga jersey (1-99)
 
 DEFAULT = {key: [] if key in MULTI else choices[0][0] for key, (_, choices) in OPTIONS.items()}
@@ -239,6 +250,11 @@ def _render(items, full=False):
     face = set(c["face"])
     tall_hat = hat in TALL_HATS
     top_free = hat in ("none", "headband", "hairband")
+    species = c["species"]
+    animal = species != "human"
+    if animal:  # mascot: fur on arms and legs, no hair or face features
+        skin = animals.LIMBS[species]
+        style, face = "bald", set()
 
     parts = []
     add = parts.append
@@ -270,114 +286,120 @@ def _render(items, full=False):
     add(f'<rect x="43" y="60" width="14" height="16" rx="5" fill="{skin}"/>')
     add('<rect x="43" y="60" width="14" height="16" rx="5" fill="#000" opacity=".12"/>')
     neckwear(add, c, full)
-    add(f'<circle cx="30" cy="49" r="5" fill="{skin}"/><circle cx="70" cy="49" r="5" fill="{skin}"/>')
-    add(f'<ellipse cx="50" cy="46" rx="20" ry="23" fill="{skin}"/>')
-    # beards
-    if "stubble" in face:
-        add(f'<path d="M30 50C30 64 38 70 50 70C62 70 70 64 70 50C68 59 61 66 50 66C39 66 32 59 30 50Z" fill="{hair}" opacity=".45"/>')
-        add(f'<path d="M42 58Q50 55 58 58Q50 60 42 58Z" fill="{hair}" opacity=".45"/>')
-    if "beard" in face:
-        add(f'<path d="M29 46C28 70 40 77 50 77C60 77 72 70 71 46C69 55 64 58 58 57Q50 55 42 57C36 58 31 55 29 46Z" fill="{hair}"/>')
-    if "goatee" in face:
-        add(f'<path d="M45 64Q50 66 55 64L54 71Q50 74 46 71Z" fill="{hair}"/>')
-    # marks on the skin
-    if "wrinkles" in face:
-        add('<path d="M41 34Q50 32 59 34M43 37Q50 35.5 57 37M33.5 45L31.3 44M33.5 47.8L31.3 48.6M66.5 45L68.7 44'
-            'M66.5 47.8L68.7 48.6M45.5 54.5Q42.8 58 43.6 61.5M54.5 54.5Q57.2 58 56.4 61.5" fill="none" stroke="#000" '
-            'stroke-opacity=".22" stroke-width=".9" stroke-linecap="round"/>')
-    if "freckles" in face:
-        dots = ((35.5, 53), (38.5, 55.5), (35, 56.5), (39, 52.5), (41.5, 55), (48.6, 51.5))
-        add('<g fill="#9a5a3a" opacity=".6">' + "".join(
-            f'<circle cx="{x}" cy="{y}" r=".7"/><circle cx="{100 - x}" cy="{y}" r=".7"/>' for x, y in dots) + "</g>")
-    if "makeup" in face:
-        add('<ellipse cx="36.5" cy="55" rx="4" ry="2.4" fill="#f472b6" opacity=".35"/>'
-            '<ellipse cx="63.5" cy="55" rx="4" ry="2.4" fill="#f472b6" opacity=".35"/>'
-            '<ellipse cx="42" cy="44.6" rx="5" ry="3" fill="#a855f7" opacity=".5"/>'
-            '<ellipse cx="58" cy="44.6" rx="5" ry="3" fill="#a855f7" opacity=".5"/>')
-    if "lifting" in face:  # shiny cheeks, taut lines from the temples
-        add('<ellipse cx="36.5" cy="52" rx="3.4" ry="1.7" fill="#fff" opacity=".45"/>'
-            '<ellipse cx="63.5" cy="52" rx="3.4" ry="1.7" fill="#fff" opacity=".45"/>'
-            '<path d="M32 41L37 50M68 41L63 50M32.5 56L38 53M67.5 56L62 53" stroke="#000" stroke-opacity=".18" '
-            'stroke-width=".8" stroke-linecap="round"/>')
-    if "warpaint" in face:
-        add('<path d="M32.5 52L40.5 53M33 55.5L40 56.5M67.5 52L59.5 53M67 55.5L60 56.5" stroke="#111" '
-            'stroke-opacity=".85" stroke-width="1.7" stroke-linecap="round"/>')
-    if "sunburn" in face:
-        add('<ellipse cx="50" cy="52.5" rx="15" ry="4.2" fill="#ef4444" opacity=".3"/>'
-            '<ellipse cx="50" cy="36" rx="9" ry="2.5" fill="#ef4444" opacity=".18"/>')
-    if "scar" in face:
-        add('<path d="M59.5 50.5L66 59" stroke="#8b3a3a" stroke-opacity=".75" stroke-width="1.2" stroke-linecap="round"/>'
-            '<path d="M60 53.4L62.4 51.6M61.6 55.5L64 53.7M63.2 57.6L65.6 55.8" stroke="#8b3a3a" stroke-opacity=".6" '
-            'stroke-width=".7" stroke-linecap="round"/>')
-    if "pimple_patch" in face:
-        add('<g fill="#fffaf0" fill-opacity=".9" stroke="#a8875a" stroke-width=".6"><circle cx="61.5" cy="56.5" r="2.5"/>'
-            '<circle cx="44.5" cy="66.3" r="1.9"/><circle cx="45" cy="34.5" r="1.8"/></g>')
-    if "teardrop" in face:
-        add('<path d="M40.5 51.3Q38.9 54 40.5 55.2Q42.1 54 40.5 51.3Z" fill="#1f2937"/>')
-    # eyes, brows, nose, mouth
-    eye_ry = 4 if "lifting" in face else 3.4  # wide-eyed after the lift
-    for x in (42, 58):
-        add(f'<ellipse cx="{x}" cy="47" rx="4.2" ry="{eye_ry}" fill="#fff"/>')
-        add(f'<circle cx="{x}" cy="47.3" r="2.5" fill="{eye}"/>')
-        add(f'<circle cx="{x}" cy="47.3" r="1.1" fill="#111"/>')
-        add(f'<circle cx="{x + 0.9}" cy="46.4" r=".6" fill="#fff"/>')
-    if "makeup" in face:
-        add('<path d="M37.6 46.2Q42 42.6 46.4 46.2M53.6 46.2Q58 42.6 62.4 46.2M38 44.6L36.8 43.4M62 44.6L63.2 43.4" '
-            'fill="none" stroke="#111" stroke-width="1" stroke-linecap="round"/>')
-    brows = "M37 39.5Q41.5 35 46 38.5M54 38.5Q58.5 35 63 39.5" if "lifting" in face else "M37 41Q42 38.5 46 40.5M54 40.5Q58 38.5 63 41"
-    add(f'<path d="{brows}" fill="none" stroke="{hair}" stroke-width="2.2" stroke-linecap="round"/>')
-    if "pierce_brow" in face:
-        add(f'<path d="M61.6 37.6L62.6 41.8" stroke="{SILVER}" stroke-width=".7"/>'
-            f'<circle cx="61.6" cy="37.6" r=".9" fill="{SILVER}"/><circle cx="62.6" cy="41.8" r=".9" fill="{SILVER}"/>')
-    add('<path d="M50 49Q48 55 50 56Q52 56.5 53 55" fill="none" stroke="#000" stroke-opacity=".25" '
-        'stroke-width="1.5" stroke-linecap="round"/>')
-    if "pierce_nose" in face:
-        add(f'<circle cx="52.8" cy="54.2" r="1" fill="{SILVER}" stroke="#6b7280" stroke-width=".3"/>')
-    if "makeup" in face:
-        add('<path d="M44 61Q47 59.4 50 60.5Q53 59.4 56 61Q50 66.6 44 61Z" fill="#dc2626"/>')
-    elif "lifting" in face:
-        add('<path d="M42.5 61.5Q50 63.4 57.5 61.5" fill="none" stroke="#7a2e2e" stroke-width="2" stroke-linecap="round"/>')
+    if animal:
+        animals.neck(add, species)
+        move = animals.head_transform(species)
+        add(f'<g transform="{move}">' if move else "<g>")  # head, glasses and headwear move together
+        animals.head(add, species)
     else:
-        add('<path d="M44 61Q50 65.5 56 61" fill="none" stroke="#7a2e2e" stroke-width="2" stroke-linecap="round"/>')
-    if face & {"moustache", "goatee", "beard"}:
-        add(f'<path d="M41.5 59.5Q46 56 50 58Q54 56 58.5 59.5Q55 61.5 50 60.3Q45 61.5 41.5 59.5Z" fill="{hair}"/>')
-    if "pierce_lip" in face:
-        add(f'<circle cx="53.2" cy="64" r="1.5" fill="none" stroke="{SILVER}" stroke-width=".9"/>')
-    if "mask" in face:  # FFP2: folded white mask with nose clip and ear loops
-        add('<path d="M35.5 61.5L30.5 50M35 54L30.5 48.5" fill="none" stroke="#e7e5e4" stroke-width=".9"/>'
-            '<path d="M64.5 61.5L69.5 50M65 54L69.5 48.5" fill="none" stroke="#e7e5e4" stroke-width=".9"/>')
-        add('<path d="M34 53Q50 47 66 53L64.5 63Q57 72.5 50 72.5Q43 72.5 35.5 63Z" fill="#f8f8f6" stroke="#d6d3d1" stroke-width=".6"/>')
-        add('<path d="M50 49.5V72.3M35 58Q50 55 65 58" fill="none" stroke="#d6d3d1" stroke-width=".7"/>'
-            '<path d="M45 50.6Q50 49 55 50.6" fill="none" stroke="#a8a29e" stroke-width="1"/>')
-    # hair in front
-    if hat != "turban":
-        if style in ("buzz", "undercut"):
-            add(f'<path d="M28 46C25 12 75 12 72 46C70 37 62 31 50 31C38 31 30 37 28 46Z" fill="{hair}" opacity=".5"/>')
-        if style == "undercut":
-            add(f'<path d="M31 37C29 15 73 13 71 33C66 27 56 27 47 31C41 33 35 36 31 37Z" fill="{hair}"/>')
-        elif style in ("short", "bun", "mullet"):
-            add(f'<path d="M28 47C25 12 75 12 72 47C70 38 64 31 56 30C48 32 38 32 32 37C30 40 29 43 28 47Z" fill="{hair}"/>')
-        elif style in ("side", "long"):
-            add(f'<path d="M27 50C23 11 77 11 73 50C71 39 67 31 61 28C54 35 41 35 33 39C30 42 28 46 27 50Z" fill="{hair}"/>')
-        elif style == "braid":
-            add(f'<path d="M28 46C25 12 75 12 72 46C70 34 60 28 50 28C40 28 30 34 28 46Z" fill="{hair}"/>')
-        elif style == "bob":
-            add(f'<path d="M28 44C27 13 73 13 72 44L71 38Q50 33 29 38Z" fill="{hair}"/>')
-        elif style in ("curls", "long_curls"):
-            curls = ((31, 41, 6), (33, 33, 7), (39, 27, 7), (46, 24, 7), (54, 24, 7), (61, 27, 7), (67, 33, 7), (69, 41, 6))
-            if tall_hat:  # only the curls below the hat
-                curls = curls[:1] + curls[-1:]
-            for x, y, r in curls:
-                add(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{hair}"/>')
-        elif style == "afro":
-            add(f'<path d="M28 43C27 12 73 12 72 43Q60 33 50 34Q40 33 30 42Z" fill="{hair}"/>')
-        elif style == "mohawk":
-            add(f'<path d="M29 44C25 12 75 12 71 44C66 36 58 32 50 32C42 32 34 36 30 44Z" fill="{hair}" opacity=".45"/>')
-            if top_free:
-                add(f'<path d="M44 34L44 9L49 15L53 7L56 15L56 34Q50 31 44 34Z" fill="{hair}"/>')
-    if "pierce_ear" in face:
-        add(f'<g fill="none" stroke="{SILVER}" stroke-width=".9"><circle cx="71" cy="54.6" r="1.7"/>'
-            '<circle cx="29" cy="54.6" r="1.7"/></g>')
+        add(f'<circle cx="30" cy="49" r="5" fill="{skin}"/><circle cx="70" cy="49" r="5" fill="{skin}"/>')
+        add(f'<ellipse cx="50" cy="46" rx="20" ry="23" fill="{skin}"/>')
+        # beards
+        if "stubble" in face:
+            add(f'<path d="M30 50C30 64 38 70 50 70C62 70 70 64 70 50C68 59 61 66 50 66C39 66 32 59 30 50Z" fill="{hair}" opacity=".45"/>')
+            add(f'<path d="M42 58Q50 55 58 58Q50 60 42 58Z" fill="{hair}" opacity=".45"/>')
+        if "beard" in face:
+            add(f'<path d="M29 46C28 70 40 77 50 77C60 77 72 70 71 46C69 55 64 58 58 57Q50 55 42 57C36 58 31 55 29 46Z" fill="{hair}"/>')
+        if "goatee" in face:
+            add(f'<path d="M45 64Q50 66 55 64L54 71Q50 74 46 71Z" fill="{hair}"/>')
+        # marks on the skin
+        if "wrinkles" in face:
+            add('<path d="M41 34Q50 32 59 34M43 37Q50 35.5 57 37M33.5 45L31.3 44M33.5 47.8L31.3 48.6M66.5 45L68.7 44'
+                'M66.5 47.8L68.7 48.6M45.5 54.5Q42.8 58 43.6 61.5M54.5 54.5Q57.2 58 56.4 61.5" fill="none" stroke="#000" '
+                'stroke-opacity=".22" stroke-width=".9" stroke-linecap="round"/>')
+        if "freckles" in face:
+            dots = ((35.5, 53), (38.5, 55.5), (35, 56.5), (39, 52.5), (41.5, 55), (48.6, 51.5))
+            add('<g fill="#9a5a3a" opacity=".6">' + "".join(
+                f'<circle cx="{x}" cy="{y}" r=".7"/><circle cx="{100 - x}" cy="{y}" r=".7"/>' for x, y in dots) + "</g>")
+        if "makeup" in face:
+            add('<ellipse cx="36.5" cy="55" rx="4" ry="2.4" fill="#f472b6" opacity=".35"/>'
+                '<ellipse cx="63.5" cy="55" rx="4" ry="2.4" fill="#f472b6" opacity=".35"/>'
+                '<ellipse cx="42" cy="44.6" rx="5" ry="3" fill="#a855f7" opacity=".5"/>'
+                '<ellipse cx="58" cy="44.6" rx="5" ry="3" fill="#a855f7" opacity=".5"/>')
+        if "lifting" in face:  # shiny cheeks, taut lines from the temples
+            add('<ellipse cx="36.5" cy="52" rx="3.4" ry="1.7" fill="#fff" opacity=".45"/>'
+                '<ellipse cx="63.5" cy="52" rx="3.4" ry="1.7" fill="#fff" opacity=".45"/>'
+                '<path d="M32 41L37 50M68 41L63 50M32.5 56L38 53M67.5 56L62 53" stroke="#000" stroke-opacity=".18" '
+                'stroke-width=".8" stroke-linecap="round"/>')
+        if "warpaint" in face:
+            add('<path d="M32.5 52L40.5 53M33 55.5L40 56.5M67.5 52L59.5 53M67 55.5L60 56.5" stroke="#111" '
+                'stroke-opacity=".85" stroke-width="1.7" stroke-linecap="round"/>')
+        if "sunburn" in face:
+            add('<ellipse cx="50" cy="52.5" rx="15" ry="4.2" fill="#ef4444" opacity=".3"/>'
+                '<ellipse cx="50" cy="36" rx="9" ry="2.5" fill="#ef4444" opacity=".18"/>')
+        if "scar" in face:
+            add('<path d="M59.5 50.5L66 59" stroke="#8b3a3a" stroke-opacity=".75" stroke-width="1.2" stroke-linecap="round"/>'
+                '<path d="M60 53.4L62.4 51.6M61.6 55.5L64 53.7M63.2 57.6L65.6 55.8" stroke="#8b3a3a" stroke-opacity=".6" '
+                'stroke-width=".7" stroke-linecap="round"/>')
+        if "pimple_patch" in face:
+            add('<g fill="#fffaf0" fill-opacity=".9" stroke="#a8875a" stroke-width=".6"><circle cx="61.5" cy="56.5" r="2.5"/>'
+                '<circle cx="44.5" cy="66.3" r="1.9"/><circle cx="45" cy="34.5" r="1.8"/></g>')
+        if "teardrop" in face:
+            add('<path d="M40.5 51.3Q38.9 54 40.5 55.2Q42.1 54 40.5 51.3Z" fill="#1f2937"/>')
+        # eyes, brows, nose, mouth
+        eye_ry = 4 if "lifting" in face else 3.4  # wide-eyed after the lift
+        for x in (42, 58):
+            add(f'<ellipse cx="{x}" cy="47" rx="4.2" ry="{eye_ry}" fill="#fff"/>')
+            add(f'<circle cx="{x}" cy="47.3" r="2.5" fill="{eye}"/>')
+            add(f'<circle cx="{x}" cy="47.3" r="1.1" fill="#111"/>')
+            add(f'<circle cx="{x + 0.9}" cy="46.4" r=".6" fill="#fff"/>')
+        if "makeup" in face:
+            add('<path d="M37.6 46.2Q42 42.6 46.4 46.2M53.6 46.2Q58 42.6 62.4 46.2M38 44.6L36.8 43.4M62 44.6L63.2 43.4" '
+                'fill="none" stroke="#111" stroke-width="1" stroke-linecap="round"/>')
+        brows = "M37 39.5Q41.5 35 46 38.5M54 38.5Q58.5 35 63 39.5" if "lifting" in face else "M37 41Q42 38.5 46 40.5M54 40.5Q58 38.5 63 41"
+        add(f'<path d="{brows}" fill="none" stroke="{hair}" stroke-width="2.2" stroke-linecap="round"/>')
+        if "pierce_brow" in face:
+            add(f'<path d="M61.6 37.6L62.6 41.8" stroke="{SILVER}" stroke-width=".7"/>'
+                f'<circle cx="61.6" cy="37.6" r=".9" fill="{SILVER}"/><circle cx="62.6" cy="41.8" r=".9" fill="{SILVER}"/>')
+        add('<path d="M50 49Q48 55 50 56Q52 56.5 53 55" fill="none" stroke="#000" stroke-opacity=".25" '
+            'stroke-width="1.5" stroke-linecap="round"/>')
+        if "pierce_nose" in face:
+            add(f'<circle cx="52.8" cy="54.2" r="1" fill="{SILVER}" stroke="#6b7280" stroke-width=".3"/>')
+        if "makeup" in face:
+            add('<path d="M44 61Q47 59.4 50 60.5Q53 59.4 56 61Q50 66.6 44 61Z" fill="#dc2626"/>')
+        elif "lifting" in face:
+            add('<path d="M42.5 61.5Q50 63.4 57.5 61.5" fill="none" stroke="#7a2e2e" stroke-width="2" stroke-linecap="round"/>')
+        else:
+            add('<path d="M44 61Q50 65.5 56 61" fill="none" stroke="#7a2e2e" stroke-width="2" stroke-linecap="round"/>')
+        if face & {"moustache", "goatee", "beard"}:
+            add(f'<path d="M41.5 59.5Q46 56 50 58Q54 56 58.5 59.5Q55 61.5 50 60.3Q45 61.5 41.5 59.5Z" fill="{hair}"/>')
+        if "pierce_lip" in face:
+            add(f'<circle cx="53.2" cy="64" r="1.5" fill="none" stroke="{SILVER}" stroke-width=".9"/>')
+        if "mask" in face:  # FFP2: folded white mask with nose clip and ear loops
+            add('<path d="M35.5 61.5L30.5 50M35 54L30.5 48.5" fill="none" stroke="#e7e5e4" stroke-width=".9"/>'
+                '<path d="M64.5 61.5L69.5 50M65 54L69.5 48.5" fill="none" stroke="#e7e5e4" stroke-width=".9"/>')
+            add('<path d="M34 53Q50 47 66 53L64.5 63Q57 72.5 50 72.5Q43 72.5 35.5 63Z" fill="#f8f8f6" stroke="#d6d3d1" stroke-width=".6"/>')
+            add('<path d="M50 49.5V72.3M35 58Q50 55 65 58" fill="none" stroke="#d6d3d1" stroke-width=".7"/>'
+                '<path d="M45 50.6Q50 49 55 50.6" fill="none" stroke="#a8a29e" stroke-width="1"/>')
+        # hair in front
+        if hat != "turban":
+            if style in ("buzz", "undercut"):
+                add(f'<path d="M28 46C25 12 75 12 72 46C70 37 62 31 50 31C38 31 30 37 28 46Z" fill="{hair}" opacity=".5"/>')
+            if style == "undercut":
+                add(f'<path d="M31 37C29 15 73 13 71 33C66 27 56 27 47 31C41 33 35 36 31 37Z" fill="{hair}"/>')
+            elif style in ("short", "bun", "mullet"):
+                add(f'<path d="M28 47C25 12 75 12 72 47C70 38 64 31 56 30C48 32 38 32 32 37C30 40 29 43 28 47Z" fill="{hair}"/>')
+            elif style in ("side", "long"):
+                add(f'<path d="M27 50C23 11 77 11 73 50C71 39 67 31 61 28C54 35 41 35 33 39C30 42 28 46 27 50Z" fill="{hair}"/>')
+            elif style == "braid":
+                add(f'<path d="M28 46C25 12 75 12 72 46C70 34 60 28 50 28C40 28 30 34 28 46Z" fill="{hair}"/>')
+            elif style == "bob":
+                add(f'<path d="M28 44C27 13 73 13 72 44L71 38Q50 33 29 38Z" fill="{hair}"/>')
+            elif style in ("curls", "long_curls"):
+                curls = ((31, 41, 6), (33, 33, 7), (39, 27, 7), (46, 24, 7), (54, 24, 7), (61, 27, 7), (67, 33, 7), (69, 41, 6))
+                if tall_hat:  # only the curls below the hat
+                    curls = curls[:1] + curls[-1:]
+                for x, y, r in curls:
+                    add(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{hair}"/>')
+            elif style == "afro":
+                add(f'<path d="M28 43C27 12 73 12 72 43Q60 33 50 34Q40 33 30 42Z" fill="{hair}"/>')
+            elif style == "mohawk":
+                add(f'<path d="M29 44C25 12 75 12 71 44C66 36 58 32 50 32C42 32 34 36 30 44Z" fill="{hair}" opacity=".45"/>')
+                if top_free:
+                    add(f'<path d="M44 34L44 9L49 15L53 7L56 15L56 34Q50 31 44 34Z" fill="{hair}"/>')
+        if "pierce_ear" in face:
+            add(f'<g fill="none" stroke="{SILVER}" stroke-width=".9"><circle cx="71" cy="54.6" r="1.7"/>'
+                '<circle cx="29" cy="54.6" r="1.7"/></g>')
     # glasses
     g = c["glasses"]
     if g == "round":
@@ -432,6 +454,8 @@ def _render(items, full=False):
         add('<circle cx="50" cy="21" r="2.2" fill="#ef4444"/><circle cx="40.5" cy="25" r="1.6" fill="#3b82f6"/>'
             '<circle cx="59.5" cy="25" r="1.6" fill="#22c55e"/>')
         add(logo(50, 28.3, 10, "#7a5c0e"))
+    if animal:
+        add("</g>")
     if full:
         return ('<svg class="k-figure-svg" viewBox="6 2 88 200" xmlns="http://www.w3.org/2000/svg" '
                 'aria-hidden="true" focusable="false">' + "".join(parts) + "</svg>")

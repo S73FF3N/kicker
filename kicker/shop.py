@@ -59,7 +59,7 @@ MOTTO_MAX_LENGTH = 60
 # Avatar outfit: the first piece of each slot is the free standard (noxt!-Shirt,
 # neon shorts, barefoot); everything else is bought once and then worn freely.
 OUTFIT_SLOTS = {"top": "Oberteil", "bottom": "Hose", "shoes": "Schuhe", "acc_hand": "Accessoire",
-                "acc_neck": "Accessoire", "acc_body": "Accessoire", "acc_pet": "Begleiter"}
+                "acc_neck": "Accessoire", "acc_body": "Accessoire", "acc_pet": "Begleiter", "species": "Tier-Avatar"}
 OUTFIT_PRICES = {
     "top": {"shirtless": 30, "bikini": 60, "stripes": 60, "office": 100, "hawaii": 120, "jersey": 150,
             "hoodie": 150, "goalie": 150, "xmas": 150, "leather": 200, "tux": 300, "gold": 500},
@@ -71,6 +71,7 @@ OUTFIT_PRICES = {
     "acc_neck": {"scarf": 80, "whistle": 80, "armband": 100, "cape": 300},
     "acc_body": {"sweatbands": 40, "bumbag": 60, "shinguards": 60, "backpack": 80},
     "acc_pet": {"duck": 100, "cat": 250, "dog": 250},
+    "species": {"squirrel": 600, "lizard": 600, "panda": 800, "snake": 800, "giraffe": 1000},
 }
 FREE = {("acc_neck", "necklace")}  # was part of "Gesicht" before the accessories came
 # Not for sale: unlocked by playing (services.unlocks); value = how to get it.
@@ -91,10 +92,11 @@ def _outfit(slot):
 
 TOPS, BOTTOMS, SHOES = _outfit("top"), _outfit("bottom"), _outfit("shoes")
 ACCESSORIES = [i for slot in ACCESSORY_SLOTS for i in _outfit(slot)]
+ANIMALS = _outfit("species")
 EARNED_ITEMS = [{"slot": slot, "key": key, "name": dict(avatar.choices(slot))[key], "requires": text}
                 for (slot, key), text in EARNED.items()]
 
-ITEMS = {f"{i.slot}:{i.key}": i for i in FRAMES + BACKGROUNDS + TOPS + BOTTOMS + SHOES + ACCESSORIES}
+ITEMS = {f"{i.slot}:{i.key}": i for i in FRAMES + BACKGROUNDS + TOPS + BOTTOMS + SHOES + ACCESSORIES + ANIMALS}
 UNLOCK_NAME_COLOR = "unlock:name_color"
 UNLOCK_MOTTO = "unlock:motto"
 
