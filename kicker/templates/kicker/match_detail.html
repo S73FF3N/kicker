@@ -114,6 +114,30 @@
 </section>
 {% endif %}
 
+{% if has_wagers %}
+<section class="k-card" id="einsaetze">
+  <header class="k-card-head"><h2>Einsätze in diesem Spiel</h2><a href="{% url 'kicker:wagers' %}">Alle Einsätze</a></header>
+  {% for c in match_challenges %}
+  <div class="k-pair k-match-wager"><span>⚔️ <strong>{{ c.created_by.display_name }} &amp; {{ c.partner.display_name }}</strong> forderten <strong>{{ c.opponent_1.display_name }} &amp; {{ c.opponent_2.display_name }}</strong>
+    <span class="k-muted small d-block">Herausforderung · {{ c.stake }} 🪙 pro Spieler · Topf {{ c.pot }} 🪙</span></span>
+    <span class="text-end">{% if c.status == "won" %}{% if c.challengers_won %}Herausforderer{% else %}Geforderte{% endif %} gewinnen<span class="k-up small d-block">{{ c.winner_names|join:" &amp; " }} je +{{ c.share }} 🪙</span>{% else %}{{ c.get_status_display }}{% endif %}</span></div>
+  {% endfor %}
+  {% for b in match_bounties %}
+  <div class="k-pair k-match-wager"><span>🎯 Kopfgeld auf <strong>{{ b.target.display_name }}</strong>
+    <span class="k-muted small d-block">{{ b.amount }} 🪙, ausgesetzt von {{ b.placed_by.display_name }}</span></span>
+    <span class="text-end">{% if b.status == "claimed" %}kassiert<span class="k-up small d-block">{{ b.winner_names|join:" &amp; " }} teilen {{ b.amount }} 🪙</span>{% else %}{{ b.get_status_display }}{% endif %}</span></div>
+  {% endfor %}
+  {% if bets %}
+  {% if match_challenges or match_bounties %}<h3 class="k-subhead mt-3">🎲 Tipps</h3>{% endif %}
+  {% for bet in bets %}
+  <div class="k-pair k-match-wager"><span><span class="k-team-dot k-team-{{ bet.team }}"></span><strong>{{ bet.player.display_name }}</strong> tippt auf {{ bet.get_team_display }}
+    <span class="k-muted small d-block">Einsatz {{ bet.stake }} 🪙 · {{ bet.percent }} % Siegchance · Auszahlung {{ bet.payout }} 🪙</span></span>
+    <span class="text-end">{% if bet.status == "won" %}<span class="k-up">+{{ bet.payout }} 🪙</span>{% elif bet.status == "lost" %}<span class="k-down">−{{ bet.stake }} 🪙</span>{% elif bet.status == "refunded" %}erstattet{% else %}offen{% endif %}</span></div>
+  {% endfor %}
+  {% endif %}
+</section>
+{% endif %}
+
 {% if has_badges %}
 <section class="k-card">
   <header class="k-card-head"><h2>Badges in diesem Spiel</h2></header>

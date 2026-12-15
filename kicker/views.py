@@ -278,8 +278,30 @@ def match_detail(request, pk):
             "check": forecast.match_check(match) if match.is_counted else None,
             "explained": bool(explained),
             "margin_factor": explain._factor(match) if explained else None,
+            **_match_wagers(match),
         },
     )
+
+
+def _match_wagers(match):
+    """Tips, challenge and bounties decided by (or riding on) ``match``."""
+    from .models import Bet, Bounty, Challenge
+
+    bets = list(Bet.objects.filter(match=match).select_related("player").order_by("team", "created_at", "id"))
+    for bet in bets:
+        bet.percent = round(bet.chance * 100)
+    challenges = list(Challenge.objects.filter(match=match)
+                      .select_related("created_by", "partner", "opponent_1", "opponent_2"))
+    bounties = list(Bounty.objects.filter(match=match).select_related("target", "placed_by"))
+    names = {p.pk: p.display_name for p in match.players}
+    for c in challenges:
+        c.challengers_won = bool(c.winners) and c.winners[0] in c.team_ids
+        c.winner_names = [names.get(pid, "?") for pid in c.winners]
+        c.share = 2 * c.stake
+    for b in bounties:
+        b.winner_names = [names.get(pid, "?") for pid in b.winners]
+    return {"bets": bets, "match_challenges": challenges, "match_bounties": bounties,
+            "has_wagers": bool(bets or challenges or bounties)}
 
 
 @kicker_required

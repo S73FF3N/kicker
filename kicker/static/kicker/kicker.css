@@ -718,6 +718,8 @@ a.k-care-teaser, a.k-care-teaser:visited { color: var(--k-text); }
 .k-wager.is-mine .k-wager-main { border-left: 3px solid var(--k-accent); padding-left: 0.6rem; }
 .k-wager-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 .k-wager-actions form { margin: 0; }
+.k-match-wager { align-items: center; }
+.k-match-wager > span:last-child { flex-shrink: 0; }
 .k-link-summary { color: var(--k-accent); cursor: pointer; font-weight: 600; }
 .k-form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0 1rem; }
 .k-bounty { cursor: help; }

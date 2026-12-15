@@ -194,6 +194,7 @@ Ausgaben, Einsätze und Gewinne sind feste Buchungen (`CoinTransaction`), die `k
   - geheim: Meistgesucht (gleichzeitig mindestens 100 Kopfgeld auf dich)
   - Sie werden wie die Tipp-Badges beim Neuberechnen abgespielt. Wird eine Herausforderung angenommen, ein Kopfgeld ausgesetzt oder etwas abgerechnet, startet die Neuberechnung sofort.
 - **Abrechnung:** `wagers.settle()` läuft nach jeder Neuberechnung (also nach jedem gewerteten Spiel) und beim Öffnen der Startseite oder der Einsätze-Seite, damit Abgelaufenes erstattet wird.
+- **Auf der Spielseite** zeigt die Karte „Einsätze in diesem Spiel“, was an dem Spiel hing: die entschiedene Herausforderung (wer wen gefordert hat, Einsatz, Topf, Gewinn je Sieger), kassierte Kopfgelder (auf wen, von wem, wer teilt) und alle Tipps (Spieler, getipptes Team, Einsatz, Siegchance, Auszahlung, Ergebnis).
 - Spiele mit Vorgabe entscheiden keinen Einsatz. Eine spätere Korrektur eines entscheidenden Spiels macht eine Auszahlung nicht rückgängig.
 
 ## Tischpflege
