@@ -352,17 +352,17 @@ def _render(items, full=False):
     # hair in front
     if hat != "turban":
         if style in ("buzz", "undercut"):
-            add(f'<path d="M28 46C26 19 74 19 72 46C70 37 62 31 50 31C38 31 30 37 28 46Z" fill="{hair}" opacity=".5"/>')
+            add(f'<path d="M28 46C25 12 75 12 72 46C70 37 62 31 50 31C38 31 30 37 28 46Z" fill="{hair}" opacity=".5"/>')
         if style == "undercut":
             add(f'<path d="M31 37C29 15 73 13 71 33C66 27 56 27 47 31C41 33 35 36 31 37Z" fill="{hair}"/>')
         elif style in ("short", "bun", "mullet"):
-            add(f'<path d="M28 47C25 17 75 17 72 47C70 38 64 31 56 30C48 32 38 32 32 37C30 40 29 43 28 47Z" fill="{hair}"/>')
+            add(f'<path d="M28 47C25 12 75 12 72 47C70 38 64 31 56 30C48 32 38 32 32 37C30 40 29 43 28 47Z" fill="{hair}"/>')
         elif style in ("side", "long"):
-            add(f'<path d="M27 50C23 15 77 15 73 50C71 39 67 31 61 28C54 35 41 35 33 39C30 42 28 46 27 50Z" fill="{hair}"/>')
+            add(f'<path d="M27 50C23 11 77 11 73 50C71 39 67 31 61 28C54 35 41 35 33 39C30 42 28 46 27 50Z" fill="{hair}"/>')
         elif style == "braid":
-            add(f'<path d="M28 46C26 17 74 17 72 46C70 34 60 28 50 28C40 28 30 34 28 46Z" fill="{hair}"/>')
+            add(f'<path d="M28 46C25 12 75 12 72 46C70 34 60 28 50 28C40 28 30 34 28 46Z" fill="{hair}"/>')
         elif style == "bob":
-            add(f'<path d="M29 43C29 19 71 19 71 43L71 38Q50 33 29 38Z" fill="{hair}"/>')
+            add(f'<path d="M28 44C27 13 73 13 72 44L71 38Q50 33 29 38Z" fill="{hair}"/>')
         elif style in ("curls", "long_curls"):
             curls = ((31, 41, 6), (33, 33, 7), (39, 27, 7), (46, 24, 7), (54, 24, 7), (61, 27, 7), (67, 33, 7), (69, 41, 6))
             if tall_hat:  # only the curls below the hat
@@ -370,9 +370,9 @@ def _render(items, full=False):
             for x, y, r in curls:
                 add(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{hair}"/>')
         elif style == "afro":
-            add(f'<path d="M30 42C30 22 70 22 70 42Q60 33 50 34Q40 33 30 42Z" fill="{hair}"/>')
+            add(f'<path d="M28 43C27 12 73 12 72 43Q60 33 50 34Q40 33 30 42Z" fill="{hair}"/>')
         elif style == "mohawk":
-            add(f'<path d="M30 44C28 25 72 25 70 44C66 36 58 32 50 32C42 32 34 36 30 44Z" fill="{hair}" opacity=".45"/>')
+            add(f'<path d="M29 44C25 12 75 12 71 44C66 36 58 32 50 32C42 32 34 36 30 44Z" fill="{hair}" opacity=".45"/>')
             if top_free:
                 add(f'<path d="M44 34L44 9L49 15L53 7L56 15L56 34Q50 31 44 34Z" fill="{hair}"/>')
     if "pierce_ear" in face:
