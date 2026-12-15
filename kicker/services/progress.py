@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from ..constants import BLUE, OTHER, OWN_GOAL, PROVISIONAL_MATCHES, RED, other_team
 from ..gamification import (
+    ALLROUNDER_KINDS,
     BADGES,
     BADGES_BY_KEY,
     ROD_KEYS,
@@ -518,7 +519,7 @@ def replay_history():
                         unlock(pid, "bandino_debut", match, badge_xp)
                     if shots["snake"] >= 3:
                         unlock(pid, "snake_charmer", match, badge_xp)
-                    if all(shots[k] for k in SKILL_KEYS):
+                    if sum(1 for k in SKILL_KEYS if shots[k]) >= ALLROUNDER_KINDS:
                         unlock(pid, "allrounder", match, badge_xp)
                     if pins_before < 5 <= ps.frontpin_per_day[day]:  # once per day
                         unlock(pid, "pin_wall", match, badge_xp)

@@ -65,6 +65,15 @@ class CollectorTests(Base):
         self.assertNotIn("collector", self.badges(self.b))
         self.assertEqual(stats.player_counters(self.b)["shot_kinds"], 6)
 
+    def test_allrounder_needs_five_kinds_in_one_match(self):
+        self.assertEqual(BADGES_BY_KEY["allrounder"].description, "5 verschiedene Schussarten in einem Spiel.")
+        self.live([(self.b, s) for s in ("push", "pull", "slingshot", "johnwayne", "push")])
+        self.assertNotIn("allrounder", self.badges(self.b))  # nur 4 verschiedene
+        self.live([(self.b, s) for s in ("dribbling", "frontpin")])
+        self.assertNotIn("allrounder", self.badges(self.b))  # 6 insgesamt, aber verteilt auf zwei Spiele
+        self.live([(self.b, s) for s in ("push", "pull", "slingshot", "johnwayne", "dribbling")])
+        self.assertIn("allrounder", self.badges(self.b))
+
 
 class ChallengeBadgeTests(Base):
     def challenge(self, stake=20):

@@ -88,6 +88,7 @@ SKILL_THRESHOLDS = {
     "slingshot": (5, 20, 50, 100),
 }
 SKILL_KEYS = list(SKILL_THRESHOLDS)
+ALLROUNDER_KINDS = 5  # verschiedene Schussarten in einem Spiel für "Allrounder"
 
 # rod -> goals needed for Bronze, Silber, Gold, Meister. Goals from the
 # goalkeeper are rare, goals from the striker rod the most common.
@@ -234,7 +235,7 @@ BADGES = [
     # Schüsse
     Badge("bandino_debut", "Bandino-Debüt", "Dein erstes Bandino-Tor.", "🪃", "shots"),
     Badge("snake_charmer", "Schlangenbeschwörer", "3 Snake-Shots in einem Spiel.", "🐍", "shots", "rare"),
-    Badge("allrounder", "Allrounder", f"Alle {len(SKILL_KEYS)} Schussarten in einem Spiel.", "🎨", "shots", "epic"),
+    Badge("allrounder", "Allrounder", f"{ALLROUNDER_KINDS} verschiedene Schussarten in einem Spiel.", "🎨", "shots", "rare"),
     Badge("collector_4", "Schussmix", "Mit 4 verschiedenen Schussarten getroffen.", "🧪", "shots", counter="shot_kinds", target=4),
     Badge("collector_6", "Werkzeugkasten", "Mit 6 verschiedenen Schussarten getroffen.", "🔧", "shots", counter="shot_kinds", target=6),
     Badge("collector", "Sammler", f"Mit jeder der {len(SKILL_KEYS)} Schussarten mindestens ein Tor.", "🧩", "shots", "rare", counter="shot_kinds", target=len(SKILL_KEYS)),

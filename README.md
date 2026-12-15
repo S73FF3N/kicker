@@ -33,6 +33,7 @@ Korrekturen im Admin wirken sich also automatisch auch auf XP und Badges aus.
 - **Skill-Kronen:** Wer die meisten Tore einer Schussart hat (mindestens 3), trägt die Krone. Bei Gleichstand behält sie, wer den Wert zuerst erreicht hat.
 - **82 Badges** in elf Kategorien: Meilensteine, Leistung, Teamplay, Drama, Schüsse, Stangen, Hinten & Vorne, Spaß, Tischpflege, Tippspiel sowie Herausforderungen & Kopfgelder.
   - Sammler-Stufen: Schussmix (4 verschiedene Schussarten), Werkzeugkasten (6) und Sammler (alle 10, selten).
+  - Allrounder: 5 verschiedene Schussarten in einem einzigen Spiel (selten).
   - Es gibt drei Seltenheitsstufen. Gewöhnliche bringen +25 XP, seltene +50 XP, epische +100 XP.
   - **Mehrfach-Badges:** Badges für ein Ereignis im Spiel (z. B. Matchwinner, Hattrick, Weiße Weste) kann man immer wieder verdienen. Die Ergebnisseite zeigt nach jedem Spiel alle verdienten Badges („zum 3. Mal“), Profil und Badge-Seite zeigen, wie oft man ein Badge hat. Bonus-XP gibt es nur beim ersten Mal.
   - Einmalig bleiben Meilensteine mit Zähler (Spiele, Siege, Serien, Rating …) sowie Bandino-/Block-Debüt, Pechvogel und Thronfolger (`ONCE_ONLY` in `kicker/gamification.py`).
