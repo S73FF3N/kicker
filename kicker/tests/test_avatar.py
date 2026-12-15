@@ -8,7 +8,7 @@ from .test_api import make_member
 
 FULL = {
     "hair": "afro", "hair_color": "pink", "skin": "s5", "headwear": "crown",
-    "glasses": "sun", "face": ["beard", "freckles", "pierce_ear"], "eye_color": "green",
+    "glasses": "sun", "face": ["beard", "freckles", "pierce_ear"], "eye_color": "green", "build": "belly",
 }
 
 
@@ -49,6 +49,38 @@ class AvatarRenderTests(TestCase):
             self.assertIn(avatar.colour(key, FULL[key]), svg)
 
 
+class AvatarBodyTests(TestCase):
+    def test_standard_outfit(self):
+        self.assertEqual({k: avatar.DEFAULT[k] for k in ("build", "top", "bottom", "shoes")},
+                         {"build": "athletic", "top": "noxt_shirt", "bottom": "neon_shorts", "shoes": "barefoot"})
+        figure = avatar.render({}, full=True)
+        self.assertIn("k-figure-svg", figure)
+        self.assertIn(avatar.NEON, figure)  # neon shirt and shorts
+        self.assertEqual(figure.count("M18.8 3.6L25 11"), 2)  # noxt! on the shirt and on the shorts
+        self.assertIn('r="1.15" fill="#f1c9a5"', figure)  # bare toes
+
+    def test_portrait_wears_the_shirt(self):
+        portrait = avatar.render({})
+        self.assertIn(avatar.NEON, portrait)
+        self.assertIn("M18.8 3.6L25 11", portrait)
+        self.assertNotIn("k-figure-svg", portrait)
+
+    def test_belly(self):
+        self.assertNotEqual(avatar.render({"build": "belly"}, full=True), avatar.render({}, full=True))
+        self.assertIn("Q17 117 33 133", avatar.render({"build": "belly"}, full=True))
+
+    def test_every_option_renders_as_figure(self):
+        for key, (_, opts) in avatar.OPTIONS.items():
+            for value, _, _ in opts:
+                svg = avatar.render({key: value}, full=True)
+                self.assertTrue(svg.startswith("<svg") and svg.endswith("</svg>"), (key, value))
+
+    def test_old_avatars_get_the_standard_outfit(self):
+        old = {"hair": "afro", "skin": "s3"}  # saved before the body existed
+        self.assertEqual(avatar.clean(old)["build"], "athletic")
+        self.assertIn("k-figure-svg", avatar.render(old, full=True))
+
+
 class AvatarEditTests(TestCase):
     def setUp(self):
         self.user = make_member()
@@ -66,9 +98,10 @@ class AvatarEditTests(TestCase):
         resp = self.client.post(self.url, FULL)
         self.assertRedirects(resp, self.me.get_absolute_url())
         self.me.refresh_from_db()
-        self.assertEqual(self.me.avatar, FULL)
+        self.assertEqual(self.me.avatar, avatar.clean(FULL))
+        self.assertEqual(self.me.avatar["top"], "noxt_shirt")  # the standard outfit
         page = self.client.get(self.me.get_absolute_url())
-        self.assertContains(page, "k-avatar-svg")
+        self.assertContains(page, "k-figure-svg")  # the profile shows the whole figure
         self.assertContains(page, "Avatar ändern")
 
     def test_face_is_multiple_choice(self):
@@ -100,6 +133,16 @@ class AvatarEditTests(TestCase):
         self.assertContains(resp, avatar.colour("hair_color", "green"))
         self.assertContains(resp, "#1f2937")  # teardrop
         self.assertContains(resp, 'cx="53.2"')  # lip ring
+
+    def test_preview_of_the_whole_figure(self):
+        resp = self.client.get(reverse("kicker:avatar_preview") + "?view=full&build=belly")
+        self.assertContains(resp, "k-figure-svg")
+
+    def test_editor_shows_figure_and_build_but_no_single_choice_outfit(self):
+        page = self.client.get(self.url)
+        self.assertContains(page, "k-figure-svg")
+        self.assertContains(page, 'name="build"')
+        self.assertNotContains(page, 'name="top"')
 
     def test_live_state_carries_avatar(self):
         from kicker.services import matches as svc

@@ -49,6 +49,10 @@ OPTIONS = {
         ("s5", "Braun", "#8d5a36"),
         ("s6", "Dunkel", "#5a3822"),
     ]),
+    "build": ("Statur", [
+        ("athletic", "Sportlich", None),
+        ("belly", "Bierbauch", None),
+    ]),
     "headwear": ("Kopfbedeckung", [
         ("none", "Keine", None),
         ("cap", "Cap", None),
@@ -95,6 +99,16 @@ OPTIONS = {
         ("grey", "Grau", "#6b7280"),
         ("hazel", "Haselnuss", "#9a7b22"),
     ]),
+    # Outfit: the free standard pieces; more follow in the shop.
+    "top": ("Oberteil", [
+        ("noxt_shirt", "noxt!-Shirt neongrün", None),
+    ]),
+    "bottom": ("Hose", [
+        ("neon_shorts", "Kurze Hose neongrün", None),
+    ]),
+    "shoes": ("Schuhe", [
+        ("barefoot", "Barfuß", None),
+    ]),
 }
 MULTI = {"face"}
 
@@ -125,13 +139,15 @@ def clean(config):
     return result
 
 
-def render(config):
-    """The avatar as SVG markup (safe to embed)."""
+def render(config, full=False):
+    """The avatar as SVG markup (safe to embed): a round portrait, or with
+    ``full=True`` the whole figure from head to toe."""
     c = clean(config)
-    return mark_safe(_render(tuple((k, tuple(v) if k in MULTI else v) for k, v in sorted(c.items()))))
+    return mark_safe(_render(tuple((k, tuple(v) if k in MULTI else v) for k, v in sorted(c.items())), full))
 
 
-SHIRT = "#3f4a5a"
+NEON = "#39ff14"
+NEON_DARK = "#2ed60f"
 LINE = "#1b1b1b"
 SILVER = "#d1d5db"
 TALL_HATS = {"cap", "beanie", "cowboy", "crown", "turban"}  # hide what sticks out on top of the head
@@ -147,8 +163,69 @@ def logo(cx, cy, width, colour):
             f'<circle cx="34.6" cy="10.4" r="1.15" fill="{colour}" stroke="none"/></g>')
 
 
+def _arm(add, skin, x0, y0, x1, y1):
+    add(f'<path d="M{x0} {y0}L{x1} {y1}" stroke="{skin}" stroke-width="8" stroke-linecap="round"/>')
+    add(f'<circle cx="{x1}" cy="{y1 + 1.5}" r="4.6" fill="{skin}"/>')
+    add(f'<path d="M{x1 - 2.6} {y1 + 3.6}Q{x1} {y1 + 5.4} {x1 + 2.6} {y1 + 3.6}" fill="none" stroke="#000" '
+        'stroke-opacity=".15" stroke-width=".8" stroke-linecap="round"/>')
+
+
+def _body(add, c, skin):
+    """Everything below the neck for the full figure: legs, feet, trousers,
+    top and arms (drawn before the neck and head, which sit on top)."""
+    belly = c["build"] == "belly"
+    shade = '<path d="{}" fill="none" stroke="#000" stroke-opacity=".14" stroke-width=".9" stroke-linecap="round"/>'
+    # legs and bare feet
+    legs = ((36.5, 47.5), (52.5, 63.5)) if belly else ((38, 48), (52, 62))
+    for x0, x1 in legs:
+        add(f'<rect x="{x0}" y="140" width="{x1 - x0}" height="52" rx="4.5" fill="{skin}"/>')
+        mid = (x0 + x1) / 2
+        add(shade.format(f"M{mid - 2.2} 170Q{mid} 171.6 {mid + 2.2} 170"))  # knee
+    if c["shoes"] == "barefoot":
+        for x0, x1 in legs:
+            out = -1 if x0 < 50 else 1  # feet point a little outwards
+            cx = (x0 + x1) / 2 + out * 1.5
+            add(f'<ellipse cx="{cx}" cy="193" rx="7.5" ry="3.8" fill="{skin}"/>')
+            toes = [cx + out * d for d in (4.6, 2.2, -0.2, -2.6, -4.6)]
+            add("".join(f'<circle cx="{t:.1f}" cy="{195.6 + (0.4 if i else 0)}" r="{1.5 if i == 0 else 1.15}" fill="{skin}"/>'
+                        for i, t in enumerate(toes)))
+            add(shade.format(f"M{cx - 5} 195.4Q{cx} 197.2 {cx + 5} 195.4"))
+    # trousers: neon shorts with a darker waistband and side stripes
+    if c["bottom"] == "neon_shorts":
+        w0, w1 = (32, 68) if belly else (34, 66)
+        l0, l1 = (legs[0][0] - 3, legs[1][1] + 3)
+        add(f'<path d="M{w0} 126H{w1}L{l1} 153H51.5L50 143L48.5 153H{l0}Z" fill="{NEON}" stroke="#000" '
+            'stroke-opacity=".18" stroke-width=".7" stroke-linejoin="round"/>')
+        add(f'<path d="M{w0} 126H{w1}V131H{w0}Z" fill="{NEON_DARK}"/>')
+        add(f'<path d="M{w0 + 1.2} 131L{l0 + 1.2} 153M{w1 - 1.2} 131L{l1 - 1.2} 153" stroke="#111" stroke-opacity=".7" '
+            'stroke-width="1.4"/>')
+        add(logo(l0 + 8, 147, 8, "#111"))
+    # arms hang beside the body; the belly pushes them outwards
+    if belly:
+        _arm(add, skin, 22.5, 97, 15, 127)
+        _arm(add, skin, 77.5, 97, 85, 127)
+    else:
+        _arm(add, skin, 25.5, 97, 22, 127)
+        _arm(add, skin, 74.5, 97, 78, 127)
+    # top: neon green T-shirt with the noxt! lettering
+    if c["top"] == "noxt_shirt":
+        if belly:
+            torso = ("M42 74L31 77L18.5 93L26.5 100L31 93Q17 117 33 133Q50 142 67 133Q83 117 69 93L73.5 100"
+                     "L81.5 93L69 77L58 74Q50 79 42 74Z")
+        else:
+            torso = ("M42 74L31 77L21.5 93L29.5 99L32 92L34 133Q50 136 66 133L68 92L70.5 99L78.5 93L69 77L58 74"
+                     "Q50 79 42 74Z")
+        add(f'<path d="{torso}" fill="{NEON}" stroke="#000" stroke-opacity=".18" stroke-width=".7" stroke-linejoin="round"/>')
+        add(f'<path d="M42 74Q50 80 58 74" fill="none" stroke="{NEON_DARK}" stroke-width="2.2"/>')
+        if belly:  # the shirt stretches over the belly
+            add(shade.format("M37 118Q50 128 63 118M41 125Q50 131 59 125"))
+            add(logo(50, 99, 20, "#111"))
+        else:
+            add(logo(50, 97, 18, "#111"))
+
+
 @lru_cache(maxsize=512)
-def _render(items):
+def _render(items, full=False):
     c = dict(items)
     hair = colour("hair_color", c["hair_color"])
     skin = colour("skin", c["skin"])
@@ -177,8 +254,12 @@ def _render(items):
     elif style == "bun" and top_free:
         add(f'<circle cx="50" cy="17" r="9" fill="{hair}"/>')
     # body, braid over the shoulder, neck, ears, head
-    add(f'<path d="M12 100C12 82 30 74 50 74C70 74 88 82 88 100Z" fill="{SHIRT}"/>')
-    add('<path d="M42 74Q50 80 58 74" fill="none" stroke="#2c3440" stroke-width="2"/>')
+    if full:
+        _body(add, c, skin)
+    else:  # shoulders in the chosen top
+        add(f'<path d="M12 100C12 82 30 74 50 74C70 74 88 82 88 100Z" fill="{NEON}"/>')
+        add(f'<path d="M42 74Q50 80 58 74" fill="none" stroke="{NEON_DARK}" stroke-width="2.2"/>')
+        add(logo(50, 85, 13, "#111"))
     if style == "braid":
         for i in range(5):
             add(f'<ellipse cx="{68.5 + i * 1.3:.1f}" cy="{57 + i * 6}" rx="3.8" ry="4" fill="{hair}" '
@@ -351,5 +432,8 @@ def _render(items):
         add('<circle cx="50" cy="21" r="2.2" fill="#ef4444"/><circle cx="40.5" cy="25" r="1.6" fill="#3b82f6"/>'
             '<circle cx="59.5" cy="25" r="1.6" fill="#22c55e"/>')
         add(logo(50, 28.3, 10, "#7a5c0e"))
+    if full:
+        return ('<svg class="k-figure-svg" viewBox="6 2 88 200" xmlns="http://www.w3.org/2000/svg" '
+                'aria-hidden="true" focusable="false">' + "".join(parts) + "</svg>")
     return ('<svg class="k-avatar-svg" viewBox="9 6 82 82" xmlns="http://www.w3.org/2000/svg" '
             'aria-hidden="true" focusable="false">' + "".join(parts) + "</svg>")

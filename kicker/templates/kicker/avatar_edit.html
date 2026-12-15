@@ -5,7 +5,8 @@
 <h1 class="k-title">Avatar bauen</h1>
 <form method="post" class="k-avatar-editor" data-preview="{% url 'kicker:avatar_preview' %}">{% csrf_token %}
   <div class="k-card k-avatar-stage">
-    <span class="k-avatar k-avatar-xl k-avatar-img" data-avatar-preview>{{ preview }}</span>
+    <span class="k-figure {{ player.avatar_classes }}" data-avatar-figure>{{ figure }}</span>
+    <span class="k-avatar k-avatar-xl k-avatar-img {{ player.avatar_classes }}" data-avatar-preview>{{ preview }}</span>
     <button type="button" class="k-btn-secondary k-btn-small" data-avatar-random><i class="fa-solid fa-dice" aria-hidden="true"></i> Zufall</button>
   </div>
   {% for g in form.groups %}

@@ -3,6 +3,7 @@
   const form = document.querySelector(".k-avatar-editor");
   if (!form) return;
   const preview = form.querySelector("[data-avatar-preview]");
+  const figure = form.querySelector("[data-avatar-figure]");
   let pending = 0;
 
   async function update() {
@@ -10,9 +11,12 @@
     form.querySelectorAll("input[type=radio]:checked, input[type=checkbox]:checked").forEach((r) => params.append(r.name, r.value));
     const ticket = ++pending;
     try {
-      const res = await fetch(form.dataset.preview + "?" + params.toString(), { credentials: "same-origin" });
-      if (!res.ok || ticket !== pending) return;
-      preview.innerHTML = await res.text();
+      const get = (url) => fetch(url, { credentials: "same-origin" }).then((r) => (r.ok ? r.text() : null));
+      const url = form.dataset.preview + "?" + params.toString();
+      const [head, body] = await Promise.all([get(url), get(url + "&view=full")]);
+      if (ticket !== pending) return;
+      if (head) preview.innerHTML = head;
+      if (body && figure) figure.innerHTML = body;
     } catch (e) {
       /* keep the last preview */
     }

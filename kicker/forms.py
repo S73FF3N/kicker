@@ -192,12 +192,15 @@ class DisputeForm(_StyledMixin, forms.Form):
 
 
 class AvatarForm(forms.Form):
-    """One radio group per avatar option."""
+    """One radio group per avatar option. Options with a single choice (the
+    standard outfit, until more pieces are for sale) need no field."""
 
     def __init__(self, *args, initial_avatar=None, **kwargs):
         super().__init__(*args, **kwargs)
         start = avatar.clean(initial_avatar or avatar.DEFAULT)
-        for key, (label, _) in avatar.OPTIONS.items():
+        for key, (label, opts) in avatar.OPTIONS.items():
+            if len(opts) < 2:
+                continue
             if key in avatar.MULTI:
                 self.fields[key] = forms.MultipleChoiceField(
                     label=label, choices=avatar.choices(key), initial=start[key], required=False,
@@ -211,6 +214,8 @@ class AvatarForm(forms.Form):
     def groups(self):
         """For the template: each option with its choices and swatch colours."""
         for key, (label, opts) in avatar.OPTIONS.items():
+            if key not in self.fields:
+                continue
             field = self[key]
             multi = key in avatar.MULTI
             current = field.value() or []

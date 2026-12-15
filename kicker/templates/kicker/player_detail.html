@@ -3,7 +3,7 @@
 {% block kicker_title %}{{ player.display_name }}{% endblock %}
 {% block kicker_content %}
 <header class="k-profile-head">
-  {% include "kicker/partials/avatar.html" with p=player size="k-avatar-lg" %}
+  {% if player.avatar %}<span class="k-figure {{ player.avatar_classes }}" aria-hidden="true">{{ player.avatar_figure }}</span>{% else %}{% include "kicker/partials/avatar.html" with p=player size="k-avatar-lg" %}{% endif %}
   <div>
     <h1 class="k-title mb-0"><span class="{{ player.name_class }}">{{ player.display_name }}</span></h1>
     {% if player.nickname %}<div class="k-muted">{{ player.name }}</div>{% endif %}

@@ -746,17 +746,21 @@ def edit_avatar(request):
         me.save(update_fields=["avatar"])
         messages.success(request, "Avatar gespeichert.")
         return redirect("kicker:player", me.pk)
-    preview = avatar_service.render(me.avatar or avatar_service.DEFAULT)
-    return render(request, "kicker/avatar_edit.html", {"form": form, "player": me, "preview": preview})
+    config = me.avatar or avatar_service.DEFAULT
+    return render(request, "kicker/avatar_edit.html", {
+        "form": form, "player": me, "preview": avatar_service.render(config),
+        "figure": avatar_service.render(config, full=True),
+    })
 
 
 @kicker_required
 def avatar_preview(request):
-    """SVG for the editor's live preview; unknown values fall back to defaults."""
+    """SVG for the editor's live preview (``view=full``: the whole figure);
+    unknown values fall back to defaults."""
     config = request.GET.dict()
     for key in avatar_service.MULTI:
         config[key] = request.GET.getlist(key)
-    svg = avatar_service.render(config)
+    svg = avatar_service.render(config, full=request.GET.get("view") == "full")
     return HttpResponse(svg, content_type="image/svg+xml")
 
 
