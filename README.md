@@ -7,7 +7,7 @@ Die App läuft als Teil von [buzzinga-website](https://github.com/S73FF3N/buzzin
 ## Funktionen (Phase 1)
 
 - **Teams:** Weiß und Schwarz. Intern heißen sie weiterhin `blue` und `red`, so stehen sie in der Datenbank, der API und den CSS-Klassen.
-- **Live-Spiel:** Mit zwei Taps pro Tor erfasst man Schütze und Schussart: Push, Pull, Bandino, Front-Pin, Back-Pin, Snake, Block, John Wayne, Dribbling, Sonstiges oder Eigentor.
+- **Live-Spiel:** Mit zwei Taps pro Tor erfasst man Schütze und Schussart: Push, Pull, Bandino, Front-Pin, Back-Pin, Snake, Block, John Wayne, Dribbling, Slingshot, Sonstiges oder Eigentor.
   - Die App kennt immer die aktuellen Positionen und zeigt nur Schussarten an, die von dort möglich sind.
   - Sobald ein Team 5 Tore auf dem Spielstand hat, wechselt es automatisch. Das zurückliegende Team darf früher wechseln, sobald der Gegner 5 Tore hat. Pro Spiel wechselt jedes Team einmal.
   - Maßgeblich ist der Spielstand: Eigentore zählen für den Gegner, auch beim Wechsel.
@@ -29,9 +29,10 @@ Korrekturen im Admin wirken sich also automatisch auch auf XP und Badges aus.
 - **XP und Level 1–50:**
   - XP pro Spiel: +20 fürs Spiel, +10 für einen Sieg, +2 pro live erfasstem Tor, +5 fürs erste Spiel des Tages, +10 für einen Zu-Null-Sieg, dazu der Bonus für neue Badges.
   - Titel von *Bankwärmer* bis *Kickergott*. Nach etwa einem Jahr mit 2 Spielen pro Woche liegt man ungefähr bei Level 12–14.
-- **Schuss-Skills:** Push, Pull, Bandino, Front-Pin, Back-Pin, Snake, Block, John Wayne und Dribbling haben je die Stufen Bronze, Silber, Gold und Meister. Das Profil zeigt sie als Radar-Diagramm.
+- **Schuss-Skills:** Push, Pull, Bandino, Front-Pin, Back-Pin, Snake, Block, John Wayne, Dribbling und Slingshot haben je die Stufen Bronze, Silber, Gold und Meister. Das Profil zeigt sie als Radar-Diagramm.
 - **Skill-Kronen:** Wer die meisten Tore einer Schussart hat (mindestens 3), trägt die Krone. Bei Gleichstand behält sie, wer den Wert zuerst erreicht hat.
-- **53 Badges** in acht Kategorien: Meilensteine, Leistung, Teamplay, Drama, Schüsse, Stangen, Hinten & Vorne, Spaß.
+- **82 Badges** in elf Kategorien: Meilensteine, Leistung, Teamplay, Drama, Schüsse, Stangen, Hinten & Vorne, Spaß, Tischpflege, Tippspiel sowie Herausforderungen & Kopfgelder.
+  - Sammler-Stufen: Schussmix (4 verschiedene Schussarten), Werkzeugkasten (6) und Sammler (alle 10, selten).
   - Es gibt drei Seltenheitsstufen. Gewöhnliche bringen +25 XP, seltene +50 XP, epische +100 XP.
   - **Mehrfach-Badges:** Badges für ein Ereignis im Spiel (z. B. Matchwinner, Hattrick, Weiße Weste) kann man immer wieder verdienen. Die Ergebnisseite zeigt nach jedem Spiel alle verdienten Badges („zum 3. Mal“), Profil und Badge-Seite zeigen, wie oft man ein Badge hat. Bonus-XP gibt es nur beim ersten Mal.
   - Einmalig bleiben Meilensteine mit Zähler (Spiele, Siege, Serien, Rating …) sowie Bandino-/Block-Debüt, Pechvogel und Thronfolger (`ONCE_ONLY` in `kicker/gamification.py`).
@@ -174,6 +175,14 @@ Ausgaben, Einsätze und Gewinne sind feste Buchungen (`CoinTransaction`), die `k
   - Außenseiter-Riecher (Treffer bei unter 30 % Siegchance)
   - geheim: Großer Wurf (Auszahlung ab 150), Wettpech (5 Fehltipps in Folge, nur für einen selbst sichtbar)
   - Die abgerechneten Tipps werden beim Neuberechnen nach ihrem Spiel abgespielt. XP und Kickcoins der Badges hängen am Spiel, die Ergebnisseite zeigt sie als „· Tipp“.
+- **Badges für Herausforderungen und Kopfgelder** (Kategorie „Herausforderungen & Kopfgelder“):
+  - Duellant (erste ausgetragene Herausforderung), Ehrensache (gewonnen), Gladiator (5 gewonnen)
+  - Fehdehandschuh (5 eigene Herausforderungen, die alle angenommen haben), Spieß umgedreht (als geforderte Seite gewonnen)
+  - geheim: Alles auf eine Karte (mit dem Höchsteinsatz von 100 gewonnen)
+  - Steckbrief (erstes Kopfgeld ausgesetzt), Auftraggeber (5 ausgesetzt), Kopfgeldjäger (eins kassiert), Profi-Jäger (5 kassiert)
+  - Entwischt (ein Kopfgeld auf dich ist abgelaufen)
+  - geheim: Meistgesucht (gleichzeitig mindestens 100 Kopfgeld auf dich)
+  - Sie werden wie die Tipp-Badges beim Neuberechnen abgespielt. Wird eine Herausforderung angenommen, ein Kopfgeld ausgesetzt oder etwas abgerechnet, startet die Neuberechnung sofort.
 - **Abrechnung:** `wagers.settle()` läuft nach jeder Neuberechnung (also nach jedem gewerteten Spiel) und beim Öffnen der Startseite oder der Einsätze-Seite, damit Abgelaufenes erstattet wird.
 - Spiele mit Vorgabe entscheiden keinen Einsatz. Eine spätere Korrektur eines entscheidenden Spiels macht eine Auszahlung nicht rückgängig.
 
@@ -203,7 +212,7 @@ Jeder Spieler bedient zwei Stangen: hinten Torwart und Verteidiger, vorne Mittel
   - Bandino: Torwart, Verteidiger
   - Back-Pin: Verteidiger, Mittelfeld, Sturm
   - Block: Mittelfeld, Sturm
-  - John Wayne, Dribbling: Sturm
+  - John Wayne, Dribbling, Slingshot: Sturm
   - Sonstiges, Eigentor: alle Stangen
 - **Alte Tore** haben keine Stange. Die Migration ergänzt sie, wo Torart und Position nur eine Stange zulassen (z. B. Snake von vorne → Sturm).
 - **Stangen-Skills** mit Bronze bis Meister (Torwart-Tore sind seltener, daher niedrigere Schwellen), **Stangen-Kronen** und eine Stangenkarte im Profil mit der Lieblingsstange.

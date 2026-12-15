@@ -58,6 +58,7 @@ SHOT_RODS = {
     "block": ("Block", ATTACK_RODS),
     "johnwayne": ("John Wayne", (STRIKER,)),
     "dribbling": ("Dribbling", (STRIKER,)),
+    "slingshot": ("Slingshot", (STRIKER,)),
     OTHER: ("Sonstiges", ALL_RODS),
     OWN_GOAL: ("Eigentor", ALL_RODS),
 }

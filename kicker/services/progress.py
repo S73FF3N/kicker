@@ -35,6 +35,8 @@ DAM_BREAK_RUN = 5  # goals in a row after conceding two in a row
 GIANT_KILLER_GAP = 100
 TIP_JACKPOT = 150  # payout for "Großer Wurf"
 TIP_BAD_LUCK = 5  # tips lost in a row for "Wettpech"
+CHALLENGE_ALL_IN = 100  # stake for "Alles auf eine Karte" (the highest one allowed)
+MOST_WANTED = 100  # open bounty on one player at the same time
 
 
 @dataclass
@@ -63,6 +65,11 @@ class PlayerProgress:
     bets_won: int = 0
     bet_streak: int = 0  # tips won in a row
     bet_miss_streak: int = 0  # tips lost in a row
+    challenges: int = 0  # decided challenges taken part in
+    challenges_won: int = 0
+    challenges_issued: int = 0  # own challenges that all four accepted
+    bounties_placed: int = 0
+    bounties_claimed: int = 0
     intercept_phases: int = 0  # attack phases without a goal of the opponent's defender
     badges: dict = field(default_factory=dict)  # key -> (match, datetime) of the first unlock
     badge_counts: Counter = field(default_factory=Counter)  # key -> times earned
@@ -180,7 +187,7 @@ def replay_history():
     ``badges``: list of (player_id, key, match, table_care, unlocked_at). Table care
     sessions are replayed in the same timeline as the matches.
     """
-    from ..models import Bet, Forecast, Match, Player, RatingSnapshot, TableCare
+    from ..models import Bet, Bounty, Challenge, Forecast, Match, Player, RatingSnapshot, TableCare
 
     matches = list(Match.objects.counted().order_by("ended_at", "id"))
     cares = list(TableCare.objects.order_by("done_at", "id"))
@@ -198,11 +205,11 @@ def replay_history():
     xp_entries = []
     unlocked = []
 
-    def unlock(pid, key, match, extra, care=None):
+    def unlock(pid, key, match, extra, care=None, at=None):
         """Award a badge. Repeats of repeatable badges are counted (no extra XP)."""
         ps = progress[pid]
         badge = BADGES_BY_KEY[key]
-        at = care.done_at if care else match.ended_at
+        at = at or (care.done_at if care else match.ended_at)
         if key in ps.badges:
             if not badge.repeatable:
                 return
@@ -269,30 +276,115 @@ def replay_history():
             unlock(pid, "tip_jackpot", match, badge_xp)
         if ps.bet_miss_streak == TIP_BAD_LUCK:
             unlock(pid, "tip_bad_luck", match, badge_xp)
-        if badge_xp:
-            gained = sum(item["xp"] for item in badge_xp)
-            before = level_for_xp(ps.xp)
-            ps.xp += gained
-            # The player may already have an entry for this match (the "Platz 1" award): extend it.
-            entry = next((e for e in reversed(xp_entries[-8:]) if e["player_id"] == pid and e["match"] is match), None)
-            if entry:
-                entry["xp"] += gained
-                entry["breakdown"] += [{"label": "Tipp", "xp": 0}] + badge_xp
-                entry["level_after"] = level_for_xp(ps.xp)
-            else:
-                xp_entries.append({
-                    "player_id": pid, "match": match, "care": None, "xp": gained,
-                    "breakdown": [{"label": "Tipp", "xp": 0}] + badge_xp,
-                    "level_before": before, "level_after": level_for_xp(ps.xp), "earned_at": match.ended_at,
-                })
+        book_xp(pid, match, match.ended_at, "Tipp", badge_xp)
+
+    def book_xp(pid, match, at, label, badge_xp):
+        """XP of badges earned outside the own match line-up (tips, challenges, bounties)."""
+        if not badge_xp:
+            return
+        ps = progress[pid]
+        gained = sum(item["xp"] for item in badge_xp)
+        before = level_for_xp(ps.xp)
+        ps.xp += gained
+        # The player may already have an entry for this match (played it, "Platz 1"): extend it.
+        entry = None
+        if match is not None:
+            entry = next((e for e in reversed(xp_entries[-12:]) if e["player_id"] == pid and e["match"] is match), None)
+        if entry:
+            entry["xp"] += gained
+            entry["breakdown"] += [{"label": label, "xp": 0}] + badge_xp
+            entry["level_after"] = level_for_xp(ps.xp)
+        else:
+            xp_entries.append({
+                "player_id": pid, "match": match, "care": None, "xp": gained,
+                "breakdown": [{"label": label, "xp": 0}] + badge_xp,
+                "level_before": before, "level_after": level_for_xp(ps.xp), "earned_at": at,
+            })
+
+    def counter_badges(pid, names, match, badge_xp, at):
+        for badge in BADGES:
+            if badge.counter in names and progress[pid].counter(badge.counter) >= badge.target:
+                unlock(pid, badge.key, match, badge_xp, at=at)
+
+    def challenge_issued(c):
+        """A challenge that all four accepted counts for its challenger."""
+        badge_xp = []
+        progress[c.created_by_id].challenges_issued += 1
+        counter_badges(c.created_by_id, ("challenges_issued",), None, badge_xp, c.created_at)
+        book_xp(c.created_by_id, None, c.created_at, "Herausforderung", badge_xp)
+
+    def challenge_decided(c, match):
+        challenged_won = set(c.winners) == set(c.opponent_ids)
+        for pid in c.player_ids:
+            ps = progress[pid]
+            badge_xp = []
+            ps.challenges += 1
+            won = pid in c.winners
+            if won:
+                ps.challenges_won += 1
+                unlock(pid, "challenge_won", match, badge_xp)
+                if challenged_won:
+                    unlock(pid, "challenge_turned", match, badge_xp)
+                if c.stake >= CHALLENGE_ALL_IN:
+                    unlock(pid, "challenge_all_in", match, badge_xp)
+            counter_badges(pid, ("challenges", "challenges_won"), match, badge_xp, match.ended_at)
+            book_xp(pid, match, match.ended_at, "Herausforderung", badge_xp)
+
+    open_bounty = Counter()  # target -> open bounty right now
+
+    def bounty_placed(b):
+        badge_xp = []
+        progress[b.placed_by_id].bounties_placed += 1
+        counter_badges(b.placed_by_id, ("bounties_placed",), None, badge_xp, b.created_at)
+        book_xp(b.placed_by_id, None, b.created_at, "Kopfgeld", badge_xp)
+        before = open_bounty[b.target_id]
+        open_bounty[b.target_id] += b.amount
+        if before < MOST_WANTED <= open_bounty[b.target_id]:
+            target_xp = []
+            unlock(b.target_id, "most_wanted", None, target_xp, at=b.created_at)
+            book_xp(b.target_id, None, b.created_at, "Kopfgeld", target_xp)
+
+    def bounty_closed(b, match):
+        open_bounty[b.target_id] -= b.amount
+        if b.status == Bounty.CLAIMED and match is not None:
+            for pid in b.winners:
+                badge_xp = []
+                progress[pid].bounties_claimed += 1
+                counter_badges(pid, ("bounties_claimed",), match, badge_xp, match.ended_at)
+                book_xp(pid, match, match.ended_at, "Kopfgeld", badge_xp)
+        elif b.status == Bounty.EXPIRED:
+            badge_xp = []
+            unlock(b.target_id, "bounty_escaped", None, badge_xp, at=b.closed_at)
+            book_xp(b.target_id, None, b.closed_at, "Kopfgeld", badge_xp)
 
     by_id = {m.pk: m for m in matches}
-    timeline = sorted(
-        [(m.ended_at, 0, m.pk, m) for m in matches] + [(c.done_at, 1, c.pk, c) for c in cares]
-        + [(by_id[b.match_id].ended_at, 2, b.pk, b) for b in bets],
-        key=lambda t: t[:3],
+    # Challenges that all four accepted, decided ones with the deciding match, and bounties.
+    challenges = [c for c in Challenge.objects.order_by("id") if set(c.accepted) >= set(c.player_ids)]
+    bounties = list(Bounty.objects.order_by("id"))
+    history = (
+        [(m.ended_at, 0, m.pk, "match", m) for m in matches]
+        + [(c.done_at, 1, c.pk, "care", c) for c in cares]
+        + [(by_id[b.match_id].ended_at, 2, b.pk, "tip", b) for b in bets]
+        + [(c.created_at, 3, c.pk, "issued", c) for c in challenges]
+        + [(by_id[c.match_id].ended_at, 4, c.pk, "decided", c) for c in challenges
+           if c.status == Challenge.WON and c.match_id in by_id]
+        + [(b.created_at, 5, b.pk, "placed", b) for b in bounties]
+        + [(b.closed_at, 6, b.pk, "closed", b) for b in bounties if b.status != Bounty.OPEN and b.closed_at]
     )
-    for *_, match in timeline:
+    timeline = [(t[3], t[4]) for t in sorted(history, key=lambda t: t[:3])]
+    for kind, match in timeline:
+        if kind == "issued":
+            challenge_issued(match)
+            continue
+        if kind == "decided":
+            challenge_decided(match, by_id[match.match_id])
+            continue
+        if kind == "placed":
+            bounty_placed(match)
+            continue
+        if kind == "closed":
+            bounty_closed(match, by_id.get(match.match_id))
+            continue
         if isinstance(match, TableCare):
             table_care(match)
             continue

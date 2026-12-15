@@ -5,6 +5,8 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from django.db.models import Q
+
 from ..constants import OWN_GOAL, PROVISIONAL_MATCHES, SHOT_TYPES
 from ..models import Match, MatchEvent, Player, RatingSnapshot
 from . import care, roles
@@ -357,7 +359,26 @@ def player_counters(player):
         **roles.player_role_counters(player),
         **care.player_counters(player),
         **_tip_counters(player),
+        **_wager_counters(player),
     }
+
+
+def _wager_counters(player):
+    """Badge counters of challenges and bounties (see progress.replay_history)."""
+    from ..models import Bounty, Challenge
+
+    pid = player.pk
+    decided = issued = won = 0
+    for c in Challenge.objects.filter(Q(created_by=pid) | Q(partner=pid) | Q(opponent_1=pid) | Q(opponent_2=pid)):
+        if c.created_by_id == pid and set(c.accepted) >= set(c.player_ids):
+            issued += 1
+        if c.status == Challenge.WON and c.match_id:
+            decided += 1
+            won += pid in c.winners
+    claimed = sum(1 for w in Bounty.objects.filter(status=Bounty.CLAIMED, match__isnull=False)
+                  .values_list("winners", flat=True) if pid in w)
+    return {"challenges": decided, "challenges_won": won, "challenges_issued": issued,
+            "bounties_placed": Bounty.objects.filter(placed_by=pid).count(), "bounties_claimed": claimed}
 
 
 def _tip_counters(player):

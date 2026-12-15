@@ -175,7 +175,7 @@ class ChallengeTests(Base):
 class BountyTests(Base):
     def test_claimed_by_first_winning_team(self):
         wagers.place_bounty(self.e, self.a, 51)
-        self.assertEqual(coins.balance(self.e), 449)
+        self.assertEqual(coins.balance(self.e), 449 + 10)  # + badge "Steckbrief"
         self.manual([self.a, self.b], [self.c, self.d])  # Anna wins: bounty stays
         self.assertEqual(Bounty.objects.get().status, Bounty.OPEN)
         self.manual([self.c, self.d], [self.a, self.b], user=self.users["cem"])
@@ -195,7 +195,7 @@ class BountyTests(Base):
         with mock.patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(days=31)):
             wagers.settle()
         self.assertEqual(Bounty.objects.get().status, Bounty.EXPIRED)
-        self.assertEqual(coins.balance(self.a), 500)
+        self.assertEqual(coins.balance(self.a), 500 + 10)  # refunded, + badge "Steckbrief"
 
     def test_profile_and_leaderboard(self):
         wagers.place_bounty(self.e, self.a, 30)

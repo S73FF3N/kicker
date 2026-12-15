@@ -81,7 +81,15 @@ def accept_challenge(challenge, player):
     if set(c.accepted) == set(c.player_ids):
         c.status = Challenge.ACTIVE
     c.save(update_fields=["accepted", "status"])
+    if c.status == Challenge.ACTIVE:
+        _refresh_badges()  # an accepted challenge counts for the challenger's badges
     return c
+
+
+def _refresh_badges():
+    from .progress import recompute_progress
+
+    recompute_progress()
 
 
 def _refund_challenge(c, status, reason):
@@ -143,8 +151,10 @@ def place_bounty(placer, target, amount):
     _check_amount(amount, BOUNTY_AMOUNTS, "Das Kopfgeld")
     now = timezone.now()
     spend(placer, amount, CoinTransaction.BOUNTY, f"Kopfgeld auf {_name(target)} ausgesetzt")
-    return Bounty.objects.create(placed_by=placer, target=target, amount=amount, created_at=now,
-                                 expires_at=now + timedelta(days=BOUNTY_DAYS))
+    bounty = Bounty.objects.create(placed_by=placer, target=target, amount=amount, created_at=now,
+                                   expires_at=now + timedelta(days=BOUNTY_DAYS))
+    _refresh_badges()  # "Steckbrief", "Meistgesucht"
+    return bounty
 
 
 def open_bounties():
@@ -233,8 +243,13 @@ def place_bet(player, match, team, stake):
 
 # ------------------------------------------------------------------ settlement
 @transaction.atomic
-def settle(now=None):
-    """Pay out decided wagers and refund expired ones. Idempotent."""
+def settle(now=None, refresh_badges=True):
+    """Pay out decided wagers and refund expired ones. Idempotent.
+
+    Settled tips, challenges and bounties earn badges, so the progress is
+    rebuilt when something changed (``recompute_all`` does that itself and
+    passes ``refresh_badges=False``).
+    """
     from ..constants import TEAM_LABELS
     from ..models import Bet, Bounty, Challenge, CoinTransaction, Match, Player
 
@@ -291,4 +306,6 @@ def settle(now=None):
         bet.closed_at = now
         bet.save(update_fields=["status", "closed_at"])
         done += 1
+    if done and refresh_badges:
+        _refresh_badges()
     return done

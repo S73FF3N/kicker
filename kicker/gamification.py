@@ -85,6 +85,7 @@ SKILL_THRESHOLDS = {
     "block": (5, 20, 50, 100),
     "johnwayne": (5, 20, 50, 100),
     "dribbling": (5, 20, 50, 100),
+    "slingshot": (5, 20, 50, 100),
 }
 SKILL_KEYS = list(SKILL_THRESHOLDS)
 
@@ -108,6 +109,7 @@ CROWN_NAMES = {
     "block": "Block-Krone",
     "johnwayne": "Wayne-Krone",
     "dribbling": "Dribbel-Krone",
+    "slingshot": "Slingshot-Krone",
 }
 ROD_CROWN_NAMES = {
     "goalie": "Torwart-Krone",
@@ -164,6 +166,7 @@ CATEGORIES = [
     ("fun", "Spaß"),
     ("care", "Tischpflege"),
     ("tips", "Tippspiel"),
+    ("wagers", "Herausforderungen & Kopfgelder"),
 ]
 
 
@@ -232,7 +235,9 @@ BADGES = [
     Badge("bandino_debut", "Bandino-Debüt", "Dein erstes Bandino-Tor.", "🪃", "shots"),
     Badge("snake_charmer", "Schlangenbeschwörer", "3 Snake-Shots in einem Spiel.", "🐍", "shots", "rare"),
     Badge("allrounder", "Allrounder", f"Alle {len(SKILL_KEYS)} Schussarten in einem Spiel.", "🎨", "shots", "epic"),
-    Badge("collector", "Sammler", f"Mit jeder der {len(SKILL_KEYS)} Schussarten mindestens ein Tor.", "🧩", "shots", counter="shot_kinds", target=len(SKILL_KEYS)),
+    Badge("collector_4", "Schussmix", "Mit 4 verschiedenen Schussarten getroffen.", "🧪", "shots", counter="shot_kinds", target=4),
+    Badge("collector_6", "Werkzeugkasten", "Mit 6 verschiedenen Schussarten getroffen.", "🔧", "shots", counter="shot_kinds", target=6),
+    Badge("collector", "Sammler", f"Mit jeder der {len(SKILL_KEYS)} Schussarten mindestens ein Tor.", "🧩", "shots", "rare", counter="shot_kinds", target=len(SKILL_KEYS)),
     Badge("specialist", "Spezialist", "3 Tore in Folge mit derselben Schussart.", "🔁", "shots", "rare"),
     Badge("pin_wall", "Pin-Wand", "5 Front-Pin-Tore an einem Tag.", "📌", "shots", "rare", hidden=True),
     Badge("block_debut", "Abgefangen", "Dein erstes Block-Tor.", "✋", "shots"),
@@ -271,6 +276,18 @@ BADGES = [
     Badge("tip_underdog", "Außenseiter-Riecher", "Auf ein Team mit weniger als 30 % Siegchance getippt und gewonnen.", "🐎", "tips", "rare"),
     Badge("tip_jackpot", "Großer Wurf", "Mit einem Tipp mindestens 150 Kickcoins gewonnen.", "💰", "tips", "epic", hidden=True),
     Badge("tip_bad_luck", "Wettpech", "5 Tipps in Folge daneben.", "🌧️", "tips", hidden=True, private=True),
+    Badge("challenge_first", "Duellant", "Die erste Herausforderung ausgetragen.", "⚔️", "wagers", counter="challenges", target=1),
+    Badge("challenge_won", "Ehrensache", "Eine Herausforderung gewonnen.", "🤺", "wagers"),
+    Badge("challenge_won_5", "Gladiator", "5 Herausforderungen gewonnen.", "🏛️", "wagers", "rare", counter="challenges_won", target=5),
+    Badge("challenges_issued_5", "Fehdehandschuh", "5 Herausforderungen ausgesprochen, die alle angenommen haben.", "🥊", "wagers", "rare", counter="challenges_issued", target=5),
+    Badge("challenge_turned", "Spieß umgedreht", "Als herausgefordertes Team gewonnen.", "↩️", "wagers"),
+    Badge("challenge_all_in", "Alles auf eine Karte", "Eine Herausforderung mit dem Höchsteinsatz gewonnen.", "🃏", "wagers", "epic", hidden=True),
+    Badge("bounty_placed", "Steckbrief", "Das erste Kopfgeld ausgesetzt.", "🪧", "wagers", counter="bounties_placed", target=1),
+    Badge("bounty_placed_5", "Auftraggeber", "5 Kopfgelder ausgesetzt.", "💼", "wagers", "rare", counter="bounties_placed", target=5),
+    Badge("bounty_claimed", "Kopfgeldjäger", "Ein Kopfgeld kassiert.", "🎯", "wagers", counter="bounties_claimed", target=1),
+    Badge("bounty_claimed_5", "Profi-Jäger", "5 Kopfgelder kassiert.", "🏹", "wagers", "rare", counter="bounties_claimed", target=5),
+    Badge("most_wanted", "Meistgesucht", "Gleichzeitig mindestens 100 Kickcoins Kopfgeld auf dich.", "🚨", "wagers", "rare", hidden=True),
+    Badge("bounty_escaped", "Entwischt", "Ein Kopfgeld auf dich ist abgelaufen, ohne dass dich jemand geschlagen hat.", "💨", "wagers", "rare"),
     Badge("under_the_table", "Unter den Tisch", "Ein Spiel ohne eigenes Tor verloren.", "🫣", "fun", hidden=True, private=True),
 ]
 BADGES_BY_KEY = {b.key: b for b in BADGES}

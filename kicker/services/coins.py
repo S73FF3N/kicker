@@ -173,6 +173,8 @@ def ledger(player, limit=None):
                 url = reverse("kicker:match", args=[m.pk])
             elif entry.care:
                 title, url = f"🧹 Tischpflege {entry.care.week_label}", reverse("kicker:care")
+            elif entry.kind == BADGE:
+                title, url = "🏅 Badge", reverse("kicker:badges")
             else:
                 title, url = "Bonus", ""
             group = groups[key] = {"title": title, "url": url, "earned_at": entry.earned_at, "total": 0, "items": []}
