@@ -1,0 +1,45 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Tipper{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Rangliste</h1>
+{% include "kicker/partials/board_tabs.html" with active="tippers" %}
+<form method="get" class="k-filter">
+  <select name="saison" class="form-select" onchange="this.form.submit()" aria-label="Saison wählen">
+    <option value="gesamt" {% if not season %}selected{% endif %}>Gesamt</option>
+    {% for s in seasons %}<option value="{{ s.pk }}" {% if season.pk == s.pk %}selected{% endif %}>{{ s.name }}{% if s.is_running %} (läuft){% endif %}</option>{% endfor %}
+  </select>
+</form>
+<section class="k-card p-0 overflow-hidden mb-3">
+  <header class="k-card-head px-3 pt-3"><h2>🎲 Bester Tipper</h2></header>
+  {% if board %}
+  <table class="k-table k-tipper-table">
+    <thead>
+      <tr>
+        <th>#</th><th>Spieler</th>
+        <th class="text-end d-none d-sm-table-cell" title="Reingewinn aus richtigen Tipps">Gewonnen</th>
+        <th class="text-end d-none d-sm-table-cell" title="Einsätze falscher Tipps">Verloren</th>
+        <th class="text-end" title="Gewonnen minus verloren">Bilanz</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in board %}
+      <tr class="{% if r.player.pk == request.user.kicker_player.pk %}is-me{% endif %}">
+        <td><span class="k-rank {% if r.rank <= 3 %}k-rank-{{ r.rank }}{% endif %}">{{ r.rank }}</span></td>
+        <td><a href="{% url 'kicker:player' r.player.pk %}">{{ r.player.display_name }}</a>
+          <span class="k-muted small d-block">{{ r.bets }} Tipp{{ r.bets|pluralize:"s" }} · {{ r.hits }} richtig ({{ r.quote }} %)</span></td>
+        <td class="text-end d-none d-sm-table-cell k-up">+{{ r.won }}</td>
+        <td class="text-end d-none d-sm-table-cell{% if r.lost %} k-down{% endif %}">−{{ r.lost }}</td>
+        <td class="text-end k-rating">{% if r.net > 0 %}<span class="k-up">+{{ r.net }} 🪙</span>{% elif r.net < 0 %}<span class="k-down">−{{ r.net|stringformat:"d"|slice:"1:" }} 🪙</span>{% else %}0 🪙{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="k-empty px-3">{% if season %}In dieser Saison wurde noch kein Tipp entschieden.{% else %}Noch kein Tipp entschieden.{% endif %}</p>
+  {% endif %}
+</section>
+<p class="k-hint">
+  Sortiert nach der Bilanz: Reingewinn aus richtigen Tipps (Auszahlung minus Einsatz) minus die Einsätze falscher Tipps. Bei Gleichstand entscheiden mehr richtige, dann weniger Tipps.
+  Erstattete und noch offene Tipps zählen nicht. In einer Saison zählen die Tipps, die in ihrem Zeitraum abgerechnet wurden. <a href="{% url 'kicker:wagers' %}">Zum Tippspiel</a>
+</p>
+{% endblock %}

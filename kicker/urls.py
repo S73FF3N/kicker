@@ -8,6 +8,7 @@ urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("rangliste/", views.leaderboard, name="leaderboard"),
     path("rangliste/hinten-vorne/", views.role_rankings, name="roles"),
+    path("rangliste/tipper/", views.tipper_rankings, name="tippers"),
     path("spiele/", views.match_list, name="matches"),
     path("spiel/neu/", views.new_match, name="new_match"),
     path("spiel/nachtragen/", views.manual_match, name="manual_match"),

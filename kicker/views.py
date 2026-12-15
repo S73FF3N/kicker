@@ -433,6 +433,16 @@ def role_rankings(request):
 
 
 @kicker_required
+def tipper_rankings(request):
+    season = _selected_season(request)
+    return render(request, "kicker/tippers.html", {
+        "board": wagers.tipper_ranking(season),
+        "season": season,
+        "seasons": Season.objects.all(),
+    })
+
+
+@kicker_required
 def forecasts(request):
     return render(request, "kicker/forecasts.html", forecast.overview())
 

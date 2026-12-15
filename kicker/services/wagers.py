@@ -309,3 +309,32 @@ def settle(now=None, refresh_badges=True):
     if done and refresh_badges:
         _refresh_badges()
     return done
+
+
+def tipper_ranking(season=None):
+    """Best tippers by net Kickcoins (winnings minus lost stakes).
+
+    Only decided tips count (won or lost); refunded and open ones are ignored.
+    With ``season``, tips settled within its dates count.
+    """
+    from ..models import Bet
+
+    qs = Bet.objects.filter(status__in=[Bet.WON, Bet.LOST]).select_related("player")
+    if season is not None:
+        qs = qs.filter(closed_at__date__gte=season.start_date, closed_at__date__lte=season.end_date)
+    rows = {}
+    for bet in qs:
+        r = rows.setdefault(bet.player_id, {"player": bet.player, "bets": 0, "hits": 0, "won": 0, "lost": 0})
+        r["bets"] += 1
+        if bet.status == Bet.WON:
+            r["hits"] += 1
+            r["won"] += bet.payout - bet.stake
+        else:
+            r["lost"] += bet.stake
+    ranked = sorted(rows.values(), key=lambda r: (-(r["won"] - r["lost"]), -r["hits"], r["bets"],
+                                                  r["player"].display_name.lower()))
+    for i, r in enumerate(ranked, 1):
+        r["net"] = r["won"] - r["lost"]
+        r["quote"] = round(100 * r["hits"] / r["bets"])
+        r["rank"] = i
+    return ranked
