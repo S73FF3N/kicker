@@ -1,4 +1,5 @@
 {% extends "kicker/base.html" %}
+{% load kicker_names %}
 {% block kicker_title %}Tipper{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Rangliste</h1>
@@ -25,7 +26,7 @@
       {% for r in board %}
       <tr class="{% if r.player.pk == request.user.kicker_player.pk %}is-me{% endif %}">
         <td><span class="k-rank {% if r.rank <= 3 %}k-rank-{{ r.rank }}{% endif %}">{{ r.rank }}</span></td>
-        <td><a href="{% url 'kicker:player' r.player.pk %}">{{ r.player.display_name }}</a>
+        <td><a href="{% url 'kicker:player' r.player.pk %}">{{ r.player|pname }}</a>
           <span class="k-muted small d-block">{{ r.bets }} Tipp{{ r.bets|pluralize:"s" }} · {{ r.hits }} richtig ({{ r.quote }} %)</span></td>
         <td class="text-end d-none d-sm-table-cell k-up">+{{ r.won }}</td>
         <td class="text-end d-none d-sm-table-cell{% if r.lost %} k-down{% endif %}">−{{ r.lost }}</td>

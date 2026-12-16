@@ -310,7 +310,7 @@ def delete_match(match):
 # ---------------------------------------------------------------- serialise
 def _player(players, pid):
     p = players[pid]
-    return {"id": p.pk, "name": p.display_name, "initials": p.initials, "avatar": str(p.avatar_svg)}
+    return {"id": p.pk, "name": p.display_name, "real_name": p.real_name, "initials": p.initials, "avatar": str(p.avatar_svg)}
 
 
 def state_to_dict(match, state=None):

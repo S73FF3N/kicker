@@ -54,6 +54,16 @@ class Player(models.Model):
         return self.nickname or self.name
 
     @property
+    def real_name(self):
+        """The name below the nickname; empty without a (different) nickname."""
+        return self.name if self.nickname and self.nickname != self.name else ""
+
+    @property
+    def full_label(self):
+        """One-line form for drop-downs and tooltips: "Nickname (Name)"."""
+        return f"{self.nickname} ({self.name})" if self.real_name else self.display_name
+
+    @property
     def initials(self):
         parts = self.display_name.split()
         return "".join(p[0] for p in parts[:2]).upper() or "?"

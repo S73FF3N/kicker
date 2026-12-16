@@ -1,4 +1,5 @@
 {% extends "kicker/base.html" %}
+{% load kicker_names %}
 {% block kicker_title %}Spiel{% endblock %}
 {% block kicker_content %}
 {% if just_finished %}<canvas class="k-confetti" data-confetti aria-hidden="true"></canvas>{% endif %}
@@ -13,7 +14,7 @@
   <div class="k-confirm-text">
     {% if match.confirmation == 'pending' %}
     <strong>Wartet auf Bestätigung.</strong> Das Ergebnis zählt erst, wenn
-    {% for p in confirmers %}{{ p.display_name }}{% if not forloop.last %} oder {% endif %}{% empty %}ein Admin{% endfor %}
+    {% for p in confirmers %}{{ p|pname_inline }}{% if not forloop.last %} oder {% endif %}{% empty %}ein Admin{% endfor %}
     es bestätigt.
     {% else %}
     <strong>Abgelehnt</strong> von {{ match.confirmed_by.get_full_name|default:match.confirmed_by.get_username }}{% if match.dispute_reason %}: „{{ match.dispute_reason }}“{% endif %}.
@@ -47,7 +48,7 @@
     <ul class="k-result-players">
       {% for row in t.players %}
       <li>
-        <a href="{% url 'kicker:player' row.player.pk %}" class="k-name-with-avatar">{% include "kicker/partials/avatar.html" with p=row.player size="k-avatar-sm" %}<span class="{{ row.player.name_class }}">{{ row.player.display_name }}</span></a>
+        <a href="{% url 'kicker:player' row.player.pk %}" class="k-name-with-avatar">{% include "kicker/partials/avatar.html" with p=row.player size="k-avatar-sm" %}<span class="{{ row.player.name_class }}">{{ row.player|pname }}</span></a>
         {% if row.change %}
         <span class="k-delta {% if row.change.delta >= 0 %}k-up{% else %}k-down{% endif %}"{% if row.explain %} title="{{ row.explain.summary }}"{% endif %}>{% if row.change.delta >= 0 %}+{% endif %}{{ row.change.delta }}</span>
         <span class="k-muted small">→ {{ row.change.rating }}</span>
@@ -81,7 +82,7 @@
   {% for t in teams %}{% for row in t.players %}{% with b=row.explain %}{% if b %}
     <section class="k-explain-player k-team-{{ t.key }}">
       <header>
-        <strong>{{ row.player.display_name }}</strong>
+        <strong>{{ row.player|pname }}</strong>
         <span>{{ b.before }} → {{ b.after }} <span class="{% if b.delta >= 0 %}k-up{% else %}k-down{% endif %}">({% if b.delta >= 0 %}+{% endif %}{{ b.delta }})</span></span>
       </header>
       <div class="k-muted small">{{ b.reason }}</div>
@@ -118,19 +119,19 @@
 <section class="k-card" id="einsaetze">
   <header class="k-card-head"><h2>Einsätze in diesem Spiel</h2><a href="{% url 'kicker:wagers' %}">Alle Einsätze</a></header>
   {% for c in match_challenges %}
-  <div class="k-pair k-match-wager"><span>⚔️ <strong>{{ c.created_by.display_name }} &amp; {{ c.partner.display_name }}</strong> forderten <strong>{{ c.opponent_1.display_name }} &amp; {{ c.opponent_2.display_name }}</strong>
+  <div class="k-pair k-match-wager"><span>⚔️ <strong>{{ c.created_by|pname_inline }} &amp; {{ c.partner|pname_inline }}</strong> forderten <strong>{{ c.opponent_1|pname_inline }} &amp; {{ c.opponent_2|pname_inline }}</strong>
     <span class="k-muted small d-block">Herausforderung · {{ c.stake }} 🪙 pro Spieler · Topf {{ c.pot }} 🪙</span></span>
     <span class="text-end">{% if c.status == "won" %}{% if c.challengers_won %}Herausforderer{% else %}Geforderte{% endif %} gewinnen<span class="k-up small d-block">{{ c.winner_names|join:" &amp; " }} je +{{ c.share }} 🪙</span>{% else %}{{ c.get_status_display }}{% endif %}</span></div>
   {% endfor %}
   {% for b in match_bounties %}
-  <div class="k-pair k-match-wager"><span>🎯 Kopfgeld auf <strong>{{ b.target.display_name }}</strong>
-    <span class="k-muted small d-block">{{ b.amount }} 🪙, ausgesetzt von {{ b.placed_by.display_name }}</span></span>
+  <div class="k-pair k-match-wager"><span>🎯 Kopfgeld auf <strong>{{ b.target|pname_inline }}</strong>
+    <span class="k-muted small d-block">{{ b.amount }} 🪙, ausgesetzt von {{ b.placed_by|pname_inline }}</span></span>
     <span class="text-end">{% if b.status == "claimed" %}kassiert<span class="k-up small d-block">{{ b.winner_names|join:" &amp; " }} teilen {{ b.amount }} 🪙</span>{% else %}{{ b.get_status_display }}{% endif %}</span></div>
   {% endfor %}
   {% if bets %}
   {% if match_challenges or match_bounties %}<h3 class="k-subhead mt-3">🎲 Tipps</h3>{% endif %}
   {% for bet in bets %}
-  <div class="k-pair k-match-wager"><span><span class="k-team-dot k-team-{{ bet.team }}"></span><strong>{{ bet.player.display_name }}</strong> tippt auf {{ bet.get_team_display }}
+  <div class="k-pair k-match-wager"><span><span class="k-team-dot k-team-{{ bet.team }}"></span><strong>{{ bet.player|pname }}</strong> tippt auf {{ bet.get_team_display }}
     <span class="k-muted small d-block">Einsatz {{ bet.stake }} 🪙 · {{ bet.percent }} % Siegchance · Auszahlung {{ bet.payout }} 🪙</span></span>
     <span class="text-end">{% if bet.status == "won" %}<span class="k-up">+{{ bet.payout }} 🪙</span>{% elif bet.status == "lost" %}<span class="k-down">−{{ bet.stake }} 🪙</span>{% elif bet.status == "refunded" %}erstattet{% else %}offen{% endif %}</span></div>
   {% endfor %}
@@ -146,7 +147,7 @@
     {% if not a.badge.private or row.player.pk == request.user.kicker_player.pk %}
     <div class="k-unlock{% if a.repeat %} is-repeat{% endif %}">
       {% include "kicker/partials/badge_tile.html" with badge=a.badge owned=True count=a.count %}
-      <span class="k-unlock-who">{{ row.player.display_name }}{% if a.repeat %} · zum {{ a.count }}. Mal{% else %} · neu{% endif %}</span>
+      <span class="k-unlock-who">{{ row.player|pname_inline }}{% if a.repeat %} · zum {{ a.count }}. Mal{% else %} · neu{% endif %}</span>
     </div>
     {% endif %}
     {% endfor %}{% endfor %}{% endfor %}
@@ -154,7 +155,7 @@
     {% if not a.badge.private or player.pk == request.user.kicker_player.pk %}
     <div class="k-unlock{% if a.repeat %} is-repeat{% endif %}">
       {% include "kicker/partials/badge_tile.html" with badge=a.badge owned=True count=a.count %}
-      <span class="k-unlock-who">{{ player.display_name }} · Tipp{% if a.repeat %} · zum {{ a.count }}. Mal{% else %} · neu{% endif %}</span>
+      <span class="k-unlock-who">{{ player|pname_inline }} · Tipp{% if a.repeat %} · zum {{ a.count }}. Mal{% else %} · neu{% endif %}</span>
     </div>
     {% endif %}
     {% endfor %}

@@ -1,4 +1,5 @@
 {% extends "kicker/base.html" %}
+{% load kicker_names %}
 {% block kicker_title %}Einsätze{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Einsätze</h1>
@@ -8,7 +9,7 @@
 <section class="k-card">
   <header class="k-card-head"><h2>Jetzt tippen</h2></header>
   {% for m in live_matches %}
-  <a class="k-pair" href="{% url 'kicker:bet' m.pk %}"><span>{{ m.blue_defender.display_name }} &amp; {{ m.blue_attacker.display_name }} <strong>{{ m.score_blue }}:{{ m.score_red }}</strong> {{ m.red_defender.display_name }} &amp; {{ m.red_attacker.display_name }}</span><span>🎲 Tippen</span></a>
+  <a class="k-pair" href="{% url 'kicker:bet' m.pk %}"><span>{{ m.blue_defender|pname_inline }} &amp; {{ m.blue_attacker|pname_inline }} <strong>{{ m.score_blue }}:{{ m.score_red }}</strong> {{ m.red_defender|pname_inline }} &amp; {{ m.red_attacker|pname_inline }}</span><span>🎲 Tippen</span></a>
   {% endfor %}
 </section>
 {% endif %}
@@ -18,7 +19,7 @@
   {% for c in open_challenges %}
   <div class="k-wager{% if c.mine %} is-mine{% endif %}">
     <div class="k-wager-main">
-      <strong>{{ c.created_by.display_name }} &amp; {{ c.partner.display_name }}</strong> fordern <strong>{{ c.opponent_1.display_name }} &amp; {{ c.opponent_2.display_name }}</strong>
+      <strong>{{ c.created_by|pname_inline }} &amp; {{ c.partner|pname_inline }}</strong> fordern <strong>{{ c.opponent_1|pname_inline }} &amp; {{ c.opponent_2|pname_inline }}</strong>
       <div class="k-muted small">Einsatz {{ c.stake }} 🪙 pro Spieler · Topf {{ c.pot }} 🪙 · spielen bis {{ c.expires_at|date:"D d.m. H:i" }}</div>
       <div class="small">{% if c.status == "active" %}✅ Alle haben zugesagt – das nächste gemeinsame Spiel in dieser Aufstellung entscheidet.{% else %}Zugesagt: {{ c.accepted_names|join:", " }}{% endif %}</div>
     </div>
@@ -50,7 +51,7 @@
   {% if closed_challenges %}
   <h3 class="k-subhead mt-3">Zuletzt</h3>
   {% for c in closed_challenges %}
-  <div class="k-pair"><span>{{ c.created_by.display_name }} &amp; {{ c.partner.display_name }} vs. {{ c.opponent_1.display_name }} &amp; {{ c.opponent_2.display_name }}</span>
+  <div class="k-pair"><span>{{ c.created_by|pname_inline }} &amp; {{ c.partner|pname_inline }} vs. {{ c.opponent_1|pname_inline }} &amp; {{ c.opponent_2|pname_inline }}</span>
     <span>{% if c.status == "won" %}{% if c.match %}<a href="{% url 'kicker:match' c.match.pk %}">{% endif %}{% if c.winners.0 == c.created_by_id or c.winners.0 == c.partner_id %}Herausforderer{% else %}Geforderte{% endif %} +{{ c.pot }} 🪙{% if c.match %}</a>{% endif %}{% else %}{{ c.get_status_display }}{% endif %}</span></div>
   {% endfor %}
   {% endif %}
@@ -60,8 +61,8 @@
   <header class="k-card-head"><h2>🎯 Kopfgelder</h2></header>
   {% regroup open_bounties by target as by_target %}
   {% for group in by_target %}
-  <div class="k-pair"><a href="{% url 'kicker:player' group.grouper.pk %}">{{ group.grouper.display_name }}</a>
-    <span>{% for b in group.list %}{{ b.amount }} 🪙 von {{ b.placed_by.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></div>
+  <div class="k-pair"><a href="{% url 'kicker:player' group.grouper.pk %}">{{ group.grouper|pname_inline }}</a>
+    <span>{% for b in group.list %}{{ b.amount }} 🪙 von {{ b.placed_by|pname_inline }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></div>
   {% empty %}<p class="k-empty">Kein Kopfgeld ausgesetzt.</p>{% endfor %}
 
   {% if me %}
@@ -81,7 +82,7 @@
   {% if closed_bounties %}
   <h3 class="k-subhead mt-3">Zuletzt</h3>
   {% for b in closed_bounties %}
-  <div class="k-pair"><span>{{ b.amount }} 🪙 auf {{ b.target.display_name }}</span>
+  <div class="k-pair"><span>{{ b.amount }} 🪙 auf {{ b.target|pname_inline }}</span>
     <span>{% if b.status == "claimed" %}{% if b.match %}<a href="{% url 'kicker:match' b.match.pk %}">{% endif %}kassiert von {{ b.winner_names|join:" & " }}{% if b.match %}</a>{% endif %}{% else %}{{ b.get_status_display }}{% endif %}</span></div>
   {% endfor %}
   {% endif %}

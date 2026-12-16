@@ -1,4 +1,5 @@
 {% extends "kicker/base.html" %}
+{% load kicker_names %}
 {% block kicker_title %}Teams auslosen{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Teams auslosen</h1>
@@ -9,12 +10,12 @@
   <div class="k-proposal-teams">
     <div class="k-proposal-team k-team-blue">
       <div class="k-proposal-label">Weiß · {{ best.blue_percent }} %</div>
-      {% for p in best.blue %}<div class="k-proposal-player">{{ p.display_name }}</div>{% endfor %}
+      {% for p in best.blue %}<div class="k-proposal-player">{{ p|pname }}</div>{% endfor %}
     </div>
     <div class="k-result-vs">:</div>
     <div class="k-proposal-team k-team-red">
       <div class="k-proposal-label">Schwarz · {{ best.red_percent }} %</div>
-      {% for p in best.red %}<div class="k-proposal-player">{{ p.display_name }}</div>{% endfor %}
+      {% for p in best.red %}<div class="k-proposal-player">{{ p|pname }}</div>{% endfor %}
     </div>
   </div>
   <div class="k-odds" role="img" aria-label="Siegchance Weiß {{ best.blue_percent }} %, Schwarz {{ best.red_percent }} %">
@@ -29,9 +30,9 @@
   <header class="k-card-head"><h2>Alternativen</h2></header>
   {% for pr in alternatives %}
   <div class="k-alt">
-    <span class="k-team k-team-blue">{{ pr.blue.0.display_name }} &amp; {{ pr.blue.1.display_name }}</span>
+    <span class="k-team k-team-blue">{{ pr.blue.0|pname }} &amp; {{ pr.blue.1|pname }}</span>
     <span class="k-score">{{ pr.blue_percent }}<span class="k-colon">:</span>{{ pr.red_percent }}</span>
-    <span class="k-team k-team-red">{{ pr.red.0.display_name }} &amp; {{ pr.red.1.display_name }}</span>
+    <span class="k-team k-team-red">{{ pr.red.0|pname }} &amp; {{ pr.red.1|pname }}</span>
     {% include "kicker/partials/start_link.html" with pr=pr label="Starten" %}
   </div>
   {% endfor %}

@@ -1,4 +1,5 @@
 {% extends "kicker/base.html" %}
+{% load kicker_names %}
 {% block kicker_title %}So funktioniert das Rating{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">So funktioniert das Rating</h1>
@@ -82,7 +83,7 @@
   <div class="k-explain-grid">
     {% for row in calc.rows %}{% with b=row.b %}
     <section class="k-explain-player k-team-{{ row.team }}">
-      <header><strong>{{ row.player.display_name }}</strong>
+      <header><strong>{{ row.player|pname }}</strong>
         <span>{{ b.before }} → {{ b.after }} <span class="{% if b.delta >= 0 %}k-up{% else %}k-down{% endif %}">({{ b.delta|stringformat:"+d" }})</span></span></header>
       <div class="k-muted small">{{ b.reason }}</div>
       <table class="k-explain-table">

@@ -62,6 +62,12 @@
         const dot = document.createElement("span");
         dot.className = "k-team-dot";
         name.prepend(dot);
+        if (p.real_name) {
+          const real = document.createElement("span");
+          real.className = "k-pname-inline";
+          real.textContent = " (" + p.real_name + ")";
+          name.append(real);
+        }
         tr.append(name, cell(signed(p.win), "text-end k-up"), cell(signed(p.loss), "text-end " + (p.loss < 0 ? "k-down" : "k-up")));
       });
       body.replaceChildren(table);

@@ -1,4 +1,5 @@
 {% extends "kicker/base.html" %}
+{% load kicker_names %}
 {% block kicker_title %}Tischpflege{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Tischpflege</h1>
@@ -7,7 +8,7 @@
 <section class="k-card k-care">
   <header class="k-card-head"><h2>{{ week_label }}</h2>{% if done %}<span class="k-chip">erledigt</span>{% else %}<span class="k-coin-chip">+{{ reward }} 🪙</span>{% endif %}</header>
   {% if done %}
-    <p class="k-care-done">✨ <a href="{% url 'kicker:player' done.player.pk %}">{{ done.player.display_name }}</a> hat den Tisch am {{ done.done_at|date:"l, d.m. \u\m H:i" }} Uhr gepflegt.</p>
+    <p class="k-care-done">✨ <a href="{% url 'kicker:player' done.player.pk %}">{{ done.player|pname_inline }}</a> hat den Tisch am {{ done.done_at|date:"l, d.m. \u\m H:i" }} Uhr gepflegt.</p>
     {% if done.note %}<p class="k-muted mb-2">„{{ done.note }}“</p>{% endif %}
     <ul class="k-care-tasks">{% for key, label, icon in tasks %}<li><span aria-hidden="true">{{ icon }}</span> {{ label }} <span class="k-care-tick">✓</span></li>{% endfor %}</ul>
     {% if can_withdraw %}
@@ -49,12 +50,12 @@
   <section class="k-card">
     <header class="k-card-head"><h2>Tischpfleger</h2></header>
     {% for player, count in ranking %}
-      <a class="k-pair" href="{% url 'kicker:player' player.pk %}"><span>{{ forloop.counter }}. {{ player.display_name }}</span><span>{{ count }}×</span></a>
+      <a class="k-pair" href="{% url 'kicker:player' player.pk %}"><span>{{ forloop.counter }}. {{ player|pname }}</span><span>{{ count }}×</span></a>
     {% empty %}<p class="k-empty">Noch niemand. Sei die erste Person!</p>{% endfor %}
     {% if history %}
     <h3 class="k-subhead mt-3">Letzte Wochen</h3>
     {% for c in history %}
-      <div class="k-pair"><span>{{ c.week_label }}</span><span>{{ c.player.display_name }}</span></div>
+      <div class="k-pair"><span>{{ c.week_label }}</span><span>{{ c.player|pname }}</span></div>
     {% endfor %}
     {% endif %}
   </section>

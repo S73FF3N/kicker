@@ -8,7 +8,16 @@ from .models import Player
 
 class PlayerChoiceField(forms.ModelChoiceField):
     def label_from_instance(self, obj):
-        return obj.display_name
+        return obj.full_label
+
+
+class PlayerCheckboxField(forms.ModelMultipleChoiceField):
+    """Check boxes with the nickname and the real name below it."""
+
+    def label_from_instance(self, obj):
+        from .templatetags.kicker_names import pname
+
+        return pname(obj)
 
 
 def _player_field(label):
@@ -147,7 +156,7 @@ class ProfileForm(_StyledMixin, forms.ModelForm):
 
 
 class MatchmakerForm(forms.Form):
-    players = forms.ModelMultipleChoiceField(
+    players = PlayerCheckboxField(
         queryset=Player.objects.filter(active=True),
         widget=forms.CheckboxSelectMultiple,
         label="Wer ist da?",

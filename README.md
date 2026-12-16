@@ -116,7 +116,7 @@ Statistiken, wie gut jemand in der Verteidigung und im Angriff spielt. Grundlage
 ## Eigenes Profil
 
 - Auf dem eigenen Profil führt „Profil bearbeiten“ (`/kicker/ich/bearbeiten/`) zu einem Formular für Name und Spitzname.
-- Der Spitzname wird überall statt des Namens angezeigt. Ist er leer, erscheint wieder der Name.
+- Der Spitzname wird überall statt des Namens angezeigt; darunter steht klein der echte Name, damit man die Leute zuordnen kann (Filter `pname` in `templatetags/kicker_names.py`). In Fließtext steht der Name in Klammern dahinter (`pname_inline`), in Auswahllisten und Tooltips als „Spitzname (Name)“ (`Player.full_label`). Ist der Spitzname leer oder gleich dem Namen, erscheint nur der Name.
 - Name und Spitzname dürfen nicht mit dem Namen oder Spitznamen eines anderen Spielers übereinstimmen (Groß-/Kleinschreibung egal).
 - **Avatar:** Über „Avatar bauen“ (`/kicker/ich/avatar/`) stellt man Frisur, Haarfarbe, Hautfarbe, Statur, Kopfbedeckung, Brille, Gesicht und Augenfarbe ein, mit Live-Vorschau (Porträt und ganze Figur) und Zufalls-Button.
   - „Gesicht“ erlaubt Mehrfachauswahl: Bärte, Sommersprossen, Make-up, Kriegsbemalung, Tränentattoo, Lifting, Falten, Piercings (Lippe, Nase, Augenbraue, Ohr), Narbe, Sonnenbrand, Pickel-Patch, FFP2-Maske und Halskette. Bei der Brille gibt es außerdem ein Monokel.

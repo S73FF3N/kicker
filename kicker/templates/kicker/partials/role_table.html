@@ -1,4 +1,4 @@
-<section class="k-card p-0 overflow-hidden mb-3">
+{% load kicker_names %}<section class="k-card p-0 overflow-hidden mb-3">
   <header class="k-card-head px-3 pt-3"><h2>{{ title }}</h2></header>
   {% if board.ranked %}
   <table class="k-table">
@@ -20,7 +20,7 @@
       {% for r in board.ranked %}
       <tr class="{% if r.player.pk == request.user.kicker_player.pk %}is-me{% endif %}">
         <td><span class="k-rank {% if r.rank <= 3 %}k-rank-{{ r.rank }}{% endif %}">{{ r.rank }}</span></td>
-        <td><a href="{% url 'kicker:player' r.player.pk %}">{{ r.player.display_name }}</a> <span class="k-muted small">{{ r.goals }} Tore</span></td>
+        <td><a href="{% url 'kicker:player' r.player.pk %}">{{ r.player|pname }}</a> <span class="k-muted small">{{ r.goals }} Tore</span></td>
         <td class="text-end k-rating">{{ r.for10 }} : {{ r.against10 }}</td>
         {% if kind == "defense" %}
         <td class="text-end d-none d-sm-table-cell">{{ r.by_attacker10 }}</td>
@@ -38,6 +38,6 @@
   <p class="k-empty px-3">Noch niemand mit {{ min_goals }} Toren in dieser Rolle.</p>
   {% endif %}
   {% if board.pending %}
-  <p class="k-hint px-3 pb-3 mb-0">Noch nicht gewertet: {% for r in board.pending %}{{ r.player.display_name }} ({{ r.goals }}/{{ min_goals }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  <p class="k-hint px-3 pb-3 mb-0">Noch nicht gewertet: {% for r in board.pending %}{{ r.player|pname_inline }} ({{ r.goals }}/{{ min_goals }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>
   {% endif %}
 </section>

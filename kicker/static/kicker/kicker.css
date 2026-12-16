@@ -749,3 +749,9 @@ a.k-care-teaser, a.k-care-teaser:visited { color: var(--k-text); }
 .modal-backdrop.show { opacity: 0.6; }
 .k-modal .modal-dialog { margin-left: 1rem; margin-right: 1rem; }
 @media (min-width: 576px) { .k-modal .modal-dialog { margin-left: auto; margin-right: auto; } }
+
+/* Nickname with the real name below it */
+.k-pname { display: inline-flex; flex-direction: column; vertical-align: baseline; line-height: 1.15; text-align: inherit; }
+.k-pname-real { display: block; font-size: 0.72em; font-weight: 400; color: var(--k-muted); text-transform: none; letter-spacing: 0; line-height: 1.2; -webkit-text-fill-color: var(--k-muted); }
+.k-pname-inline { font-weight: 400; color: var(--k-muted); }
+.k-player-name .k-pname-real { margin-top: 0.1rem; }

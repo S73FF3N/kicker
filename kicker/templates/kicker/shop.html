@@ -1,4 +1,5 @@
 {% extends "kicker/base.html" %}
+{% load kicker_names %}
 {% block kicker_title %}Kickcoin-Shop{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Kickcoin-Shop</h1>
@@ -6,7 +7,7 @@
 <div class="k-card k-shop-head">
   {% include "kicker/partials/avatar.html" with p=me size="k-avatar-xl" %}
   <div>
-    <div class="{{ me.name_class }} k-shop-name">{{ me.display_name }}</div>
+    <div class="{{ me.name_class }} k-shop-name">{{ me|pname }}</div>
     {% if me.motto %}<div class="k-motto">„{{ me.motto }}“</div>{% endif %}
     <div class="k-coin-balance mt-1">🪙 {{ balance }}</div>
   </div>

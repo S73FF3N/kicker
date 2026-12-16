@@ -1,11 +1,12 @@
 {% extends "kicker/base.html" %}
+{% load kicker_names %}
 {% block kicker_title %}Spiele{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Spiele</h1>
 <form method="get" class="k-filter">
   <select name="spieler" class="form-select" onchange="this.form.submit()" aria-label="Nach Spieler filtern">
     <option value="">Alle Spieler</option>
-    {% for p in players %}<option value="{{ p.pk }}" {% if selected.pk == p.pk %}selected{% endif %}>{{ p.display_name }}</option>{% endfor %}
+    {% for p in players %}<option value="{{ p.pk }}" {% if selected.pk == p.pk %}selected{% endif %}>{{ p.full_label }}</option>{% endfor %}
   </select>
 </form>
 <div class="k-card">

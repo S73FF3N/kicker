@@ -1,4 +1,5 @@
 {% extends "kicker/base.html" %}
+{% load kicker_names %}
 {% block kicker_title %}Tippen{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Tippen</h1>
@@ -20,7 +21,7 @@
     <label class="k-bet-team k-team-{{ t.key }}">
       <input type="radio" name="team" value="{{ t.key }}" required{% if closed %} disabled{% endif %}>
       <span class="k-bet-team-name">{{ t.label }}</span>
-      <span>{% for p in t.players %}{{ p.display_name }}{% if not forloop.last %} &amp; {% endif %}{% endfor %}</span>
+      <span>{% for p in t.players %}{{ p|pname }}{% if not forloop.last %} &amp; {% endif %}{% endfor %}</span>
       <span class="k-muted small">Siegchance {{ t.percent }} %</span>
       <span class="k-bet-factor">× {{ t.factor }}</span>
       <span class="k-muted small">10 🪙 → {{ t.example }} 🪙</span>
@@ -43,7 +44,7 @@
 {% if bets %}
 <section class="k-card">
   <header class="k-card-head"><h2>Tipps auf dieses Spiel</h2></header>
-  {% for bet in bets %}<div class="k-pair"><span>{{ bet.player.display_name }}</span><span>{{ bet.get_team_display }} · {{ bet.stake }} 🪙{% if bet.status == "won" %} → +{{ bet.payout }}{% elif bet.status != "open" %} · {{ bet.get_status_display }}{% endif %}</span></div>{% endfor %}
+  {% for bet in bets %}<div class="k-pair"><span>{{ bet.player|pname }}</span><span>{{ bet.get_team_display }} · {{ bet.stake }} 🪙{% if bet.status == "won" %} → +{{ bet.payout }}{% elif bet.status != "open" %} · {{ bet.get_status_display }}{% endif %}</span></div>{% endfor %}
 </section>
 {% endif %}
 {% endblock %}

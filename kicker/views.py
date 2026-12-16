@@ -195,7 +195,7 @@ def stakes_api(request):
     return JsonResponse({
         "p_blue": round(100 * p_blue),
         "example": f"{target}:{target // 2}",
-        "players": [{"name": players[p].display_name, "team": "blue" if p in blue else "red",
+        "players": [{"name": players[p].display_name, "real_name": players[p].real_name, "team": "blue" if p in blue else "red",
                      "win": table[p][0], "loss": table[p][1]} for p in ids],
     })
 
@@ -293,7 +293,7 @@ def _match_wagers(match):
     challenges = list(Challenge.objects.filter(match=match)
                       .select_related("created_by", "partner", "opponent_1", "opponent_2"))
     bounties = list(Bounty.objects.filter(match=match).select_related("target", "placed_by"))
-    names = {p.pk: p.display_name for p in match.players}
+    names = {p.pk: p.full_label for p in match.players}
     for c in challenges:
         c.challengers_won = bool(c.winners) and c.winners[0] in c.team_ids
         c.winner_names = [names.get(pid, "?") for pid in c.winners]
@@ -688,11 +688,11 @@ def wagers_view(request):
         c.can_accept = c.status == Challenge.OPEN and c.mine and me.pk not in c.accepted
         c.can_decline = c.status == Challenge.OPEN and c.mine
         c.start = wagers.start_query(c) if c.status == Challenge.ACTIVE else ""
-        c.accepted_names = [p.display_name for p in c.players if p.pk in c.accepted]
+        c.accepted_names = [p.full_label for p in c.players if p.pk in c.accepted]
     bounties = list(Bounty.objects.select_related("target", "placed_by", "match")[:30])
     winners = Player.objects.in_bulk({pid for b in bounties for pid in b.winners})
     for b in bounties:
-        b.winner_names = [winners[pid].display_name for pid in b.winners if pid in winners]
+        b.winner_names = [winners[pid].full_label for pid in b.winners if pid in winners]
     return render(request, "kicker/wagers.html", {
         "me": me, "balance": coins.balance(me) if me else 0,
         "challenge_form": challenge_form, "bounty_form": bounty_form,

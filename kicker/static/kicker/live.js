@@ -139,7 +139,10 @@
           document.createTextNode(isDefense ? " Hinten" : " Vorne"),
         ]),
         avatarEl(player),
-        el("span", { class: "k-player-name", text: player.name }),
+        el("span", { class: "k-player-name" }, [
+          document.createTextNode(player.name),
+          ...(player.real_name ? [el("span", { class: "k-pname-real", text: player.real_name })] : []),
+        ]),
       ]
     );
   }
