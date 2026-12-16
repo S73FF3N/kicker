@@ -366,6 +366,7 @@ def player_counters(player):
 def _wager_counters(player):
     """Badge counters of challenges and bounties (see progress.replay_history)."""
     from ..models import Bounty, Challenge
+    from . import wagers
 
     pid = player.pk
     decided = issued = won = 0
@@ -378,7 +379,8 @@ def _wager_counters(player):
     claimed = sum(1 for w in Bounty.objects.filter(status=Bounty.CLAIMED, match__isnull=False)
                   .values_list("winners", flat=True) if pid in w)
     return {"challenges": decided, "challenges_won": won, "challenges_issued": issued,
-            "bounties_placed": Bounty.objects.filter(placed_by=pid).count(), "bounties_claimed": claimed}
+            "bounties_placed": Bounty.objects.filter(placed_by=pid).count(), "bounties_claimed": claimed,
+            **wagers.bounty_survival(pid)}
 
 
 def _tip_counters(player):

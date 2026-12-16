@@ -31,7 +31,7 @@ Korrekturen im Admin wirken sich also automatisch auch auf XP und Badges aus.
   - Titel von *Bankwärmer* bis *Kickergott*. Nach etwa einem Jahr mit 2 Spielen pro Woche liegt man ungefähr bei Level 12–14.
 - **Schuss-Skills:** Push, Pull, Bandino, Front-Pin, Back-Pin, Snake, Block, John Wayne, Dribbling und Slingshot haben je die Stufen Bronze, Silber, Gold und Meister. Das Profil zeigt sie als Radar-Diagramm.
 - **Skill-Kronen:** Wer die meisten Tore einer Schussart hat (mindestens 3), trägt die Krone. Bei Gleichstand behält sie, wer den Wert zuerst erreicht hat.
-- **82 Badges** in elf Kategorien: Meilensteine, Leistung, Teamplay, Drama, Schüsse, Stangen, Hinten & Vorne, Spaß, Tischpflege, Tippspiel sowie Herausforderungen & Kopfgelder.
+- **86 Badges** in elf Kategorien: Meilensteine, Leistung, Teamplay, Drama, Schüsse, Stangen, Hinten & Vorne, Spaß, Tischpflege, Tippspiel sowie Herausforderungen & Kopfgelder.
   - Sammler-Stufen: Schussmix (4 verschiedene Schussarten), Werkzeugkasten (6) und Sammler (alle 10, selten).
   - Allrounder: 5 verschiedene Schussarten in einem einzigen Spiel (selten).
   - Es gibt drei Seltenheitsstufen. Gewöhnliche bringen +25 XP, seltene +50 XP, epische +100 XP.
@@ -191,6 +191,7 @@ Ausgaben, Einsätze und Gewinne sind feste Buchungen (`CoinTransaction`), die `k
   - geheim: Alles auf eine Karte (mit dem Höchsteinsatz von 100 gewonnen)
   - Steckbrief (erstes Kopfgeld ausgesetzt), Auftraggeber (5 ausgesetzt), Kopfgeldjäger (eins kassiert), Profi-Jäger (5 kassiert)
   - Entwischt (ein Kopfgeld auf dich ist abgelaufen)
+  - Überleben mit Kopfgeld auf dir: Zäher Hund (3 Spiele in Folge nicht verloren), Unbezwingbar (5 in Folge), Gejagter (10 Spiele insgesamt), Phantom (25 insgesamt). Es zählen gewertete Spiele ohne Vorgabe, die man spielt, solange ein Kopfgeld offen ist; eine Niederlage oder ein Spiel ohne Kopfgeld beendet die Serie.
   - geheim: Meistgesucht (gleichzeitig mindestens 100 Kopfgeld auf dich)
   - Sie werden wie die Tipp-Badges beim Neuberechnen abgespielt. Wird eine Herausforderung angenommen, ein Kopfgeld ausgesetzt oder etwas abgerechnet, startet die Neuberechnung sofort.
 - **Abrechnung:** `wagers.settle()` läuft nach jeder Neuberechnung (also nach jedem gewerteten Spiel) und beim Öffnen der Startseite oder der Einsätze-Seite, damit Abgelaufenes erstattet wird.

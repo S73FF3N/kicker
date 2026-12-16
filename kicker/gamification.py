@@ -288,6 +288,10 @@ BADGES = [
     Badge("bounty_claimed", "Kopfgeldjäger", "Ein Kopfgeld kassiert.", "🎯", "wagers", counter="bounties_claimed", target=1),
     Badge("bounty_claimed_5", "Profi-Jäger", "5 Kopfgelder kassiert.", "🏹", "wagers", "rare", counter="bounties_claimed", target=5),
     Badge("most_wanted", "Meistgesucht", "Gleichzeitig mindestens 100 Kickcoins Kopfgeld auf dich.", "🚨", "wagers", "rare", hidden=True),
+    Badge("bounty_survive_3", "Zäher Hund", "3 Spiele in Folge mit Kopfgeld auf dir nicht verloren.", "🐕", "wagers", counter="bounty_survive_streak", target=3),
+    Badge("bounty_survive_5", "Unbezwingbar", "5 Spiele in Folge mit Kopfgeld auf dir nicht verloren.", "🛡️", "wagers", "epic", counter="bounty_survive_streak", target=5),
+    Badge("bounty_survived_10", "Gejagter", "10 Spiele mit Kopfgeld auf dir überlebt.", "🦊", "wagers", "rare", counter="bounties_survived", target=10),
+    Badge("bounty_survived_25", "Phantom", "25 Spiele mit Kopfgeld auf dir überlebt.", "👻", "wagers", "epic", counter="bounties_survived", target=25),
     Badge("bounty_escaped", "Entwischt", "Ein Kopfgeld auf dich ist abgelaufen, ohne dass dich jemand geschlagen hat.", "💨", "wagers", "rare"),
     Badge("under_the_table", "Unter den Tisch", "Ein Spiel ohne eigenes Tor verloren.", "🫣", "fun", hidden=True, private=True),
 ]

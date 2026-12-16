@@ -338,3 +338,65 @@ def tipper_ranking(season=None):
         r["quote"] = round(100 * r["hits"] / r["bets"])
         r["rank"] = i
     return ranked
+
+
+# ------------------------------------------------------------------ surviving a bounty
+def bounty_windows(bounties=None, matches=None):
+    """target id -> [(start, end)]: the time a bounty was on that player.
+
+    A match ending in ``(start, end]`` was played with a bounty on the target.
+    A claimed bounty ends with its deciding match, the others at their expiry.
+    """
+    from ..models import Bounty
+
+    if bounties is None:
+        bounties = Bounty.objects.select_related("match")
+    windows = {}
+    for b in bounties:
+        end = b.expires_at
+        if b.status == Bounty.CLAIMED and b.match_id:
+            match = matches.get(b.match_id) if matches is not None else b.match
+            if match is not None and match.ended_at:
+                end = match.ended_at
+        windows.setdefault(b.target_id, []).append((b.created_at, end))
+    return windows
+
+
+def under_bounty(windows, pid, match):
+    """Whether ``pid`` played ``match`` with a bounty on them (head-start matches never count)."""
+    if match.head_start_blue or match.head_start_red:
+        return None
+    return any(start < match.ended_at <= end for start, end in windows.get(pid, ()))
+
+
+class BountySurvival:
+    """Matches survived (not lost) with a bounty on you: in total and in a row.
+
+    A defeat with a bounty, or a match without one, ends the run; matches with a
+    head start are left out because they decide no bounty."""
+
+    def __init__(self):
+        self.total = 0
+        self.streak = 0
+
+    def add(self, active, lost):
+        if active is None:
+            return
+        if active and not lost:
+            self.total += 1
+            self.streak += 1
+        else:
+            self.streak = 0
+
+
+def bounty_survival(player):
+    """Badge counters ``bounties_survived`` and ``bounty_survive_streak`` of ``player``."""
+    from ..models import Match
+
+    pid = getattr(player, "pk", player)
+    windows = bounty_windows()
+    s = BountySurvival()
+    if pid in windows:
+        for m in Match.objects.counted().involving(pid).order_by("ended_at", "id"):
+            s.add(under_bounty(windows, pid, m), m.winner is not None and m.winner != m.team_of(pid))
+    return {"bounties_survived": s.total, "bounty_survive_streak": s.streak}

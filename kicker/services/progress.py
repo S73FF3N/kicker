@@ -71,6 +71,8 @@ class PlayerProgress:
     challenges_issued: int = 0  # own challenges that all four accepted
     bounties_placed: int = 0
     bounties_claimed: int = 0
+    bounties_survived: int = 0  # matches not lost with a bounty on you
+    bounty_survive_streak: int = 0  # ... in a row
     intercept_phases: int = 0  # attack phases without a goal of the opponent's defender
     badges: dict = field(default_factory=dict)  # key -> (match, datetime) of the first unlock
     badge_counts: Counter = field(default_factory=Counter)  # key -> times earned
@@ -361,7 +363,11 @@ def replay_history():
     by_id = {m.pk: m for m in matches}
     # Challenges that all four accepted, decided ones with the deciding match, and bounties.
     challenges = [c for c in Challenge.objects.order_by("id") if set(c.accepted) >= set(c.player_ids)]
+    from . import wagers
+
     bounties = list(Bounty.objects.order_by("id"))
+    windows = wagers.bounty_windows(bounties, by_id)
+    survival = defaultdict(wagers.BountySurvival)
     history = (
         [(m.ended_at, 0, m.pk, "match", m) for m in matches]
         + [(c.done_at, 1, c.pk, "care", c) for c in cares]
@@ -437,6 +443,9 @@ def replay_history():
                     ps.streak = 0
                     ps.last_loss_day = day
                 after_care, ps.care_pending = ps.care_pending, False
+                run = survival[pid]
+                run.add(wagers.under_bounty(windows, pid, match), lost)
+                ps.bounties_survived, ps.bounty_survive_streak = run.total, run.streak
                 if pid in match_snaps:
                     ps.rating = match_snaps[pid].rating
                     ps.rated_matches += 1
