@@ -66,11 +66,23 @@
 
 <div class="k-actions">
   <a class="k-btn-big" href="{% url 'kicker:new_match' %}"><i class="fa-solid fa-play"></i> Neues Spiel</a>
+  <a class="k-btn-secondary" href="{% url 'kicker:calendar' %}"><i class="fa-solid fa-calendar-days"></i> Spieltage</a>
   <a class="k-btn-secondary" href="{% url 'kicker:matchmaker' %}"><i class="fa-solid fa-wand-magic-sparkles"></i> Matchmaker</a>
   <a class="k-btn-secondary" href="{% url 'kicker:manual_match' %}"><i class="fa-solid fa-pen"></i> Ergebnis nachtragen</a>
   <a class="k-btn-secondary" href="{% url 'kicker:shop' %}"><i class="fa-solid fa-bag-shopping"></i> Shop</a>
   <a class="k-btn-secondary" href="{% url 'kicker:wagers' %}"><i class="fa-solid fa-dice"></i> Einsätze</a>
 </div>
+
+{% if match_day %}
+<section class="k-card k-mday is-today">
+  <header class="k-card-head"><h2>Heute ist Spieltag</h2><a href="{% url 'kicker:match_day' match_day.date %}">{{ match_day.matches }} Spiel{{ match_day.matches|pluralize:"e" }} · {{ match_day.ready_count }} bereit</a></header>
+  {% for sm in match_day.my_matches %}{% include "kicker/partials/scheduled_match.html" %}
+  {% empty %}
+    {% if match_day.mine %}<p class="mb-0">Du bist heute als bereit eingetragen{% if not match_day.matches %}, aber es ist noch kein Spiel angesetzt. <a href="{% url 'kicker:match_day' match_day.date %}">Individuell ansetzen</a>{% endif %}.</p>
+    {% elif me %}<div class="k-mday-head"><span>Bist du heute dabei?</span><span class="flex-grow-1"></span>{% with row=match_day %}{% include "kicker/partials/ready_button.html" %}{% endwith %}</div>{% endif %}
+  {% endfor %}
+</section>
+{% endif %}
 
 <a class="k-card k-care-teaser{% if care %} is-done{% endif %}" href="{% url 'kicker:care' %}">
   {% if care %}<span>✨ Tisch gepflegt diese Woche von <strong>{{ care.player|pname_inline }}</strong></span><span class="k-muted">Danke!</span>

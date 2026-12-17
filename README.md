@@ -98,6 +98,44 @@ Katalog und Schwellen stehen in `kicker/gamification.py`, die Vergabelogik in `k
 - Badge **Erstkontakt**: erstes Spiel mit einem neuen Partner (mehrfach möglich, zählt also die verschiedenen Partner).
 - Sammel-Challenge **Kickerfamilie** (episch): mit allen aktiven Mitspielern mindestens einmal zusammen gespielt, mindestens 4. Den Fortschritt zeigt die Matrix-Seite.
 
+## Spieltagskalender
+
+Unter `/kicker/spieltage/` (Button „Spieltage“ auf der Startseite) steht der Kalender der nächsten drei Wochen (`kicker/services/schedule.py`).
+
+- **Spieltage:** Montag bis Freitag sind Spieltage, Samstag und Sonntag nicht.
+  - Admins stellen einzelne Tage um: im Django-Admin unter „Abweichende Spieltage“ (mit Hinweis wie „Feiertag“) oder direkt im Kalender über „Admin“ am jeweiligen Tag.
+  - Wird ein Tag abgesagt, verschwinden seine angesetzten Spiele.
+- **Bereit zum Spielen:** Jeder trägt sich pro Spieltag mit „Ich bin bereit“ ein und kann sich wieder abmelden. Wer sich am Spieltag selbst abmeldet, sagt damit seine angesetzten Spiele des Tages ab.
+- **Tägliche Berechnung um 10 Uhr:** Für die nächsten 5 Spieltage (ab morgen) werden je 2 Spiele berechnet, nur mit den Spielern, die für den Tag bereit sind.
+  - Vorläufig berechnete Spiele der kommenden Tage werden dabei überschrieben. Individuell angesetzte Spiele bleiben stehen und belegen einen der beiden Plätze.
+  - Der heutige Tag wird nur geplant, wenn für ihn noch nichts angesetzt ist. So gehen Bestätigungen nie verloren, und ein abgesagtes Spiel wird nicht automatisch ersetzt.
+  - Bei genau 4 Bereiten spielen dieselben vier zweimal, mit gemischten Teams. Unter 4 Bereiten gibt es kein Spiel.
+- **Wer spielt:** Wer in der Saison des Spieltags weniger gewertete Spiele hat, kommt zuerst dran (ohne Saison zählen alle Spiele). Spiele, die in derselben Berechnung schon geplant sind, zählen doppelt mit, damit sich die Einsätze über die Tage verteilen. Niemand spielt zweimal am Tag, solange genug andere bereit sind.
+- **Mit wem:** Unter diesen gewinnt die Aufstellung mit der besten Mischung aus
+  - Fairness: Siegchance möglichst nahe 50 : 50, über 75 % nur ohne Alternative,
+  - Belastbarkeit der Rangliste: unsichere Ratings (Neue), neue oder seltene Paarungen und Gegnerpaare, keine Wiederholung einer Paarung im Plan, und die Bewährungsprobe (Spieler mit viel Rückenwind ohne ihren üblichen Partner, siehe Matchmaker).
+  - Die Startpositionen kommen wie beim Matchmaker aus Hinten & Vorne. Jedes Spiel zeigt auf der Tagesseite, warum es so angesetzt ist.
+  - Gewichte stehen oben in `kicker/services/schedule.py`.
+- **Bestätigen am Spieltag:** Alle Spiele sind vorläufig. Am Spieltag selbst bestätigen die vier Spieler („Ich bin dabei“) auf der Startseite oder im Kalender.
+  - Haben alle vier bestätigt, ist das Spiel nicht mehr vorläufig, und „Starten“ füllt das Formular für ein neues Spiel vor (mit dem Kickcoin-Bonus für Matchmaker-Spielpläne).
+  - Sagt einer ab (mit optionalem Grund), wird das Spiel als „abgesagt“ entfernt. Auf der Tagesseite kann man dann ein Spiel **individuell ansetzen**; auch das ist vorläufig, bis alle vier bestätigt haben.
+  - Admins können für Spieler ohne Login bestätigen. Individuelle Spiele entfernt, wer sie angesetzt hat, oder ein Admin.
+- **Herausforderung beim Bestätigen:** Wer bestätigt, kann über „⚔️ Mit Einsatz …“ 5–100 Kickcoins setzen und damit das andere Team herausfordern (eine normale Herausforderung, siehe Einsätze; der Partner im angesetzten Spiel ist automatisch dabei).
+  - Wartet schon eine Herausforderung, gibt es zwei Wege: „Dabei & annehmen“ (Einsatz wird abgebucht) oder „Nur bestätigen“. Nur bestätigen lehnt die Herausforderung ab, alle bekommen ihren Einsatz zurück. Danach kann jemand, der noch nicht bestätigt hat, einen neuen Einsatz setzen.
+  - Wer schon vor dem Einsatz bestätigt hat, nimmt die Herausforderung nachträglich an oder lehnt sie ab.
+  - Reicht der Kontostand nicht, wird auch nicht bestätigt.
+  - Haben alle vier angenommen, entscheidet wie gewohnt das erste gewertete Spiel genau dieser Teams innerhalb von 7 Tagen.
+  - Wird das Spiel abgesagt, entfernt oder der Spieltag gestrichen, gehen alle Einsätze zurück.
+  - Ein Einsatz geht nur, wenn alle vier ein Konto haben. Admins, die für andere bestätigen, beantworten keine Herausforderung.
+
+**Job einrichten (PythonAnywhere):** Unter „Tasks“ einen täglichen Task anlegen, der
+
+```bash
+cd ~/buzzinga-website && python manage.py kicker_schedule
+```
+
+ausführt, z. B. um 09:05 UTC. Der Befehl rechnet nur, wenn es nach 10 Uhr Ortszeit (`TIME_ZONE`) ist und heute noch nicht gerechnet wurde; er kann also auch stündlich laufen, und die Sommerzeit spielt keine Rolle. Als Rückfall rechnet die App beim ersten Aufruf der Startseite oder des Kalenders nach 10 Uhr. `kicker_schedule --force` (oder „Jetzt neu berechnen“ im Kalender für Admins) rechnet sofort neu.
+
 ## Hinten & Vorne
 
 Statistiken, wie gut jemand in der Verteidigung und im Angriff spielt. Grundlage sind nur live erfasste Spiele (`kicker/services/roles.py`).
@@ -330,6 +368,7 @@ kicker/
   services/stats.py    Rangliste, Saisonwertung und Profilstatistiken
   services/teams.py    Siegchance (Modell)
   services/matchmaker.py Matchmaker: Modi, Rückenwind, Analyse, Spielplan, Paarungen
+  services/schedule.py Spieltagskalender: Spieltage, Bereitschaft, tägliche Planung, Bestätigung
   services/forecast.py erwarteter Spielstand, Vorgabe, Prognose-Statistik
   services/roles.py    Hinten & Vorne (Phasen)
   services/export.py   CSV- und JSON-Export
@@ -348,3 +387,4 @@ Dadurch nimmt „Rückgängig“ beim 5. Tor auch den automatischen Wechsel korr
 - ~~Statistiken und Ranglisten für Hinten & Vorne~~ ✔
 - ~~Mehrfach-Badges~~ ✔
 - ~~Matchmaker mit Bewährungsprobe, Prognosen, Paarungs-Matrix, Spielplan und Vorgabe~~ ✔
+- ~~Spieltagskalender mit Bereitschaft, täglicher Planung und Bestätigung~~ ✔

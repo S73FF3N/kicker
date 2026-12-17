@@ -1,0 +1,12 @@
+{# Sign up for / off from match day `row` (needs `me`). #}
+{% if me %}
+<form method="post" action="{% url 'kicker:match_day_ready' row.date %}" class="k-ready-form">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+  {% if row.mine %}
+  <input type="hidden" name="ready" value="0">
+  <button class="k-ready is-on" title="Abmelden"{% if row.is_today and row.matches %} data-confirm="Für heute abmelden? Deine angesetzten Spiele von heute werden damit abgesagt." data-confirm-title="Abmelden" data-confirm-ok="Abmelden" data-confirm-danger{% endif %}><i class="fa-solid fa-circle-check"></i> Bereit</button>
+  {% else %}
+  <input type="hidden" name="ready" value="1">
+  <button class="k-ready"><i class="fa-regular fa-circle"></i> Ich bin bereit</button>
+  {% endif %}
+</form>
+{% endif %}

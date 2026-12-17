@@ -117,6 +117,17 @@ def decline_challenge(challenge, player):
     return c
 
 
+@transaction.atomic
+def cancel_challenge(challenge, reason):
+    """Refund an open or accepted challenge (e.g. its scheduled match was called off)."""
+    from ..models import Challenge
+
+    c = _lock_challenge(challenge)
+    if c.status in (Challenge.OPEN, Challenge.ACTIVE):
+        _refund_challenge(c, Challenge.CANCELLED, reason)
+    return c
+
+
 def _deciding_match(c):
     from ..models import Match
 

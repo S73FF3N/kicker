@@ -1,6 +1,21 @@
-from django.urls import path, re_path
+from datetime import date
+
+from django.urls import path, re_path, register_converter
 
 from . import api, views
+
+
+class DateConverter:
+    regex = r"\d{4}-\d{2}-\d{2}"
+
+    def to_python(self, value):
+        return date.fromisoformat(value)
+
+    def to_url(self, value):
+        return value.isoformat()
+
+
+register_converter(DateConverter, "date")
 
 app_name = "kicker"
 
@@ -28,6 +43,13 @@ urlpatterns = [
     path("badges/", views.badges, name="badges"),
     path("tischpflege/", views.table_care, name="care"),
     path("shop/", views.shop_view, name="shop"),
+    path("spieltage/", views.calendar_view, name="calendar"),
+    path("spieltage/neu-berechnen/", views.calendar_replan, name="calendar_replan"),
+    path("spieltage/<date:day>/", views.match_day_view, name="match_day"),
+    path("spieltage/<date:day>/bereit/", views.match_day_ready, name="match_day_ready"),
+    path("spieltage/<date:day>/umstellen/", views.match_day_toggle, name="match_day_toggle"),
+    path("spieltage/spiel/<int:pk>/antwort/", views.scheduled_answer, name="scheduled_answer"),
+    path("spieltage/spiel/<int:pk>/loeschen/", views.scheduled_delete, name="scheduled_delete"),
     path("einsaetze/", views.wagers_view, name="wagers"),
     path("spiel/<int:pk>/tipp/", views.bet_view, name="bet"),
     path("teams/", views.team_generator, name="teams"),  # old address of the team generator

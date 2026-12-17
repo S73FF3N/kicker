@@ -1,0 +1,73 @@
+{% load kicker_names %}{# A match of the Spieltagskalender. `sm` is decorated by services.schedule._decorate; `full` shows reasons and staff tools. #}
+<div class="k-sched is-{{ sm.status }}">
+  <div class="k-sched-head">
+    <span class="k-sched-nr">Spiel {{ sm.slot }}{% if sm.kind == "individual" %} · individuell{% endif %}</span>
+    {% if sm.status == "confirmed" %}<span class="k-chip k-chip-ok">bestätigt</span>
+    {% elif sm.status == "declined" %}<span class="k-chip k-chip-off">abgesagt</span>
+    {% else %}<span class="k-chip">vorläufig</span>{% endif %}
+  </div>
+  <div class="k-alt k-sched-teams">
+    <span class="k-team k-team-blue">{% for s in sm.slots|slice:":2" %}<span class="k-sched-player{% if s.confirmed %} is-confirmed{% endif %}{% if s.gone %} is-gone{% endif %}">{% if s.confirmed %}<i class="fa-solid fa-check" title="bestätigt"></i> {% endif %}{{ s.player|pname }}</span>{% endfor %}</span>
+    <span class="k-score">{{ sm.blue_percent }}<span class="k-colon">:</span>{{ sm.red_percent }}</span>
+    <span class="k-team k-team-red">{% for s in sm.slots|slice:"2:" %}<span class="k-sched-player{% if s.confirmed %} is-confirmed{% endif %}{% if s.gone %} is-gone{% endif %}">{% if s.confirmed %}<i class="fa-solid fa-check" title="bestätigt"></i> {% endif %}{{ s.player|pname }}</span>{% endfor %}</span>
+  </div>
+  {% if sm.status == "declined" %}
+  <p class="k-sched-meta">Abgesagt von {{ sm.declined_by|pname_inline }}{% if sm.decline_reason %}: „{{ sm.decline_reason }}“{% endif %}. Der Platz ist frei und kann individuell besetzt werden.</p>
+  {% else %}
+  {% if full and sm.reasons %}<p class="k-sched-meta">{{ sm.reasons|join:" · " }}</p>{% endif %}
+  {% for s in sm.slots %}{% if s.gone %}<p class="k-sched-meta">⚠️ {{ s.player|pname_inline }} ist nicht mehr als bereit eingetragen – wird beim nächsten Planen ersetzt.</p>{% endif %}{% endfor %}
+  {% endif %}
+  {% if sm.duel %}{% with c=sm.duel %}
+  <p class="k-sched-duel is-{{ c.status }}">⚔️ <strong>{{ c.stake }} 🪙</strong> pro Spieler, Herausforderung von {{ c.created_by|pname_inline }}:
+    {% if c.status == "open" %}{{ c.accepted|length }}/4 angenommen
+    {% elif c.status == "active" %}angenommen – der Topf von {{ c.pot }} 🪙 geht ans Siegerteam
+    {% elif c.status == "won" %}entschieden{% if c.match_id %} (<a href="{% url 'kicker:match' c.match_id %}">Spiel</a>){% endif %}
+    {% else %}{{ c.get_status_display|lower }}, Einsätze erstattet{% endif %}</p>
+  {% endwith %}{% endif %}
+  <div class="k-sched-actions">
+    {% if sm.my_turn %}
+    {% if sm.duel_waiting %}
+    <form method="post" action="{% url 'kicker:scheduled_answer' sm.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="answer" value="yes_take">
+      <button class="btn btn-success btn-sm" data-confirm="Bestätigen und die Herausforderung annehmen? Dein Einsatz von {{ sm.duel.stake }} Kickcoins wird sofort abgebucht." data-confirm-title="Herausforderung annehmen" data-confirm-ok="Annehmen ({{ sm.duel.stake }} 🪙)"><i class="fa-solid fa-check"></i> Dabei &amp; annehmen <span class="k-coin-chip">{{ sm.duel.stake }} 🪙</span></button></form>
+    <form method="post" action="{% url 'kicker:scheduled_answer' sm.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="answer" value="yes">
+      <button class="btn btn-outline-success btn-sm" data-confirm="Nur bestätigen? Die Herausforderung ist damit abgelehnt, alle bekommen ihren Einsatz zurück. Gespielt wird trotzdem." data-confirm-title="Nur bestätigen" data-confirm-ok="Nur bestätigen">Nur bestätigen</button></form>
+    {% else %}
+    <form method="post" action="{% url 'kicker:scheduled_answer' sm.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="answer" value="yes">
+      <button class="btn btn-success btn-sm"><i class="fa-solid fa-check"></i> Ich bin dabei</button></form>
+    {% if sm.duel_possible %}
+    <details class="k-sched-decline"><summary class="btn btn-outline-warning btn-sm">⚔️ Mit Einsatz …</summary>
+      <form method="post" action="{% url 'kicker:scheduled_answer' sm.pk %}" class="mt-2 k-sched-stake">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="answer" value="yes_stake">
+        <input class="form-control form-control-sm" type="number" name="stake" min="5" max="100" value="10" required aria-label="Einsatz pro Spieler">
+        <button class="btn btn-warning btn-sm" data-confirm="Bestätigen und das andere Team herausfordern? Dein Einsatz wird sofort abgebucht. Die anderen drei müssen annehmen; lehnt jemand ab, bekommen alle ihren Einsatz zurück." data-confirm-title="Herausfordern" data-confirm-ok="Herausfordern">Dabei &amp; herausfordern</button>
+      </form>
+      <p class="k-hint small mt-1 mb-0">5–100 Kickcoins pro Spieler. Das Siegerteam teilt sich den Topf.</p>
+    </details>
+    {% endif %}
+    {% endif %}
+    <details class="k-sched-decline"><summary class="btn btn-outline-light btn-sm">Absagen …</summary>
+      <form method="post" action="{% url 'kicker:scheduled_answer' sm.pk %}" class="mt-2">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="answer" value="no">
+        <input class="form-control form-control-sm mb-2" name="reason" maxlength="200" placeholder="Grund (optional)">
+        <button class="btn btn-danger btn-sm" data-confirm="Spiel absagen? Es wird für alle vier entfernt{% if sm.duel %}, gesetzte Kickcoins gehen zurück{% endif %}." data-confirm-title="Absagen" data-confirm-ok="Absagen" data-confirm-danger>Spiel absagen</button>
+      </form>
+    </details>
+    {% elif sm.duel_waiting %}
+    <form method="post" action="{% url 'kicker:scheduled_answer' sm.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="answer" value="take">
+      <button class="btn btn-warning btn-sm" data-confirm="Herausforderung annehmen? Dein Einsatz von {{ sm.duel.stake }} Kickcoins wird sofort abgebucht." data-confirm-title="Herausforderung annehmen" data-confirm-ok="Annehmen ({{ sm.duel.stake }} 🪙)">⚔️ Herausforderung annehmen <span class="k-coin-chip">{{ sm.duel.stake }} 🪙</span></button></form>
+    <form method="post" action="{% url 'kicker:scheduled_answer' sm.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="answer" value="refuse">
+      <button class="btn btn-outline-light btn-sm" data-confirm="Herausforderung ablehnen? Alle bekommen ihren Einsatz zurück, das Spiel bleibt bestätigt." data-confirm-title="Ablehnen" data-confirm-ok="Ablehnen">Ablehnen</button></form>
+    {% elif sm.is_mine and sm.is_today and sm.status == "provisional" %}<span class="k-muted small">Du hast bestätigt – warte auf die anderen.</span>
+    {% elif sm.is_mine and sm.status == "provisional" and not sm.is_today %}<span class="k-muted small">Bestätigen kannst du am Spieltag.</span>
+    {% endif %}
+    {% if sm.status == "confirmed" and sm.is_today %}{% include "kicker/partials/start_link.html" with pr=sm label="Starten" source="queue" %}{% endif %}
+    {% if full and request.user.is_staff and sm.is_today and sm.status == "provisional" %}
+      {% for s in sm.slots %}{% if not s.confirmed and s.player.pk != me.pk %}
+      <form method="post" action="{% url 'kicker:scheduled_answer' sm.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="answer" value="yes"><input type="hidden" name="player" value="{{ s.player.pk }}">
+        <button class="k-btn-secondary k-btn-small" title="Admin: für {{ s.player.display_name }} bestätigen">✓ {{ s.player.display_name }}</button></form>
+      {% endif %}{% endfor %}
+    {% endif %}
+    {% if full and sm.deletable %}
+    <form method="post" action="{% url 'kicker:scheduled_delete' sm.pk %}" data-confirm="Dieses Spiel aus dem Kalender entfernen?" data-confirm-title="Entfernen" data-confirm-ok="Entfernen" data-confirm-danger>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="k-btn-secondary k-btn-small"><i class="fa-solid fa-trash"></i> Entfernen</button></form>
+    {% endif %}
+  </div>
+</div>

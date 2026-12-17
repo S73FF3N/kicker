@@ -20,6 +20,7 @@ from .forms import (
     MatchmakerForm,
     BountyForm,
     ChallengeForm,
+    ScheduleMatchForm,
 )
 from .models import Match, Player, Season
 from . import avatar as avatar_service
@@ -27,7 +28,7 @@ from .services import export
 from .services import matches as match_service
 from . import shop as shop_catalogue
 from .services import care as care_service
-from .services import unlocks, wagers, wallet
+from .services import schedule, unlocks, wagers, wallet
 from .services import coins, explain, forecast, matchmaker, roles, stats
 from .services.lineup import RuleError
 from .templatetags.kicker_origin import read_token as read_origin_token
@@ -52,6 +53,7 @@ def _challenges_waiting_for(player):
 def dashboard(request):
     from .gamification import level_info
 
+    schedule.run_if_due()
     season = Season.current()
     board = stats.season_leaderboard(season) if season else stats.leaderboard()
     to_confirm = match_service.awaiting_confirmation(request.user)
@@ -76,6 +78,7 @@ def dashboard(request):
             "top": board[:5],
             "proof": matchmaker.cached_proof_suggestion(),
             "care": care_service.this_week(),
+            "match_day": schedule.today_for(me),
             "my_challenges": _challenges_waiting_for(me),
             "care_reward": coins.COIN_TABLE_CARE,
             "live_matches": Match.objects.filter(status=Match.LIVE).select_related(*_MATCH_RELATED),
@@ -583,6 +586,153 @@ def table_care(request):
         "week_label": f"Diese Woche · KW {week}", "badges": badges,
         "ranking": care_service.ranking()[:10], "history": care_service.history(),
     })
+
+
+def _back(request, day=None):
+    """Back to the page the form was sent from (calendar or day page)."""
+    target = request.POST.get("next", "")
+    if target.startswith("/") and not target.startswith("//"):
+        return redirect(target)
+    return redirect("kicker:match_day", day) if day else redirect("kicker:calendar")
+
+
+@kicker_required
+def calendar_view(request):
+    from datetime import timedelta
+
+    schedule.run_if_due()
+    me = current_player(request.user)
+    today = timezone.localdate()
+    start = today - timedelta(days=today.weekday())  # Monday of this week
+    rows = [r for r in schedule.calendar(start, schedule.CALENDAR_DAYS + today.weekday(), me) if r["date"] >= today]
+    weeks = []
+    for r in rows:
+        if not weeks or r["week_start"]:
+            year, week, _ = r["date"].isocalendar()
+            weeks.append({"label": f"KW {week}", "days": []})
+        weeks[-1]["days"].append(r)
+    return render(request, "kicker/calendar.html", {
+        "me": me, "weeks": weeks, "today": today, "run_hour": schedule.RUN_HOUR,
+        "games_per_day": schedule.GAMES_PER_DAY, "horizon": schedule.HORIZON,
+        "next_run": schedule.next_run_at(),
+    })
+
+
+@kicker_required
+def match_day_view(request, day):
+    me = current_player(request.user)
+    row = schedule.calendar(day, 1, me)[0]
+    today = timezone.localdate()
+    form = None
+    if row["is_match_day"] and day >= today:
+        form = ScheduleMatchForm(request.POST or None)
+        if request.method == "POST" and form.is_valid():
+            d = form.cleaned_data
+            try:
+                schedule.schedule_individual(day, [d[f] for f in ScheduleMatchForm.lineup_fields], request.user, me)
+            except RuleError as exc:
+                form.add_error(None, str(exc))
+            else:
+                messages.success(request, "Spiel angesetzt. Es ist vorläufig, bis alle vier am Spieltag bestätigt haben.")
+                return redirect("kicker:match_day", day)
+    for sm in row["matches"]:
+        sm.deletable = schedule.can_delete(sm, request.user)
+    open_slots = sum(1 for sm in row["matches"] if sm.status == sm.DECLINED)
+    return render(request, "kicker/match_day.html", {
+        "me": me, "row": row, "day": day, "is_past": day < today, "form": form,
+        "open_slots": open_slots, "run_hour": schedule.RUN_HOUR,
+    })
+
+
+@kicker_required
+@require_POST
+def match_day_ready(request, day):
+    try:
+        schedule.set_available(current_player(request.user), day, request.POST.get("ready") == "1")
+    except RuleError as exc:
+        messages.error(request, str(exc))
+    return _back(request, day)
+
+
+@kicker_required
+@require_POST
+def match_day_toggle(request, day):
+    if not request.user.is_staff:
+        messages.error(request, "Nur Admins können Spieltage umstellen.")
+    else:
+        value = request.POST.get("match_day") == "1"
+        schedule.set_match_day(day, value, request.POST.get("note", ""))
+        messages.info(request, f"{day:%d.%m.} ist jetzt {'ein' if value else 'kein'} Spieltag.")
+    return _back(request, day)
+
+
+@kicker_required
+@require_POST
+def calendar_replan(request):
+    if not request.user.is_staff:
+        messages.error(request, "Nur Admins können den Spielplan neu berechnen.")
+    else:
+        n = schedule.run(force=True)
+        messages.success(request, f"Spielplan neu berechnet: {n} vorläufige Spiele.")
+    return redirect("kicker:calendar")
+
+
+@kicker_required
+@require_POST
+def scheduled_answer(request, pk):
+    from .models import ScheduledMatch
+
+    sm = get_object_or_404(ScheduledMatch, pk=pk)
+    player = current_player(request.user)
+    if request.POST.get("player", "").isdigit() and request.user.is_staff:
+        player = Player.objects.filter(pk=int(request.POST["player"])).first()
+    answer = request.POST.get("answer")
+    accept = answer in ("yes", "yes_take", "yes_stake")
+    stake = request.POST.get("stake", "")
+    try:
+        if answer in ("take", "refuse"):  # confirmed before the stake was set
+            sm = schedule.answer_challenge(pk, player, request.user, answer == "take")
+            if sm.challenge.status == sm.challenge.ACTIVE:
+                messages.success(request, "Herausforderung angenommen – alle vier sind dabei, es gilt!")
+            elif answer == "take":
+                messages.success(request, "Herausforderung angenommen.")
+            else:
+                messages.info(request, "Herausforderung abgelehnt. Alle bekommen ihren Einsatz zurück.")
+            return _back(request, sm.date)
+        if answer == "yes_stake" and not stake.isdigit():
+            raise RuleError("Gib einen Einsatz an.")
+        sm = schedule.respond(pk, player, request.user, accept, request.POST.get("reason", ""),
+                              stake=int(stake) if answer == "yes_stake" else None,
+                              take_challenge=answer == "yes_take")
+    except RuleError as exc:
+        messages.error(request, str(exc))
+    else:
+        if answer == "yes_stake":
+            messages.success(request, f"Bestätigt und herausgefordert: {stake} Kickcoins gesetzt. "
+                                      "Die Herausforderung gilt, sobald alle vier angenommen haben.")
+        elif sm.challenge_id and sm.challenge.status == sm.challenge.DECLINED and answer == "yes":
+            messages.info(request, "Bestätigt. Die Herausforderung ist damit abgelehnt, alle bekommen ihren Einsatz zurück.")
+        elif not accept:
+            messages.info(request, "Spiel abgesagt. Der Platz kann jetzt individuell neu besetzt werden.")
+        elif sm.status == sm.CONFIRMED:
+            messages.success(request, "Alle vier haben bestätigt – das Spiel steht!")
+        else:
+            messages.success(request, "Bestätigt. Sobald alle vier zugesagt haben, ist das Spiel nicht mehr vorläufig.")
+    return _back(request, sm.date)
+
+
+@kicker_required
+@require_POST
+def scheduled_delete(request, pk):
+    from .models import ScheduledMatch
+
+    sm = get_object_or_404(ScheduledMatch, pk=pk)
+    if schedule.can_delete(sm, request.user):
+        schedule.remove(ScheduledMatch.objects.filter(pk=sm.pk), "Erstattung: Spiel aus dem Kalender entfernt")
+        messages.info(request, "Spiel entfernt.")
+    else:
+        messages.error(request, "Dieses Spiel kannst du nicht entfernen.")
+    return _back(request, sm.date)
 
 
 @kicker_required
