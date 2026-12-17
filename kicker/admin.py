@@ -3,9 +3,10 @@ from django.contrib import admin
 from django.utils import timezone
 
 from .models import (
-    Bet, Bounty, Challenge, CoinTransaction, Match, MatchEvent, Player, PlayerBadge, RatingSnapshot, Season,
-    TableCare, XPEntry,
+    Availability, Bet, Bounty, Challenge, CoinTransaction, Match, MatchDay, MatchEvent, Player, PlayerBadge,
+    RatingSnapshot, ScheduledMatch, ScheduleRun, Season, TableCare, XPEntry,
 )
+from .services import schedule
 from .services.progress import recompute_progress
 from .services.recompute import recompute_all
 
@@ -147,3 +148,47 @@ class BountyAdmin(admin.ModelAdmin):
 class BetAdmin(admin.ModelAdmin):
     list_display = ("player", "match_label", "team", "stake", "payout", "status", "created_at")
     list_filter = ("status",)
+
+
+# --------------------------------------------------------------------- Spieltagskalender
+@admin.register(MatchDay)
+class MatchDayAdmin(admin.ModelAdmin):
+    """Deviations from the default calendar (Mon–Fri match days, Sat/Sun not)."""
+
+    list_display = ("date", "weekday", "is_match_day", "note")
+    list_filter = ("is_match_day",)
+    date_hierarchy = "date"
+
+    @admin.display(description="Wochentag")
+    def weekday(self, obj):
+        return ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"][obj.date.weekday()]
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if not obj.is_match_day:
+            ScheduledMatch.objects.filter(date=obj.date).delete()
+
+
+@admin.register(Availability)
+class AvailabilityAdmin(admin.ModelAdmin):
+    list_display = ("date", "player", "created_at")
+    list_filter = ("player",)
+    date_hierarchy = "date"
+
+
+@admin.register(ScheduledMatch)
+class ScheduledMatchAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "date", "slot", "kind", "status", "declined_by")
+    list_filter = ("status", "kind")
+    date_hierarchy = "date"
+    actions = ["replan"]
+
+    @admin.action(description="Spielplan jetzt neu berechnen (Auswahl egal)")
+    def replan(self, request, queryset):
+        n = schedule.run(force=True)
+        self.message_user(request, f"Spielplan neu berechnet: {n} vorläufige Spiele.")
+
+
+@admin.register(ScheduleRun)
+class ScheduleRunAdmin(_DerivedAdmin):
+    list_display = ("date", "ran_at", "planned")

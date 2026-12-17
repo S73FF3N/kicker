@@ -321,3 +321,14 @@ class BountyForm(_StyledMixin, forms.Form):
         super().__init__(*args, **kwargs)
         if me is not None:
             self.fields["target"].queryset = Player.objects.filter(active=True).exclude(pk=me.pk)
+
+
+class ScheduleMatchForm(_LineupMixin, forms.Form):
+    """Spieltagskalender: set up a match individually."""
+
+    lineup_fields = ("blue_defender", "blue_attacker", "red_defender", "red_attacker")
+
+    blue_defender = _player_field("Weiß – hinten")
+    blue_attacker = _player_field("Weiß – vorne")
+    red_defender = _player_field("Schwarz – hinten")
+    red_attacker = _player_field("Schwarz – vorne")

@@ -697,3 +697,129 @@ class Bet(models.Model):
 
     def __str__(self):
         return f"{self.player}: {self.stake} auf {self.team}"
+
+
+# --------------------------------------------------------------------- Spieltagskalender
+class MatchDay(models.Model):
+    """Admin override of the default calendar (Mon–Fri are match days, Sat/Sun not).
+
+    Only deviations are stored: a public holiday on a weekday, or an extra match day on a weekend."""
+
+    date = models.DateField("Tag", unique=True)
+    is_match_day = models.BooleanField("Spieltag", default=False)
+    note = models.CharField("Hinweis", max_length=80, blank=True, help_text="z. B. „Feiertag“ oder „Sommerfest“.")
+
+    class Meta:
+        ordering = ["date"]
+        verbose_name = "Abweichender Spieltag"
+        verbose_name_plural = "Abweichende Spieltage"
+
+    def __str__(self):
+        return f"{self.date:%d.%m.%Y}: {'Spieltag' if self.is_match_day else 'kein Spieltag'}"
+
+
+class Availability(models.Model):
+    """A player is ready to play on a match day."""
+
+    player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="availabilities", verbose_name="Spieler")
+    date = models.DateField("Tag")
+    created_at = models.DateTimeField("Eingetragen", auto_now_add=True)
+
+    class Meta:
+        ordering = ["date", "player__name"]
+        constraints = [models.UniqueConstraint(fields=["player", "date"], name="kicker_one_availability_per_day")]
+        verbose_name = "Bereitschaft"
+        verbose_name_plural = "Bereitschaften"
+
+    def __str__(self):
+        return f"{self.player} am {self.date:%d.%m.%Y}"
+
+
+class ScheduledMatch(models.Model):
+    """A match planned for a match day. Provisional until all four players confirmed on the day."""
+
+    PROVISIONAL, CONFIRMED, DECLINED = "provisional", "confirmed", "declined"
+    STATUS_CHOICES = [(PROVISIONAL, "Vorläufig"), (CONFIRMED, "Bestätigt"), (DECLINED, "Abgesagt")]
+    AUTO, INDIVIDUAL = "auto", "individual"
+    KIND_CHOICES = [(AUTO, "Berechnet"), (INDIVIDUAL, "Individuell angesetzt")]
+
+    date = models.DateField("Spieltag")
+    slot = models.PositiveSmallIntegerField("Nr.", default=1)
+    kind = models.CharField("Art", max_length=12, choices=KIND_CHOICES, default=AUTO)
+    status = models.CharField("Status", max_length=12, choices=STATUS_CHOICES, default=PROVISIONAL)
+    blue_defender = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="+", verbose_name="Weiß hinten")
+    blue_attacker = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="+", verbose_name="Weiß vorne")
+    red_defender = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="+", verbose_name="Schwarz hinten")
+    red_attacker = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="+", verbose_name="Schwarz vorne")
+    p_blue = models.FloatField("Siegchance Weiß", default=0.5)
+    reasons = models.JSONField("Begründung", default=list, blank=True)
+    confirmed = models.JSONField("Bestätigt von (Spieler-IDs)", default=list, blank=True)
+    declined_by = models.ForeignKey(Player, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                    verbose_name="Abgesagt von")
+    decline_reason = models.CharField("Grund der Absage", max_length=200, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name="+", verbose_name="Angesetzt von")
+    created_at = models.DateTimeField("Angelegt", default=timezone.now)
+    decided_at = models.DateTimeField("Bestätigt/abgesagt am", null=True, blank=True)
+
+    class Meta:
+        ordering = ["date", "slot", "id"]
+        verbose_name = "Angesetztes Spiel"
+        verbose_name_plural = "Angesetzte Spiele"
+
+    def __str__(self):
+        blue = " & ".join(p.display_name for p in self.blue_players)
+        red = " & ".join(p.display_name for p in self.red_players)
+        return f"{self.date:%d.%m.} Spiel {self.slot}: {blue} vs. {red}"
+
+    @property
+    def lineup(self):
+        return (self.blue_defender_id, self.blue_attacker_id, self.red_defender_id, self.red_attacker_id)
+
+    @property
+    def blue_players(self):
+        return [self.blue_defender, self.blue_attacker]
+
+    @property
+    def red_players(self):
+        return [self.red_defender, self.red_attacker]
+
+    @property
+    def players(self):
+        return self.blue_players + self.red_players
+
+    @property
+    def blue(self):  # for the start link partial
+        return tuple(self.blue_players)
+
+    @property
+    def red(self):
+        return tuple(self.red_players)
+
+    @property
+    def is_provisional(self):
+        return self.status == self.PROVISIONAL
+
+    @property
+    def blue_percent(self):
+        return round(100 * self.p_blue)
+
+    @property
+    def red_percent(self):
+        return 100 - self.blue_percent
+
+
+class ScheduleRun(models.Model):
+    """The daily planning ran on this day (so the 10 o'clock job runs once per day)."""
+
+    date = models.DateField("Tag", unique=True)
+    ran_at = models.DateTimeField("Gelaufen um", default=timezone.now)
+    planned = models.PositiveIntegerField("Berechnete Spiele", default=0)
+
+    class Meta:
+        ordering = ["-date"]
+        verbose_name = "Spielplan-Berechnung"
+        verbose_name_plural = "Spielplan-Berechnungen"
+
+    def __str__(self):
+        return f"{self.date:%d.%m.%Y}: {self.planned} Spiele"

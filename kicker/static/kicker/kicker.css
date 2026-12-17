@@ -755,3 +755,40 @@ a.k-care-teaser, a.k-care-teaser:visited { color: var(--k-text); }
 .k-pname-real { display: block; font-size: 0.72em; font-weight: 400; color: var(--k-muted); text-transform: none; letter-spacing: 0; line-height: 1.2; -webkit-text-fill-color: var(--k-muted); }
 .k-pname-inline { font-weight: 400; color: var(--k-muted); }
 .k-player-name .k-pname-real { margin-top: 0.1rem; }
+
+/* ---- Spieltagskalender ---- */
+.kicker h2.k-mday-week { font-size: 0.8rem; color: var(--k-muted); margin: 1.25rem 0 0.5rem; }
+.k-mday { padding: 0.75rem 1rem; margin-bottom: 0.6rem; }
+.k-mday.is-today { border-color: var(--k-accent); }
+.k-mday.is-off { opacity: 0.55; padding: 0.5rem 1rem; }
+.k-mday-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.kicker a.k-mday-date { color: var(--k-text); font-weight: 800; }
+.k-mday-ready { font-size: 0.85rem; color: var(--k-muted); margin: 0.4rem 0 0; }
+.k-mday-ready strong { color: var(--k-text); }
+.k-mday-admin { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed var(--k-border); }
+.k-mday-admin .form-control { max-width: 220px; }
+.k-ready-form { margin: 0; }
+.k-ready {
+  border: 1px solid var(--k-border); background: var(--k-surface-2); color: var(--k-text);
+  border-radius: 999px; padding: 0.3rem 0.8rem; font-size: 0.85rem; font-weight: 700;
+}
+.k-ready.is-on { background: rgba(74, 222, 128, 0.15); border-color: var(--k-up); color: var(--k-up); }
+.k-sched { border-top: 1px solid var(--k-border); margin-top: 0.6rem; padding-top: 0.5rem; }
+.k-card > .k-sched:first-of-type, .k-card-head + .k-sched { border-top: 0; margin-top: 0; padding-top: 0; }
+.k-sched-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--k-muted); }
+.k-sched-teams { border-bottom: 0; }
+.k-sched-teams .k-team { display: flex; flex-direction: column; gap: 0.1rem; }
+.k-sched-teams .k-team-blue { align-items: flex-end; }
+.k-sched-player.is-confirmed { color: var(--k-up); }
+.k-sched-player.is-gone { text-decoration: line-through; color: var(--k-muted); }
+.k-sched.is-declined .k-sched-teams { opacity: 0.45; text-decoration: line-through; }
+.k-sched-meta { font-size: 0.8rem; color: var(--k-muted); margin: 0.2rem 0 0.4rem; }
+.k-sched-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; }
+.k-sched-actions form { margin: 0; }
+.k-sched-decline summary { list-style: none; }
+.k-sched-decline summary::-webkit-details-marker { display: none; }
+.k-chip-ok { background: rgba(74, 222, 128, 0.15); color: var(--k-up); }
+.k-chip-off { background: rgba(248, 113, 113, 0.15); color: var(--k-down); }
+.k-mday .k-team-box { padding: 0.75rem; border-radius: 10px; margin-bottom: 0.75rem; }
+form.k-card .k-team-box { padding: 0.75rem; border-radius: 10px; margin-bottom: 0.75rem; }
+.k-mday-admin-toggle summary { font-size: 0.75rem; color: var(--k-muted); margin-top: 0.4rem; cursor: pointer; }

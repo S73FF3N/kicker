@@ -1,0 +1,44 @@
+{% extends "kicker/base.html" %}
+{% load kicker_names %}
+{% block kicker_title %}Spieltag {{ day|date:"d.m." }}{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">{{ day|date:"l" }}, {{ day|date:"d.m.Y" }}</h1>
+<p class="text-center"><a href="{% url 'kicker:calendar' %}"><i class="fa-solid fa-calendar-days"></i> Alle Spieltage</a></p>
+
+{% if not row.is_match_day %}
+<section class="k-card"><p class="k-empty">Kein Spieltag{% if row.note %} · {{ row.note }}{% endif %}.</p></section>
+{% else %}
+<section class="k-card k-mday{% if row.is_today %} is-today{% endif %}">
+  <header class="k-card-head"><h2>Bereit zum Spielen</h2>{% if not is_past %}{% include "kicker/partials/ready_button.html" %}{% endif %}</header>
+  {% if row.note %}<p class="k-hint">{{ row.note }}</p>{% endif %}
+  {% for p in row.available %}<a class="k-pair" href="{% url 'kicker:player' p.pk %}"><span class="k-name-with-avatar">{% include "kicker/partials/avatar.html" with p=p size="k-avatar-sm" %}{{ p|pname }}</span></a>
+  {% empty %}<p class="k-empty">Noch niemand eingetragen.</p>{% endfor %}
+</section>
+
+<section class="k-card">
+  <header class="k-card-head"><h2>Spiele</h2></header>
+  {% for sm in row.matches %}{% include "kicker/partials/scheduled_match.html" with full=True %}
+  {% empty %}<p class="k-empty">Noch keine Spiele angesetzt. Die Spiele werden jeden Tag um {{ run_hour }} Uhr für die nächsten Spieltage berechnet, sobald mindestens vier bereit sind.</p>{% endfor %}
+  <p class="k-hint mb-0">Bestätigen und absagen geht am Spieltag selbst. Haben alle vier bestätigt, ist das Spiel nicht mehr vorläufig. Sagt jemand ab, wird das Spiel entfernt und der Platz kann unten individuell neu besetzt werden.</p>
+</section>
+
+{% if form %}
+<form method="post" class="k-card">{% csrf_token %}
+  <header class="k-card-head"><h2>Spiel individuell ansetzen</h2>{% if open_slots %}<span class="k-chip">{{ open_slots }} abgesagt</span>{% endif %}</header>
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <div class="k-teams-form">
+    <fieldset class="k-team-box k-team-blue"><legend>Team Weiß</legend>
+      {% include "kicker/partials/field.html" with f=form.blue_defender %}
+      {% include "kicker/partials/field.html" with f=form.blue_attacker %}
+    </fieldset>
+    <fieldset class="k-team-box k-team-red"><legend>Team Schwarz</legend>
+      {% include "kicker/partials/field.html" with f=form.red_defender %}
+      {% include "kicker/partials/field.html" with f=form.red_attacker %}
+    </fieldset>
+  </div>
+  <p class="k-hint">Auch ein individuell angesetztes Spiel ist vorläufig, bis alle vier am Spieltag bestätigt haben. Die tägliche Berechnung lässt es stehen.</p>
+  <button class="k-btn-big w-100"><i class="fa-solid fa-calendar-plus"></i> Ansetzen</button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

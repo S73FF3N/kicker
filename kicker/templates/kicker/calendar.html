@@ -1,0 +1,45 @@
+{% extends "kicker/base.html" %}
+{% load kicker_names %}
+{% block kicker_title %}Spieltage{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Spieltage</h1>
+<p class="k-hint text-center">Trag dich für die Tage ein, an denen du spielen kannst. Jeden Tag um {{ run_hour }} Uhr werden für die nächsten {{ horizon }} Spieltage je {{ games_per_day }} Spiele aus den Bereiten berechnet – wer in der Saison weniger gespielt hat, kommt zuerst dran. Alle Spiele sind <strong>vorläufig</strong>, bis am Spieltag alle vier bestätigt haben.</p>
+{% if not me %}<div class="k-card k-callout"><div>Verknüpfe zuerst <a href="{% url 'kicker:claim' %}">dein Konto mit einem Spieler</a>, um dich einzutragen.</div></div>{% endif %}
+
+{% for week in weeks %}
+<h2 class="k-mday-week">{{ week.label }}</h2>
+{% for row in week.days %}
+<article class="k-card k-mday{% if not row.is_match_day %} is-off{% endif %}{% if row.is_today %} is-today{% endif %}">
+  <header class="k-mday-head">
+    <a href="{% url 'kicker:match_day' row.date %}" class="k-mday-date">{{ row.date|date:"D, d.m." }}</a>
+    {% if row.is_today %}<span class="k-chip">heute</span>{% endif %}
+    {% if not row.is_match_day %}<span class="k-muted small">kein Spieltag{% if row.note %} · {{ row.note }}{% endif %}</span>
+    {% elif row.note %}<span class="k-muted small">{{ row.note }}</span>{% endif %}
+    <span class="flex-grow-1"></span>
+    {% if row.is_match_day %}{% include "kicker/partials/ready_button.html" %}{% endif %}
+  </header>
+  {% if row.is_match_day %}
+  <p class="k-mday-ready">
+    {% if row.available %}<strong>{{ row.available|length }} bereit:</strong> {% for p in row.available %}{{ p.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+    {% else %}<span class="k-muted">Noch niemand eingetragen.</span>{% endif %}
+  </p>
+  {% for sm in row.matches %}{% include "kicker/partials/scheduled_match.html" %}{% endfor %}
+  {% endif %}
+  {% if request.user.is_staff %}
+  <details class="k-mday-admin-toggle"><summary>Admin</summary>
+  <form method="post" action="{% url 'kicker:match_day_toggle' row.date %}" class="k-mday-admin">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <input type="hidden" name="match_day" value="{% if row.is_match_day %}0{% else %}1{% endif %}">
+    <input class="form-control form-control-sm" name="note" maxlength="80" placeholder="Hinweis, z. B. Feiertag" value="{{ row.note }}">
+    <button class="k-btn-secondary k-btn-small"{% if row.is_match_day and row.matches %} data-confirm="Kein Spieltag mehr? Die angesetzten Spiele des Tages werden entfernt." data-confirm-title="Spieltag absagen" data-confirm-ok="Absagen" data-confirm-danger{% endif %}>{% if row.is_match_day %}Kein Spieltag{% else %}Zum Spieltag machen{% endif %}</button>
+  </form>
+  </details>
+  {% endif %}
+</article>
+{% endfor %}
+{% endfor %}
+
+<p class="k-hint text-center">Nächste Berechnung: {{ next_run|date:"l, d.m. H:i" }} Uhr.{% if request.user.is_staff %}</p>
+<form method="post" action="{% url 'kicker:calendar_replan' %}" class="text-center">{% csrf_token %}
+  <button class="k-btn-secondary k-btn-small" data-confirm="Alle vorläufig berechneten Spiele der nächsten Spieltage neu berechnen?" data-confirm-title="Neu berechnen" data-confirm-ok="Neu berechnen"><i class="fa-solid fa-rotate"></i> Jetzt neu berechnen</button>
+</form>{% else %}</p>{% endif %}
+{% endblock %}
