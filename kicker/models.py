@@ -759,6 +759,8 @@ class ScheduledMatch(models.Model):
     decline_reason = models.CharField("Grund der Absage", max_length=200, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name="+", verbose_name="Angesetzt von")
+    challenge = models.ForeignKey("Challenge", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                  verbose_name="Herausforderung", help_text="Beim Bestätigen mit Einsatz angelegt.")
     created_at = models.DateTimeField("Angelegt", default=timezone.now)
     decided_at = models.DateTimeField("Bestätigt/abgesagt am", null=True, blank=True)
 

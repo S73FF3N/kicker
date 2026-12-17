@@ -792,3 +792,7 @@ a.k-care-teaser, a.k-care-teaser:visited { color: var(--k-text); }
 .k-mday .k-team-box { padding: 0.75rem; border-radius: 10px; margin-bottom: 0.75rem; }
 form.k-card .k-team-box { padding: 0.75rem; border-radius: 10px; margin-bottom: 0.75rem; }
 .k-mday-admin-toggle summary { font-size: 0.75rem; color: var(--k-muted); margin-top: 0.4rem; cursor: pointer; }
+.k-sched-duel { font-size: 0.85rem; margin: 0.2rem 0 0.5rem; padding: 0.35rem 0.6rem; border-radius: 8px; background: rgba(251, 191, 36, 0.1); }
+.k-sched-duel.is-declined, .k-sched-duel.is-cancelled, .k-sched-duel.is-expired { background: var(--k-surface-2); color: var(--k-muted); }
+.k-sched-stake { display: flex; gap: 0.5rem; }
+.k-sched-stake .form-control { width: 5.5rem; }

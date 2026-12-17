@@ -166,7 +166,7 @@ class MatchDayAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
         if not obj.is_match_day:
-            ScheduledMatch.objects.filter(date=obj.date).delete()
+            schedule.remove(ScheduledMatch.objects.filter(date=obj.date), "Erstattung: Spieltag abgesagt")
 
 
 @admin.register(Availability)

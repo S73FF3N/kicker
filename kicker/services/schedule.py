@@ -99,7 +99,17 @@ def set_match_day(day, value, note=""):
     else:
         MatchDay.objects.update_or_create(date=day, defaults={"is_match_day": value, "note": note})
     if not value:
-        ScheduledMatch.objects.filter(date=day).delete()
+        remove(ScheduledMatch.objects.filter(date=day), "Erstattung: Spieltag abgesagt")
+
+
+def remove(matches, reason):
+    """Delete scheduled matches; their running challenges are refunded."""
+    from . import wagers
+
+    for sm in matches.select_related("challenge"):
+        if running_challenge(sm):
+            wagers.cancel_challenge(sm.challenge, reason)
+        sm.delete()
 
 
 def calendar(start, days=CALENDAR_DAYS, me=None):
@@ -133,7 +143,8 @@ def calendar(start, days=CALENDAR_DAYS, me=None):
     return rows
 
 
-_RELATED = ("blue_defender", "blue_attacker", "red_defender", "red_attacker", "declined_by")
+_RELATED = ("blue_defender", "blue_attacker", "red_defender", "red_attacker", "declined_by", "challenge",
+            "challenge__created_by")
 
 
 def _decorate(sm, me, today, available_ids):
@@ -147,6 +158,10 @@ def _decorate(sm, me, today, available_ids):
     sm.my_turn = (me is not None and sm.is_today and sm.status != sm.DECLINED and me.pk in sm.lineup
                   and me.pk not in sm.confirmed)
     sm.is_mine = me is not None and me.pk in sm.lineup
+    c = sm.challenge if sm.challenge_id else None
+    sm.duel = c
+    sm.duel_waiting = bool(c and open_challenge(sm) and me is not None and sm.is_mine and me.pk not in c.accepted)
+    sm.duel_possible = sm.is_today and sm.status != sm.DECLINED and can_challenge(sm)
     return sm
 
 
@@ -177,23 +192,85 @@ def can_answer_for(user, player):
     return user.is_authenticated and (user.is_staff or player.user_id == user.pk)
 
 
-def respond(sm_id, player, user, accept, reason=""):
-    """Confirm or decline a scheduled match. Only on the match day itself."""
+def _locked(sm_id, player, user):
     from ..models import ScheduledMatch
 
+    sm = ScheduledMatch.objects.select_for_update().select_related("challenge").get(pk=sm_id)
+    if player is None or player.pk not in sm.lineup:
+        raise RuleError("Du spielst in diesem Spiel nicht mit.")
+    if not can_answer_for(user, player):
+        raise RuleError("Du kannst nur für dich selbst antworten.")
+    if sm.date != timezone.localdate():
+        raise RuleError("Bestätigen und absagen geht erst am Spieltag selbst.")
+    if sm.status == ScheduledMatch.DECLINED:
+        raise RuleError("Dieses Spiel wurde schon abgesagt.")
+    return sm
+
+
+def open_challenge(sm):
+    """The linked challenge while it still waits for answers, else None."""
+    from ..models import Challenge
+
+    return sm.challenge if sm.challenge_id and sm.challenge.status == Challenge.OPEN else None
+
+
+def running_challenge(sm):
+    """The linked challenge while it is open or accepted, else None."""
+    from ..models import Challenge
+
+    return sm.challenge if sm.challenge_id and sm.challenge.status in (Challenge.OPEN, Challenge.ACTIVE) else None
+
+
+def can_challenge(sm):
+    """A stake needs all four players with an account and no running challenge."""
+    return running_challenge(sm) is None and all(p.user_id for p in sm.players)
+
+
+def _teams_of(sm, player):
+    ids = list(sm.players)
+    team, other = (ids[:2], ids[2:]) if player.pk in sm.lineup[:2] else (ids[2:], ids[:2])
+    partner = team[1] if team[0].pk == player.pk else team[0]
+    return partner, other
+
+
+def _answer_challenge(sm, player, take):
+    """``take``: accept (pay the stake) or decline (everybody gets the stake back)."""
+    from . import wagers
+
+    c = open_challenge(sm)
+    if c is None or player.pk in c.accepted:
+        return
+    if take:
+        wagers.accept_challenge(c, player)
+    else:
+        wagers.decline_challenge(c, player)
+    sm.challenge.refresh_from_db()
+
+
+def respond(sm_id, player, user, accept, reason="", stake=None, take_challenge=False):
+    """Confirm or decline a scheduled match. Only on the match day itself.
+
+    Confirming players may set a stake (``stake``): that challenges the other
+    team (:mod:`wagers`). If a challenge is waiting, a player who confirms takes
+    it with ``take_challenge`` or declines it (stakes are refunded). Only the
+    player themself answers a challenge, not staff on their behalf."""
+    from ..models import ScheduledMatch
+    from . import wagers
+
     with transaction.atomic():
-        sm = ScheduledMatch.objects.select_for_update().get(pk=sm_id)
-        if player is None or player.pk not in sm.lineup:
-            raise RuleError("Du spielst in diesem Spiel nicht mit.")
-        if not can_answer_for(user, player):
-            raise RuleError("Du kannst nur für dich selbst antworten.")
-        if sm.date != timezone.localdate():
-            raise RuleError("Bestätigen und absagen geht erst am Spieltag selbst.")
-        if sm.status == ScheduledMatch.DECLINED:
-            raise RuleError("Dieses Spiel wurde schon abgesagt.")
+        sm = _locked(sm_id, player, user)
         if not accept:
             _decline(sm, player, reason)
             return sm
+        self_answer = player.user_id == user.pk
+        if self_answer and stake:
+            if not can_challenge(sm):
+                raise RuleError("Für dieses Spiel ist kein Einsatz möglich.")
+            partner, (opp_1, opp_2) = _teams_of(sm, player)
+            sm.challenge = wagers.create_challenge(player, partner, opp_1, opp_2, stake)
+            sm.save(update_fields=["challenge"])
+        elif self_answer:
+            _answer_challenge(sm, player, take_challenge)
         if player.pk not in sm.confirmed:
             sm.confirmed = sm.confirmed + [player.pk]
         if set(sm.confirmed) >= set(sm.lineup):
@@ -202,7 +279,24 @@ def respond(sm_id, player, user, accept, reason=""):
         return sm
 
 
+def answer_challenge(sm_id, player, user, take):
+    """A player who confirmed before the stake was set answers the challenge later."""
+    with transaction.atomic():
+        sm = _locked(sm_id, player, user)
+        if player.user_id != user.pk:
+            raise RuleError("Eine Herausforderung beantwortest nur du selbst.")
+        if open_challenge(sm) is None:
+            raise RuleError("Hier wartet keine Herausforderung.")
+        _answer_challenge(sm, player, take)
+        return sm
+
+
 def _decline(sm, player, reason=""):
+    from . import wagers
+
+    if running_challenge(sm):
+        wagers.cancel_challenge(sm.challenge, f"Erstattung: {player.display_name} hat das Spiel abgesagt")
+        sm.challenge.refresh_from_db()
     sm.status = sm.DECLINED
     sm.declined_by = player
     sm.decline_reason = reason.strip()[:200]

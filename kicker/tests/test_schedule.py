@@ -334,3 +334,129 @@ class ViewTests(TestCase):
             resp = self.client.get(reverse("kicker:calendar"))
         self.assertTrue(schedule.is_match_day(SAT))
         self.assertContains(resp, "Turnier")
+
+
+class ChallengeOnConfirmTests(TestCase):
+    """Set a stake when confirming: the other team is challenged (services.wagers)."""
+
+    def setUp(self):
+        from kicker.models import CoinTransaction
+        from kicker.services import wallet
+
+        self.users = [make_member(n) for n in ("anna", "ben", "cem", "dana")]
+        self.players = [Player.objects.create(name=u.username.title(), user=u) for u in self.users]
+        for p in self.players:
+            Availability.objects.create(player=p, date=TUE)
+            wallet.book(p, 100, CoinTransaction.SHOP, "Startguthaben (Test)")
+        with at(MON):
+            schedule.run()
+        self.sm = ScheduledMatch.objects.get(slot=1)
+        self.by_id = {p.pk: (p, u) for p, u in zip(self.players, self.users)}
+        self.order = [self.by_id[pid] for pid in self.sm.lineup]  # blue def, blue att, red def, red att
+
+    def balance(self, player):
+        from kicker.services import coins
+
+        return coins.balance(player)
+
+    def answer(self, i, **kw):
+        p, u = self.order[i]
+        return schedule.respond(self.sm.pk, p, u, True, **kw)
+
+    def test_stake_creates_challenge_against_the_other_team(self):
+        with at(TUE, 9):
+            sm = self.answer(2, stake=20)
+        c = sm.challenge
+        self.assertEqual(c.created_by, self.order[2][0])
+        self.assertEqual(c.partner, self.order[3][0])
+        self.assertEqual({c.opponent_1_id, c.opponent_2_id}, set(self.sm.lineup[:2]))
+        self.assertEqual(c.stake, 20)
+        self.assertEqual(self.balance(self.order[2][0]), 80)
+        self.assertIn(self.order[2][0].pk, sm.confirmed)
+
+    def test_confirm_and_accept_until_all_four(self):
+        from kicker.models import Challenge
+
+        with at(TUE, 9):
+            self.answer(0, stake=10)
+            for i in (1, 2):
+                self.answer(i, take_challenge=True)
+            sm = self.answer(3, take_challenge=True)
+        self.assertEqual(sm.status, ScheduledMatch.CONFIRMED)
+        self.assertEqual(sm.challenge.status, Challenge.ACTIVE)
+        self.assertTrue(all(self.balance(p) == 90 for p in self.players))
+
+    def test_only_confirming_declines_the_challenge(self):
+        from kicker.models import Challenge
+
+        with at(TUE, 9):
+            self.answer(0, stake=10)
+            self.answer(1, take_challenge=True)
+            sm = self.answer(2)  # just confirm
+        self.assertEqual(sm.challenge.status, Challenge.DECLINED)
+        self.assertIn(self.order[2][0].pk, sm.confirmed)
+        self.assertTrue(all(self.balance(p) == 100 for p in self.players))
+        with at(TUE, 9):
+            sm = self.answer(3, stake=15)  # a new stake is possible again
+        self.assertEqual(sm.challenge.stake, 15)
+
+    def test_confirmed_earlier_answers_later(self):
+        from kicker.models import Challenge
+
+        with at(TUE, 9):
+            self.answer(3)
+            self.answer(0, stake=10)
+            for i in (1, 2):
+                self.answer(i, take_challenge=True)
+            p, u = self.order[3]
+            sm = schedule.answer_challenge(self.sm.pk, p, u, True)
+        self.assertEqual(sm.challenge.status, Challenge.ACTIVE)
+
+    def test_not_enough_coins_confirms_nothing(self):
+        from kicker.models import CoinTransaction
+        from kicker.services import wallet
+
+        wallet.spend(self.order[1][0], 95, CoinTransaction.SHOP, "Test")
+        with at(TUE, 9):
+            self.answer(0, stake=10)
+            with self.assertRaises(RuleError):
+                self.answer(1, take_challenge=True)
+        sm = ScheduledMatch.objects.get(pk=self.sm.pk)
+        self.assertEqual(sm.confirmed, [self.order[0][0].pk])
+        self.assertEqual(sm.challenge.accepted, [self.order[0][0].pk])
+
+    def test_declining_the_match_refunds(self):
+        from kicker.models import Challenge
+
+        with at(TUE, 9):
+            self.answer(0, stake=30)
+            self.answer(1, take_challenge=True)
+            p, u = self.order[2]
+            sm = schedule.respond(self.sm.pk, p, u, False, "krank")
+        self.assertEqual(sm.challenge.status, Challenge.CANCELLED)
+        self.assertTrue(all(self.balance(p) == 100 for p in self.players))
+
+    def test_no_stake_with_a_player_without_account(self):
+        self.order[3][0].user = None
+        self.order[3][0].save()
+        with at(TUE, 9):
+            with self.assertRaisesMessage(RuleError, "kein Einsatz"):
+                self.answer(0, stake=10)
+
+    def test_view(self):
+        p, u = self.order[0]
+        self.client.force_login(u)
+        url = reverse("kicker:scheduled_answer", args=[self.sm.pk])
+        with at(TUE, 9):
+            resp = self.client.get(reverse("kicker:match_day", args=[TUE]))
+            self.assertContains(resp, "Mit Einsatz")
+            self.client.post(url, {"answer": "yes_stake", "stake": "25"})
+            q, v = self.order[1]
+            self.client.force_login(v)
+            resp = self.client.get(reverse("kicker:match_day", args=[TUE]))
+            self.assertContains(resp, "Dabei &amp; annehmen")
+            self.assertContains(resp, "Nur bestätigen")
+            self.client.post(url, {"answer": "yes_take"})
+        self.sm.refresh_from_db()
+        self.assertEqual(sorted(self.sm.challenge.accepted), sorted([p.pk, q.pk]))
+        self.assertEqual(sorted(self.sm.confirmed), sorted([p.pk, q.pk]))

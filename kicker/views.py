@@ -686,13 +686,33 @@ def scheduled_answer(request, pk):
     player = current_player(request.user)
     if request.POST.get("player", "").isdigit() and request.user.is_staff:
         player = Player.objects.filter(pk=int(request.POST["player"])).first()
-    accept = request.POST.get("answer") == "yes"
+    answer = request.POST.get("answer")
+    accept = answer in ("yes", "yes_take", "yes_stake")
+    stake = request.POST.get("stake", "")
     try:
-        sm = schedule.respond(pk, player, request.user, accept, request.POST.get("reason", ""))
+        if answer in ("take", "refuse"):  # confirmed before the stake was set
+            sm = schedule.answer_challenge(pk, player, request.user, answer == "take")
+            if sm.challenge.status == sm.challenge.ACTIVE:
+                messages.success(request, "Herausforderung angenommen – alle vier sind dabei, es gilt!")
+            elif answer == "take":
+                messages.success(request, "Herausforderung angenommen.")
+            else:
+                messages.info(request, "Herausforderung abgelehnt. Alle bekommen ihren Einsatz zurück.")
+            return _back(request, sm.date)
+        if answer == "yes_stake" and not stake.isdigit():
+            raise RuleError("Gib einen Einsatz an.")
+        sm = schedule.respond(pk, player, request.user, accept, request.POST.get("reason", ""),
+                              stake=int(stake) if answer == "yes_stake" else None,
+                              take_challenge=answer == "yes_take")
     except RuleError as exc:
         messages.error(request, str(exc))
     else:
-        if not accept:
+        if answer == "yes_stake":
+            messages.success(request, f"Bestätigt und herausgefordert: {stake} Kickcoins gesetzt. "
+                                      "Die Herausforderung gilt, sobald alle vier angenommen haben.")
+        elif sm.challenge_id and sm.challenge.status == sm.challenge.DECLINED and answer == "yes":
+            messages.info(request, "Bestätigt. Die Herausforderung ist damit abgelehnt, alle bekommen ihren Einsatz zurück.")
+        elif not accept:
             messages.info(request, "Spiel abgesagt. Der Platz kann jetzt individuell neu besetzt werden.")
         elif sm.status == sm.CONFIRMED:
             messages.success(request, "Alle vier haben bestätigt – das Spiel steht!")
@@ -708,7 +728,7 @@ def scheduled_delete(request, pk):
 
     sm = get_object_or_404(ScheduledMatch, pk=pk)
     if schedule.can_delete(sm, request.user):
-        sm.delete()
+        schedule.remove(ScheduledMatch.objects.filter(pk=sm.pk), "Erstattung: Spiel aus dem Kalender entfernt")
         messages.info(request, "Spiel entfernt.")
     else:
         messages.error(request, "Dieses Spiel kannst du nicht entfernen.")

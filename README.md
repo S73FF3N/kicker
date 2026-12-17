@@ -120,6 +120,13 @@ Unter `/kicker/spieltage/` (Button „Spieltage“ auf der Startseite) steht der
   - Haben alle vier bestätigt, ist das Spiel nicht mehr vorläufig, und „Starten“ füllt das Formular für ein neues Spiel vor (mit dem Kickcoin-Bonus für Matchmaker-Spielpläne).
   - Sagt einer ab (mit optionalem Grund), wird das Spiel als „abgesagt“ entfernt. Auf der Tagesseite kann man dann ein Spiel **individuell ansetzen**; auch das ist vorläufig, bis alle vier bestätigt haben.
   - Admins können für Spieler ohne Login bestätigen. Individuelle Spiele entfernt, wer sie angesetzt hat, oder ein Admin.
+- **Herausforderung beim Bestätigen:** Wer bestätigt, kann über „⚔️ Mit Einsatz …“ 5–100 Kickcoins setzen und damit das andere Team herausfordern (eine normale Herausforderung, siehe Einsätze; der Partner im angesetzten Spiel ist automatisch dabei).
+  - Wartet schon eine Herausforderung, gibt es zwei Wege: „Dabei & annehmen“ (Einsatz wird abgebucht) oder „Nur bestätigen“. Nur bestätigen lehnt die Herausforderung ab, alle bekommen ihren Einsatz zurück. Danach kann jemand, der noch nicht bestätigt hat, einen neuen Einsatz setzen.
+  - Wer schon vor dem Einsatz bestätigt hat, nimmt die Herausforderung nachträglich an oder lehnt sie ab.
+  - Reicht der Kontostand nicht, wird auch nicht bestätigt.
+  - Haben alle vier angenommen, entscheidet wie gewohnt das erste gewertete Spiel genau dieser Teams innerhalb von 7 Tagen.
+  - Wird das Spiel abgesagt, entfernt oder der Spieltag gestrichen, gehen alle Einsätze zurück.
+  - Ein Einsatz geht nur, wenn alle vier ein Konto haben. Admins, die für andere bestätigen, beantworten keine Herausforderung.
 
 **Job einrichten (PythonAnywhere):** Unter „Tasks“ einen täglichen Task anlegen, der
 
