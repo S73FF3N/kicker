@@ -86,6 +86,7 @@ EARNED = {
 ELSEWHERE = {
     ("top", "labcoat"), ("top", "quiz_jacket"), ("top", "robe"),
     ("acc_hand", "buzzer"), ("acc_hand", "cards"), ("acc_hand", "magnifier"), ("acc_hand", "golden_mic"),
+    ("acc_hand", "golden_buzzer"),
     ("acc_neck", "bowtie"), ("acc_neck", "crown_pin"),
     ("acc_pet", "owl"), ("acc_pet", "parrot"),
 }
