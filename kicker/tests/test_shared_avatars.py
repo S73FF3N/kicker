@@ -1,4 +1,5 @@
-"""The look is shared with the other noxt! apps (``avatars``); the outfit stays in the Kickerliga."""
+"""The look is shared with the other noxt! apps (``avatars``) unless the player picks one of the
+Kickerliga's own; the outfit stays in the Kickerliga."""
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -12,6 +13,10 @@ from kicker.services import unlocks, wallet
 from .test_api import make_member
 
 
+LOOK = {"hair": "afro", "hair_color": "pink", "skin": "s3", "build": "belly", "headwear": "none", "glasses": "none",
+        "eye_color": "green", "species": "human"}
+
+
 class SharedLookTests(TestCase):
     def setUp(self):
         self.user = make_member("anna")
@@ -20,10 +25,7 @@ class SharedLookTests(TestCase):
         wallet.book(self.me, 1000, CoinTransaction.SHOP, "Startguthaben (Test)")
 
     def test_saving_in_the_editor_shares_the_look_only(self):
-        self.client.post(reverse("kicker:avatar_edit"), {"hair": "afro", "hair_color": "pink", "skin": "s3",
-                                                         "build": "belly", "headwear": "none", "glasses": "none",
-                                                         "eye_color": "green", "species": "human",
-                                                         "top": "noxt_shirt", "number": 7})
+        self.client.post(reverse("kicker:avatar_edit"), {**LOOK, "top": "noxt_shirt", "number": 7, "share_look": "1"})
         look = AvatarProfile.objects.get(user=self.user).look
         self.assertEqual(look["hair"], "afro")
         self.assertNotIn("top", look)
@@ -42,11 +44,22 @@ class SharedLookTests(TestCase):
         shared.save_look(self.user, {"hair": "bun"})
         self.assertEqual(Player.objects.get(pk=self.me.pk).avatar_config["hair"], "bun")
 
-    def test_remove_clears_the_shared_look(self):
+    def test_own_look_leaves_the_quiz_alone(self):
+        shared.save_look(self.user, {"hair": "mohawk"})
+        url = reverse("kicker:avatar_edit")
+        self.assertContains(self.client.get(url), 'id="shareLook" checked')
+        self.client.post(url, {**LOOK, "top": "noxt_shirt", "number": 7})  # switch off
+        self.assertEqual(Player.objects.get(pk=self.me.pk).avatar_config["hair"], "afro")
+        self.assertEqual(shared.look_of(self.user, "buzzinga")["hair"], "mohawk")
+        self.assertNotContains(self.client.get(url), 'id="shareLook" checked')
+        shared.save_look(self.user, {"hair": "bun"}, "buzzinga")  # changed in the quiz
+        self.assertEqual(Player.objects.get(pk=self.me.pk).avatar_config["hair"], "afro")
+
+    def test_remove_only_in_the_kickerliga(self):
         shared.save_look(self.user, {"hair": "bun"})
         self.client.post(reverse("kicker:avatar_edit"), {"remove": "1"})
-        self.assertFalse(AvatarProfile.objects.filter(user=self.user).exists())
         self.assertFalse(Player.objects.get(pk=self.me.pk).has_avatar)
+        self.assertEqual(shared.look_of(self.user, "buzzinga")["hair"], "bun")
 
     def test_buying_fills_the_shared_wardrobe(self):
         wallet.buy(self.me, "top", "hoodie")

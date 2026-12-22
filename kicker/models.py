@@ -71,15 +71,17 @@ class Player(models.Model):
 
     @cached_property
     def avatar_config(self):
-        """What is drawn: the Kickerliga outfit (``avatar``) with the shared look on top.
+        """What is drawn: the Kickerliga outfit (``avatar``) with the look on top.
 
-        The look (face, hair, build, animal …) is shared with the other noxt! apps
-        (``avatars.services``); players without a login keep everything in ``avatar``.
-        Empty dict: no avatar, the initials are shown.
+        The look (face, hair, build, animal …) is the one shared with the other noxt! apps, or the
+        Kickerliga's own if the player chose one (``avatars.services``); players without a login
+        keep everything in ``avatar``. Empty dict: no avatar, the initials are shown.
         """
         from avatars.services import look_by_user_id
 
-        look = look_by_user_id(self.user_id) if self.user_id else None
+        from .avatar import AVATAR_CONTEXT
+
+        look = look_by_user_id(self.user_id, AVATAR_CONTEXT) if self.user_id else None
         if look is None:
             return dict(self.avatar or {})
         return {**(self.avatar or {}), **look}
