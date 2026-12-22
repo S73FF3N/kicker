@@ -3,7 +3,7 @@
 {% block kicker_title %}Avatar bauen{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Avatar bauen</h1>
-<p class="k-muted">Dein Aussehen (Frisur, Gesicht, Statur, Tier …) gilt auch im Buzzinga-Quiz. Das Outfit hier gilt nur für die Kickerliga; gekaufte Teile kannst du in beiden anziehen.</p>
+<p class="k-muted">Das Outfit hier gilt nur für die Kickerliga. Dein Aussehen (Frisur, Gesicht, Statur, Tier …) kannst du mit dem Buzzinga-Quiz teilen oder hier ein eigenes wählen. Gekaufte Teile kannst du in beiden anziehen.</p>
 <form method="post" class="k-avatar-editor" data-preview="{% url 'kicker:avatar_preview' %}">{% csrf_token %}
   <div class="k-card k-avatar-stage">
     <span class="k-figure {{ player.avatar_classes }}" data-avatar-figure>{{ figure }}</span>
@@ -17,6 +17,13 @@
       <div class="k-avatar-buy-items" data-avatar-buy-items></div>
     </div>
   </div>
+  {% if player.user_id %}
+  <div class="k-card form-check form-switch">
+    <input class="form-check-input" type="checkbox" role="switch" name="share_look" value="1" id="shareLook"{% if shares_look %} checked{% endif %}>
+    <label class="form-check-label" for="shareLook">Aussehen mit dem Buzzinga-Quiz teilen</label>
+    <p class="k-hint mt-1 mb-0">An: Änderungen gelten auch im Quiz und umgekehrt. Aus: In der Kickerliga siehst du aus, wie du es hier einstellst, das Quiz bleibt unberührt.</p>
+  </div>
+  {% endif %}
   {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
   {% for g in form.groups %}
   <fieldset class="k-card k-avatar-group" data-group="{{ g.key }}">
@@ -38,7 +45,7 @@
   {% endfor %}
   <button class="k-btn-big w-100" data-avatar-save>Speichern</button>
   <a class="k-btn-secondary w-100 mt-2" href="{{ player.get_absolute_url }}">Abbrechen</a>
-  {% if player.has_avatar %}<button class="k-btn-secondary k-btn-danger w-100 mt-2" name="remove" value="1" data-confirm="Den Avatar entfernen? Dann werden auch im Quiz wieder deine Initialen angezeigt." data-confirm-danger>Avatar entfernen</button>{% endif %}
+  {% if player.has_avatar %}<button class="k-btn-secondary k-btn-danger w-100 mt-2" name="remove" value="1" data-confirm="Den Avatar entfernen? In der Kickerliga werden dann wieder deine Initialen angezeigt, das Quiz bleibt unberührt." data-confirm-danger>Avatar entfernen</button>{% endif %}
 </form>
 <script src="{% kicker_static 'kicker/avatar.js' %}" defer></script>
 {% endblock %}

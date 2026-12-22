@@ -11,3 +11,6 @@ from avatars.drawing import (  # noqa: F401  (names used across the Kickerliga)
 )
 
 CONTEXT = "kicker"
+
+# The Kickerliga's name in the shared avatars app (its own look, if the player wants one).
+AVATAR_CONTEXT = "kicker"

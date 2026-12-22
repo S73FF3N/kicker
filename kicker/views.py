@@ -24,6 +24,7 @@ from .forms import (
 )
 from .models import Match, Player, Season
 from avatars import services as shared_avatars
+from .avatar import AVATAR_CONTEXT
 
 from . import avatar as avatar_service
 from .services import export
@@ -943,8 +944,8 @@ def edit_avatar(request):
         me.avatar = {}
         me.save(update_fields=["avatar"])
         if me.user_id:
-            shared_avatars.clear_look(me.user)
-        messages.success(request, "Avatar entfernt – es werden wieder deine Initialen angezeigt (auch im Quiz).")
+            shared_avatars.clear_look(me.user, AVATAR_CONTEXT)
+        messages.success(request, "Avatar entfernt – es werden wieder deine Initialen angezeigt.")
         return redirect("kicker:player", me.pk)
     buying = request.method == "POST" and request.POST.get("buy")
     if buying:  # buy an outfit piece from the editor, then keep the rest of the selection
@@ -960,8 +961,8 @@ def edit_avatar(request):
     if request.method == "POST" and form.is_valid():
         me.avatar = form.config()
         me.save(update_fields=["avatar"])
-        if me.user_id:  # the look (not the outfit) is shared with the other noxt! apps
-            shared_avatars.save_look(me.user, me.avatar)
+        if me.user_id:  # the look is shared with the other noxt! apps unless the player opts out
+            shared_avatars.save_look(me.user, me.avatar, AVATAR_CONTEXT, shared=bool(request.POST.get("share_look")))
         if buying:
             return redirect("kicker:avatar_edit")
         messages.success(request, "Avatar gespeichert.")
@@ -972,6 +973,8 @@ def edit_avatar(request):
     return render(request, "kicker/avatar_edit.html", {
         "form": form, "player": me, "preview": avatar_service.render(config),
         "figure": avatar_service.render(config, full=True), "balance": coins.balance(me),
+        "shares_look": (shared_avatars.shares_look(me.user, AVATAR_CONTEXT) if me.user_id else True)
+        if not form.is_bound else bool(request.POST.get("share_look")),
     })
 
 
