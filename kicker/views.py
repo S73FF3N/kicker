@@ -23,6 +23,8 @@ from .forms import (
     ScheduleMatchForm,
 )
 from .models import Match, Player, Season
+from avatars import services as shared_avatars
+
 from . import avatar as avatar_service
 from .services import export
 from .services import matches as match_service
@@ -765,10 +767,12 @@ def shop_view(request):
         return [{"item": i, "owned": f"{i.slot}:{i.key}" in owned, "worn": worn.get(i.slot) == i.key,
                  "classes": shop_catalogue.avatar_classes({**worn, i.slot: i.key})} for i in items]
 
-    config = avatar_service.clean(me.avatar if me else {})
+    config = avatar_service.clean(me.avatar_config if me else {})
+    has_avatar = bool(me and me.has_avatar)
+    owned_outfit = owned | wallet._wardrobe(me)  # pieces bought in another noxt! app count as owned
 
     def outfit_rows(items):
-        return [{"item": i, "owned": f"{i.slot}:{i.key}" in owned, "worn": bool(me and me.avatar) and config[i.slot] == i.key,
+        return [{"item": i, "owned": f"{i.slot}:{i.key}" in owned_outfit, "worn": has_avatar and config[i.slot] == i.key,
                  "figure": avatar_service.render({**config, i.slot: i.key}, full=True)} for i in items]
 
     outfit = [{"slot": slot, "label": label, "anchor": f"outfit-{slot}",
@@ -779,7 +783,7 @@ def shop_view(request):
     accessories = outfit_rows(shop_catalogue.ACCESSORIES)
     animals = outfit_rows(shop_catalogue.ANIMALS)
     earned = [{**e, "unlocked": f"{e['slot']}:{e['key']}" in earned_now,
-               "worn": bool(me and me.avatar) and config[e["slot"]] == e["key"],
+               "worn": has_avatar and config[e["slot"]] == e["key"],
                "figure": avatar_service.render({**config, e["slot"]: e["key"]}, full=True)}
               for e in shop_catalogue.EARNED_ITEMS]
     return render(request, "kicker/shop.html", {
@@ -938,7 +942,9 @@ def edit_avatar(request):
     if request.method == "POST" and "remove" in request.POST:
         me.avatar = {}
         me.save(update_fields=["avatar"])
-        messages.success(request, "Avatar entfernt – es werden wieder deine Initialen angezeigt.")
+        if me.user_id:
+            shared_avatars.clear_look(me.user)
+        messages.success(request, "Avatar entfernt – es werden wieder deine Initialen angezeigt (auch im Quiz).")
         return redirect("kicker:player", me.pk)
     buying = request.method == "POST" and request.POST.get("buy")
     if buying:  # buy an outfit piece from the editor, then keep the rest of the selection
@@ -950,17 +956,19 @@ def edit_avatar(request):
             messages.success(request, f"Gekauft: {shop_catalogue.item(slot, key).name}.")
         except RuleError as exc:
             messages.error(request, str(exc))
-    form = AvatarForm(request.POST or None, initial_avatar=me.avatar, owned=unlocks.unlocked(me))
+    form = AvatarForm(request.POST or None, initial_avatar=me.avatar_config, owned=unlocks.unlocked(me))
     if request.method == "POST" and form.is_valid():
         me.avatar = form.config()
         me.save(update_fields=["avatar"])
+        if me.user_id:  # the look (not the outfit) is shared with the other noxt! apps
+            shared_avatars.save_look(me.user, me.avatar)
         if buying:
             return redirect("kicker:avatar_edit")
         messages.success(request, "Avatar gespeichert.")
         return redirect("kicker:player", me.pk)
     config = form.config() if form.is_bound and form.is_valid() else (
         avatar_service.clean(form.data.dict() | {k: form.data.getlist(k) for k in avatar_service.MULTI})
-        if form.is_bound else (me.avatar or avatar_service.DEFAULT))
+        if form.is_bound else (me.avatar_config or avatar_service.DEFAULT))
     return render(request, "kicker/avatar_edit.html", {
         "form": form, "player": me, "preview": avatar_service.render(config),
         "figure": avatar_service.render(config, full=True), "balance": coins.balance(me),

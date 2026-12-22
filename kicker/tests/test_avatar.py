@@ -363,7 +363,7 @@ class AnimalTests(TestCase):
         self.url = reverse("kicker:avatar_edit")
 
     def test_every_animal_renders(self):
-        from kicker import avatar_animals
+        from avatars import animals as avatar_animals
 
         human_full, human = avatar.render({}, full=True), avatar.render({})
         for sp in self.SPECIES:

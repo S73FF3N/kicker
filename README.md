@@ -161,7 +161,10 @@ Statistiken, wie gut jemand in der Verteidigung und im Angriff spielt. Grundlage
   - Die Kopfbedeckungen tragen das noxt!-Logo (außer dem Haarreif mit Schleife).
   - Ganzkörper: Im Profil und im Editor steht die ganze Figur, überall sonst das runde Porträt. Standard-Outfit für alle: neongrünes T-Shirt mit noxt!-Schriftzug, neongrüne kurze Hose, barfuß. Die Statur (sportlich oder Bierbauch) ist frei wählbar und wirkt auf jedes Oberteil.
   - Der Avatar erscheint im Profil, im Live-Spiel, in der Rangliste, in den Top 5 der Startseite und auf der Ergebnisseite. Ohne Avatar stehen dort wie bisher die Initialen; „Avatar entfernen“ stellt das wieder her.
-  - Die Avatare sind SVG-Zeichnungen aus festen Bausteinen (`kicker/avatar.py`); weitere Optionen lassen sich dort in `OPTIONS` und in der Zeichenfunktion ergänzen.
+  - Die Avatare sind SVG-Zeichnungen aus festen Bausteinen. Sie liegen in der gemeinsamen App `avatars` ([noxt-avatars](https://github.com/S73FF3N/noxt-avatars)), weil auch das Buzzinga-Quiz sie nutzt; `kicker/avatar.py` leitet nur weiter. Weitere Optionen kommen dort in `drawing.OPTIONS` und in die Zeichenfunktionen.
+  - **Gemeinsam mit dem Quiz:** Das Aussehen (Frisur, Haar-, Haut- und Augenfarbe, Statur, Kopfbedeckung, Brille, Gesicht, Tier-Avatar) gilt in Kickerliga und Quiz gleich (`AvatarProfile`). Das Outfit (Kleidung, Accessoires, Begleiter, Trikotnummer) bleibt pro App getrennt; die Kickerliga speichert es wie bisher in `Player.avatar`. Spieler ohne Login behalten ihren ganzen Avatar in `Player.avatar`.
+  - **Kleiderschrank:** Im Kickcoin-Shop gekaufte Outfit-Teile landen zusätzlich im gemeinsamen Kleiderschrank und lassen sich auch im Quiz anziehen; umgekehrt gelten Teile aus dem Quiz-Shop hier als gekauft. Verdiente Teile (Ölkännchen, Zepter, Steckbrief, Goldmedaille) bleiben der Kickerliga vorbehalten.
+  - „Avatar entfernen“ entfernt das gemeinsame Aussehen, also auch im Quiz.
 
 ## Rating verstehen
 
@@ -276,16 +279,18 @@ Jeder Spieler bedient zwei Stangen: hinten Torwart und Verteidiger, vorne Mittel
    cd ~/buzzinga-website
    git clone https://github.com/S73FF3N/kicker.git kicker-app
    ```
-2. **Abhängigkeit installieren** (im virtualenv der Web-App):
+2. **Abhängigkeiten installieren und die gemeinsamen Avatare klonen** (im virtualenv der Web-App):
    ```bash
    pip install "openskill>=6.2,<7"
+   cd ~/buzzinga-website && git clone https://github.com/S73FF3N/noxt-avatars.git avatars-app
    ```
 3. **`buzzinga_website/settings.py`** (nicht im Repo) ergänzen:
    ```python
    import sys
    sys.path.append(str(BASE_DIR / "kicker-app"))
+   sys.path.append(str(BASE_DIR / "avatars-app"))
 
-   INSTALLED_APPS += ["kicker"]
+   INSTALLED_APPS += ["avatars", "kicker"]
    ```
 4. **`buzzinga_website/urls.py`** ergänzen:
    ```python
@@ -293,6 +298,7 @@ Jeder Spieler bedient zwei Stangen: hinten Torwart und Verteidiger, vorne Mittel
    ```
 5. **Datenbank und statische Dateien:**
    ```bash
+   python manage.py migrate avatars
    python manage.py migrate kicker
    python manage.py collectstatic --noinput
    ```
@@ -314,7 +320,8 @@ Die Kickerliga hat ein eigenes Seitenlayout ohne die Navbar der Website, im selb
 **Updates:**
 ```bash
 cd ~/buzzinga-website/kicker-app && git pull
-cd .. && python manage.py migrate kicker && python manage.py collectstatic --noinput
+cd ~/buzzinga-website/avatars-app && git pull
+cd .. && python manage.py migrate && python manage.py collectstatic --noinput
 python manage.py kicker_recompute
 ```
 Danach die Web-App neu laden. `collectstatic` darf dabei nicht fehlen, sonst liefert der Server weiter das alte Design aus. Die Kickerliga hängt an CSS- und JS-URLs einen Hash des Dateiinhalts an (`?v=…`), damit Browser nach einem Update nicht die alte Version aus dem Cache nehmen. Beim Update auf Phase 3 gelten alle bestehenden Spiele als bestätigt. `kicker_recompute` ist nach einem Update nötig, wenn sich Regeln geändert haben oder neue abgeleitete Daten dazukommen, etwa XP und Badges für bestehende Spiele beim Update auf Phase 2.
@@ -388,3 +395,4 @@ Dadurch nimmt „Rückgängig“ beim 5. Tor auch den automatischen Wechsel korr
 - ~~Mehrfach-Badges~~ ✔
 - ~~Matchmaker mit Bewährungsprobe, Prognosen, Paarungs-Matrix, Spielplan und Vorgabe~~ ✔
 - ~~Spieltagskalender mit Bereitschaft, täglicher Planung und Bestätigung~~ ✔
+- ~~Gemeinsame Avatare mit dem Buzzinga-Quiz (noxt-avatars)~~ ✔
