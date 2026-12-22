@@ -81,6 +81,14 @@ EARNED = {
     ("acc_hand", "wanted"): "Badge „Meistgesucht“",
     ("acc_neck", "medal"): "Platz 1 der Rangliste – nur solange du oben stehst",
 }
+# Sold in another noxt! app (the Buzzinga quiz shop): not for Kickcoins, but wearable here once
+# owned (shared wardrobe, see the app "avatars").
+ELSEWHERE = {
+    ("top", "labcoat"), ("top", "quiz_jacket"), ("top", "robe"),
+    ("acc_hand", "buzzer"), ("acc_hand", "cards"), ("acc_hand", "magnifier"), ("acc_hand", "golden_mic"),
+    ("acc_neck", "bowtie"), ("acc_neck", "crown_pin"),
+    ("acc_pet", "owl"), ("acc_pet", "parrot"),
+}
 ACCESSORY_SLOTS = ("acc_hand", "acc_neck", "acc_body", "acc_pet")
 
 

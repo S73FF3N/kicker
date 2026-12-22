@@ -82,3 +82,16 @@ class MigrationTests(TestCase):
         self.assertEqual(AvatarProfile.objects.get(user=user).look["hair"], "afro")
         self.assertEqual(AvatarProfile.objects.count(), 1)
         self.assertEqual(shared.wardrobe(user), {"top:hoodie"})
+
+
+class OtherAppPiecesTests(TestCase):
+    def setUp(self):
+        self.user = make_member("carla")
+        self.client.force_login(self.user)
+        self.me = Player.objects.create(name="Carla", user=self.user)
+
+    def test_quiz_pieces_only_show_once_owned(self):
+        url = reverse("kicker:avatar_edit")
+        self.assertNotContains(self.client.get(url), "Quizmaster-Sakko")
+        shared.add_to_wardrobe(self.user, "top:quiz_jacket", "buzzinga_shop")
+        self.assertContains(self.client.get(url), "Quizmaster-Sakko")

@@ -218,8 +218,8 @@ class AvatarForm(forms.Form):
                 )
             else:
                 self.fields[key] = forms.ChoiceField(  # outfit left out: the standard piece
-                    label=label, choices=avatar.choices(key), initial=start[key], widget=forms.RadioSelect,
-                    required=key not in avatar.OUTFIT,
+                    label=label, choices=[(v, l) for v, l in avatar.choices(key) if self._offered(key, v)],
+                    initial=start[key], widget=forms.RadioSelect, required=key not in avatar.OUTFIT,
                 )
         self.fields["number"] = forms.IntegerField(
             label="Trikotnummer", min_value=1, max_value=99, initial=start["number"], required=False,
@@ -251,8 +251,16 @@ class AvatarForm(forms.Form):
                 "key": key, "label": label, "field": field, "multi": multi,
                 "number": self["number"] if key == "top" else None,
                 "choices": [{"value": v, "label": l, "colour": c, "checked": v in current if multi else v == current,
-                             "price": self._price(key, v), "requires": self._requires(key, v)} for v, l, c in opts],
+                             "price": self._price(key, v), "requires": self._requires(key, v)} for v, l, c in opts
+                            if self._offered(key, v)],
             }
+
+    def _offered(self, key, value):
+        """Outfit pieces of other noxt! apps (e.g. the quiz shop) only show up once owned."""
+        from .shop import EARNED, item, outfit_allowed
+
+        return (key not in avatar.OUTFIT or outfit_allowed(self.owned, key, value) or item(key, value) is not None
+                or (key, value) in EARNED)
 
     def _price(self, key, value):
         """Kickcoin price of an outfit piece the player has not bought yet, else None."""
