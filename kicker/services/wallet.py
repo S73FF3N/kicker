@@ -34,6 +34,15 @@ def spend(player, amount, kind, reason, item="", match=None):
     return book(player, -amount, kind, reason, item, match)
 
 
+WARDROBE_SOURCE = "kicker_shop"
+
+
+def _wardrobe(player):
+    from avatars.services import wardrobe
+
+    return wardrobe(player.user) if player and player.user_id else set()
+
+
 def owned(player):
     """Keys of bought shop items ("frame:gold", "unlock:motto", ...)."""
     from ..models import CoinTransaction
@@ -58,7 +67,7 @@ def _save_cosmetics(player, **changes):
 def _wear_outfit(player, slot, key):
     from .. import avatar
 
-    config = avatar.clean(player.avatar or {})
+    config = avatar.clean(player.avatar_config)
     config[slot] = key or avatar.DEFAULT[slot]
     player.avatar = config
     player.save(update_fields=["avatar"])
@@ -76,10 +85,14 @@ def buy(player, slot, key):
     if it is None:
         raise RuleError("Diesen Artikel gibt es nicht.")
     code = f"{slot}:{key}"
-    if code in owned(player):
+    if code in owned(player) or (slot in shop.OUTFIT_SLOTS and code in _wardrobe(player)):
         raise RuleError("Den hast du schon.")
     spend(player, it.price, CoinTransaction.SHOP, f"{SLOT_LABELS[slot]} {it.name}", item=code)
     if slot in shop.OUTFIT_SLOTS:
+        if player.user_id:  # the shared wardrobe: wearable in the other noxt! apps too
+            from avatars.services import add_to_wardrobe
+
+            add_to_wardrobe(player.user, code, WARDROBE_SOURCE)
         _wear_outfit(player, slot, key)
     else:
         _save_cosmetics(player, **{slot: key})

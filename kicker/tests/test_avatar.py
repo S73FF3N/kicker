@@ -181,7 +181,7 @@ class OutfitTests(TestCase):
             values = [v for v, _, _ in avatar.OPTIONS[slot][1]]
             self.assertIsNone(shop.item(slot, values[0]))
             for v in values[1:]:
-                special = (slot, v) in shop.FREE or (slot, v) in shop.EARNED
+                special = (slot, v) in shop.FREE or (slot, v) in shop.EARNED or (slot, v) in shop.ELSEWHERE
                 self.assertEqual(shop.item(slot, v) is None, special, (slot, v))
                 self.assertTrue(special or shop.item(slot, v).price > 0)
         self.assertEqual(shop.item("top", "gold").price, 500)
@@ -363,7 +363,7 @@ class AnimalTests(TestCase):
         self.url = reverse("kicker:avatar_edit")
 
     def test_every_animal_renders(self):
-        from kicker import avatar_animals
+        from avatars import animals as avatar_animals
 
         human_full, human = avatar.render({}, full=True), avatar.render({})
         for sp in self.SPECIES:

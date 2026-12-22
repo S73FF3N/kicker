@@ -3,6 +3,7 @@ from datetime import datetime, time, timedelta
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils.functional import cached_property
 from django.urls import reverse
 from django.utils import timezone
 
@@ -68,6 +69,25 @@ class Player(models.Model):
         parts = self.display_name.split()
         return "".join(p[0] for p in parts[:2]).upper() or "?"
 
+    @cached_property
+    def avatar_config(self):
+        """What is drawn: the Kickerliga outfit (``avatar``) with the shared look on top.
+
+        The look (face, hair, build, animal …) is shared with the other noxt! apps
+        (``avatars.services``); players without a login keep everything in ``avatar``.
+        Empty dict: no avatar, the initials are shown.
+        """
+        from avatars.services import look_by_user_id
+
+        look = look_by_user_id(self.user_id) if self.user_id else None
+        if look is None:
+            return dict(self.avatar or {})
+        return {**(self.avatar or {}), **look}
+
+    @property
+    def has_avatar(self):
+        return bool(self.avatar_config)
+
     @property
     def avatar_svg(self):
         """The avatar as SVG, or "" if the player has not built one."""
@@ -75,7 +95,7 @@ class Player(models.Model):
 
         from .services.unlocks import shown
 
-        return render(shown(self)) if self.avatar else ""
+        return render(shown(self)) if self.has_avatar else ""
 
     @property
     def avatar_figure(self):
@@ -84,7 +104,7 @@ class Player(models.Model):
 
         from .services.unlocks import shown
 
-        return render(shown(self), full=True) if self.avatar else ""
+        return render(shown(self), full=True) if self.has_avatar else ""
 
     def get_absolute_url(self):
         return reverse("kicker:player", args=[self.pk])

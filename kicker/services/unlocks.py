@@ -47,15 +47,18 @@ def earned(player):
 
 
 def unlocked(player):
-    """Everything the player may wear: bought and earned pieces."""
+    """Everything the player may wear: bought and earned pieces, and the shared wardrobe
+    (pieces bought in another noxt! app, see ``avatars``)."""
+    from avatars.services import wardrobe
+
     from .wallet import owned
 
-    return owned(player) | earned(player)
+    return owned(player) | earned(player) | (wardrobe(player.user) if player and player.user_id else set())
 
 
 def shown(player):
     """The avatar as it is drawn: the medal comes off once its owner is no longer first."""
-    config = player.avatar or {}
+    config = player.avatar_config
     if config.get("acc_neck") == "medal" and leader_id() != player.pk:
         config = {**config, "acc_neck": "none"}
     return config

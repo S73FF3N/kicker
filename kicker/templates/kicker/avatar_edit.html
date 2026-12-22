@@ -3,6 +3,7 @@
 {% block kicker_title %}Avatar bauen{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Avatar bauen</h1>
+<p class="k-muted">Dein Aussehen (Frisur, Gesicht, Statur, Tier …) gilt auch im Buzzinga-Quiz. Das Outfit hier gilt nur für die Kickerliga; gekaufte Teile kannst du in beiden anziehen.</p>
 <form method="post" class="k-avatar-editor" data-preview="{% url 'kicker:avatar_preview' %}">{% csrf_token %}
   <div class="k-card k-avatar-stage">
     <span class="k-figure {{ player.avatar_classes }}" data-avatar-figure>{{ figure }}</span>
@@ -37,7 +38,7 @@
   {% endfor %}
   <button class="k-btn-big w-100" data-avatar-save>Speichern</button>
   <a class="k-btn-secondary w-100 mt-2" href="{{ player.get_absolute_url }}">Abbrechen</a>
-  {% if player.avatar %}<button class="k-btn-secondary k-btn-danger w-100 mt-2" name="remove" value="1">Avatar entfernen</button>{% endif %}
+  {% if player.has_avatar %}<button class="k-btn-secondary k-btn-danger w-100 mt-2" name="remove" value="1" data-confirm="Den Avatar entfernen? Dann werden auch im Quiz wieder deine Initialen angezeigt." data-confirm-danger>Avatar entfernen</button>{% endif %}
 </form>
 <script src="{% kicker_static 'kicker/avatar.js' %}" defer></script>
 {% endblock %}
