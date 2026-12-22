@@ -316,6 +316,7 @@ Die Kickerliga hat ein eigenes Seitenlayout ohne die Navbar der Website, im selb
 - Wer nicht angemeldet ist, landet dort, und der „Ich“-Button heißt dann „Anmelden“.
 - Angemeldet führt „Ich“ zum eigenen Profil, ohne Spielerprofil zur Seite „Profil anlegen“. Dort gibt es auch „Abmelden“.
 - Gibt es auf der Website die URL `accounts:password_reset`, verlinkt die Anmeldeseite „Passwort vergessen?“.
+- **Mit Google anmelden:** Ist auf der Website die Google-Anmeldung über django-allauth eingerichtet, zeigt die Anmeldeseite zusätzlich „Mit Google anmelden“ (zurück nach `/kicker/`). Ohne allauth fehlt der Knopf einfach. Neue Konten, die so entstehen, brauchen für die Kickerliga trotzdem die Berechtigung `kicker.use_kicker`.
 
 **Updates:**
 ```bash
