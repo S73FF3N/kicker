@@ -132,3 +132,13 @@ class StaticCacheBustingTests(TestCase):
 
         page = self.client.get(reverse("kicker:login")).content.decode()
         self.assertRegex(page, re.escape("/static/kicker/kicker.css?v=") + r"[0-9a-f]{10}")
+
+
+class GoogleLoginButtonTests(TestCase):
+    def test_no_button_without_allauth(self):
+        from django.urls import reverse
+
+        response = self.client.get(reverse("kicker:login"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["google_login_url"], "")
+        self.assertNotContains(response, "Mit Google anmelden")

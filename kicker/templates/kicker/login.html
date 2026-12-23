@@ -2,6 +2,12 @@
 {% block kicker_title %}Anmelden{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Kickerliga</h1>
+{% if google_login_url %}
+<form method="post" action="{{ google_login_url }}" class="k-card k-form k-login mb-3">{% csrf_token %}
+  <button class="k-btn-big w-100"><i class="fa-brands fa-google" aria-hidden="true"></i> Mit Google anmelden</button>
+  <p class="k-hint text-center mt-2 mb-0">Neu hier? Mit Google legst du dabei gleich ein Konto an.</p>
+</form>
+{% endif %}
 <form method="post" class="k-card k-form k-login">{% csrf_token %}
   {% if form.non_field_errors %}<div class="alert alert-danger py-2">Benutzername oder Passwort stimmt nicht.</div>{% endif %}
   <div class="mb-3">

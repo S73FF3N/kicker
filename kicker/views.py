@@ -996,6 +996,34 @@ class KickerLoginView(auth_views.LoginView):
     redirect_authenticated_user = True
     next_page = reverse_lazy("kicker:dashboard")
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["google_login_url"] = google_login_url(self.request, self.get_redirect_url() or str(self.next_page))
+        return context
+
+
+def google_login_url(request, next_url):
+    """Where "Mit Google anmelden" posts to, or "" if the site has no Google sign-in.
+
+    The buzzinga website signs in with Google through django-allauth; the Kickerliga only offers
+    the button when allauth and a Google app are set up, so it runs without allauth as well.
+    """
+    from django.apps import apps
+    from django.urls import NoReverseMatch, reverse
+    from urllib.parse import urlencode
+
+    if not apps.is_installed("allauth.socialaccount.providers.google"):
+        return ""
+    from allauth.socialaccount.adapter import get_adapter
+
+    if not any(p.id == "google" for p in get_adapter().list_providers(request)):
+        return ""
+    try:
+        url = reverse("google_login")
+    except NoReverseMatch:
+        return ""
+    return f"{url}?{urlencode({'process': 'login', 'next': next_url})}"
+
 
 class KickerLogoutView(auth_views.LogoutView):
     next_page = reverse_lazy("kicker:login")
