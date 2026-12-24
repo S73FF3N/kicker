@@ -35,6 +35,7 @@ from .lineup import RuleError
 from .matchmaker import Lineup, _proof_value, _start_positions, load_context, splits
 from .rating import MU, SIGMA
 from .teams import REPEAT_PENALTY, win_probability
+from ..tenancy import is_kicker_admin, per_org, sum_results
 
 GAMES_PER_DAY = 2
 HORIZON = 5  # match days planned ahead (after today)
@@ -189,7 +190,7 @@ def set_available(player, day, available):
 # --------------------------------------------------------------------- confirmation
 def can_answer_for(user, player):
     """A player answers for themself; staff for anyone (e.g. players without a login)."""
-    return user.is_authenticated and (user.is_staff or player.user_id == user.pk)
+    return user.is_authenticated and (is_kicker_admin(user, player.organization_id) or player.user_id == user.pk)
 
 
 def _locked(sm_id, player, user):
@@ -329,7 +330,7 @@ def schedule_individual(day, lineup, user, me=None):
 
 
 def can_delete(sm, user):
-    return user.is_authenticated and (user.is_staff or (sm.kind == sm.INDIVIDUAL and sm.created_by_id == user.pk))
+    return user.is_authenticated and (is_kicker_admin(user, sm.organization_id) or (sm.kind == sm.INDIVIDUAL and sm.created_by_id == user.pk))
 
 
 def _free_slot(day, taken=None):
@@ -350,6 +351,7 @@ def is_due(now=None):
     return now.hour >= RUN_HOUR and not ScheduleRun.objects.filter(date=now.date()).exists()
 
 
+@per_org(sum_results)
 def run_if_due(now=None):
     """Run the daily planning if it is past 10 o'clock and it has not run today.
 
@@ -360,6 +362,7 @@ def run_if_due(now=None):
     return run(now)
 
 
+@per_org(sum_results)
 def run(now=None, force=False):
     """Plan the next match days. Returns the number of planned matches, or None if it already ran today."""
     from ..models import ScheduleRun

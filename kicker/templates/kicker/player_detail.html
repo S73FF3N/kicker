@@ -10,8 +10,8 @@
     {% if player.real_name %}<div class="k-muted">{{ player.name }}</div>{% endif %}
     {% if player.motto %}<div class="k-motto">„{{ player.motto }}“</div>{% endif %}
     {% if bounty %}<a class="k-chip k-bounty-chip" href="{% url 'kicker:wagers' %}#kopfgelder">🎯 Kopfgeld {{ bounty }} 🪙</a>{% endif %}
-    {% if request.user.kicker_player and player.pk != request.user.kicker_player.pk and player.active %}<a class="k-btn-secondary k-btn-small k-profile-edit" href="{% url 'kicker:wagers' %}?auf={{ player.pk }}#kopfgelder"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i> Kopfgeld aussetzen</a>{% endif %}
-    {% if player.pk == request.user.kicker_player.pk %}<a class="k-btn-secondary k-btn-small k-profile-edit" href="{% url 'kicker:profile_edit' %}"><i class="fa-solid fa-pen" aria-hidden="true"></i> Profil bearbeiten</a> <a class="k-btn-secondary k-btn-small k-profile-edit" href="{% url 'kicker:avatar_edit' %}"><i class="fa-solid fa-user-astronaut" aria-hidden="true"></i> {% if player.has_avatar %}Avatar ändern{% else %}Avatar bauen{% endif %}</a>{% endif %}
+    {% if request.kicker_player and player.pk != request.kicker_player.pk and player.active %}<a class="k-btn-secondary k-btn-small k-profile-edit" href="{% url 'kicker:wagers' %}?auf={{ player.pk }}#kopfgelder"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i> Kopfgeld aussetzen</a>{% endif %}
+    {% if player.pk == request.kicker_player.pk %}<a class="k-btn-secondary k-btn-small k-profile-edit" href="{% url 'kicker:profile_edit' %}"><i class="fa-solid fa-pen" aria-hidden="true"></i> Profil bearbeiten</a> <a class="k-btn-secondary k-btn-small k-profile-edit" href="{% url 'kicker:avatar_edit' %}"><i class="fa-solid fa-user-astronaut" aria-hidden="true"></i> {% if player.has_avatar %}Avatar ändern{% else %}Avatar bauen{% endif %}</a>{% endif %}
     {% if crowns or season_titles %}<div class="k-crown-chips">{% for s in season_titles %}<a class="k-chip" href="{{ s.get_absolute_url }}">🏆 Meister {{ s.name }}</a>{% endfor %}{% for c in crowns %}<span class="k-chip">👑 {{ c.name }}</span>{% endfor %}</div>{% endif %}
   </div>
 </header>
@@ -140,7 +140,7 @@
     {% empty %}<p class="k-empty">Ab 2 gemeinsamen Spielen sichtbar.</p>{% endfor %}
   </section>
 
-  {% if request.user.kicker_player.pk == player.pk %}
+  {% if request.kicker_player.pk == player.pk %}
   <section class="k-card">
     <header class="k-card-head"><h2>Angstgegner</h2><span class="k-muted small">nur für dich sichtbar</span></header>
     {% for r in nemeses %}
@@ -204,7 +204,7 @@
   <header class="k-card-head"><h2>Letzte Spiele</h2><a href="{% url 'kicker:matches' %}?spieler={{ player.pk }}">Alle</a></header>
   {% for m in recent_matches %}{% include "kicker/partials/match_row.html" %}{% empty %}<p class="k-empty">Noch keine Spiele.</p>{% endfor %}
 </section>
-{% if player.pk == request.user.kicker_player.pk %}{% include "kicker/partials/logout.html" %}{% endif %}
+{% if player.pk == request.kicker_player.pk %}{% include "kicker/partials/logout.html" %}{% endif %}
 {% endblock %}
 
 {% block scripts %}

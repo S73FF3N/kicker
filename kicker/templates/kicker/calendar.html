@@ -25,7 +25,7 @@
   </p>
   {% for sm in row.matches %}{% include "kicker/partials/scheduled_match.html" %}{% endfor %}
   {% endif %}
-  {% if request.user.is_staff %}
+  {% if request.kicker_admin %}
   <details class="k-mday-admin-toggle"><summary>Admin</summary>
   <form method="post" action="{% url 'kicker:match_day_toggle' row.date %}" class="k-mday-admin">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
     <input type="hidden" name="match_day" value="{% if row.is_match_day %}0{% else %}1{% endif %}">
@@ -38,7 +38,7 @@
 {% endfor %}
 {% endfor %}
 
-<p class="k-hint text-center">Nächste Berechnung: {{ next_run|date:"l, d.m. H:i" }} Uhr.{% if request.user.is_staff %}</p>
+<p class="k-hint text-center">Nächste Berechnung: {{ next_run|date:"l, d.m. H:i" }} Uhr.{% if request.kicker_admin %}</p>
 <form method="post" action="{% url 'kicker:calendar_replan' %}" class="text-center">{% csrf_token %}
   <button class="k-btn-secondary k-btn-small" data-confirm="Alle vorläufig berechneten Spiele der nächsten Spieltage neu berechnen?" data-confirm-title="Neu berechnen" data-confirm-ok="Neu berechnen"><i class="fa-solid fa-rotate"></i> Jetzt neu berechnen</button>
 </form>{% else %}</p>{% endif %}

@@ -60,3 +60,8 @@ STATIC_URL = "/static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "/kicker/"
+
+# Organisations (noxt-orgs): the Kickerliga belongs to the members of organisations that have it.
+from organizations.conf import configure as configure_orgs  # noqa: E402
+
+configure_orgs(globals())

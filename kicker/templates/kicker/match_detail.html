@@ -57,7 +57,7 @@
         <div class="k-reward">
           <span class="k-xp-chip">+{{ row.reward.xp }} XP</span>{% if row.reward.coins %} <span class="k-coin-chip" title="Kickcoins aus diesem Spiel">+{{ row.reward.coins }} 🪙</span>{% endif %}
           {% if row.reward.level_up %}<span class="k-levelup-chip">⬆ Level {{ row.reward.level }} · {{ row.reward.title }}</span>{% endif %}
-          {% for a in row.reward.awards %}{% if not a.badge.private or row.player.pk == request.user.kicker_player.pk %}<span class="k-mini-badge" title="{{ a.badge.name }}{% if a.repeat %} ({{ a.count }}×){% endif %}: {{ a.badge.description }}">{{ a.badge.icon }}{% if a.repeat %}<sup>{{ a.count }}</sup>{% endif %}</span>{% endif %}{% endfor %}
+          {% for a in row.reward.awards %}{% if not a.badge.private or row.player.pk == request.kicker_player.pk %}<span class="k-mini-badge" title="{{ a.badge.name }}{% if a.repeat %} ({{ a.count }}×){% endif %}: {{ a.badge.description }}">{{ a.badge.icon }}{% if a.repeat %}<sup>{{ a.count }}</sup>{% endif %}</span>{% endif %}{% endfor %}
         </div>
         {% endif %}
       </li>
@@ -144,7 +144,7 @@
   <header class="k-card-head"><h2>Badges in diesem Spiel</h2></header>
   <div class="k-badge-grid">
     {% for t in teams %}{% for row in t.players %}{% for a in row.reward.awards %}
-    {% if not a.badge.private or row.player.pk == request.user.kicker_player.pk %}
+    {% if not a.badge.private or row.player.pk == request.kicker_player.pk %}
     <div class="k-unlock{% if a.repeat %} is-repeat{% endif %}">
       {% include "kicker/partials/badge_tile.html" with badge=a.badge owned=True count=a.count %}
       <span class="k-unlock-who">{{ row.player|pname_inline }}{% if a.repeat %} · zum {{ a.count }}. Mal{% else %} · neu{% endif %}</span>
@@ -152,7 +152,7 @@
     {% endif %}
     {% endfor %}{% endfor %}{% endfor %}
     {% for player, a in spectator_awards %}
-    {% if not a.badge.private or player.pk == request.user.kicker_player.pk %}
+    {% if not a.badge.private or player.pk == request.kicker_player.pk %}
     <div class="k-unlock{% if a.repeat %} is-repeat{% endif %}">
       {% include "kicker/partials/badge_tile.html" with badge=a.badge owned=True count=a.count %}
       <span class="k-unlock-who">{{ player|pname_inline }} · Tipp{% if a.repeat %} · zum {{ a.count }}. Mal{% else %} · neu{% endif %}</span>
@@ -185,7 +185,7 @@
 
 <div class="k-actions">
   <a class="k-btn-big" href="{% url 'kicker:new_match' %}"><i class="fa-solid fa-rotate-right"></i> Neues Spiel</a>
-  {% if request.user.is_staff %}
+  {% if request.kicker_admin %}
   <form method="post" action="{% url 'kicker:match_delete' match.pk %}" data-confirm="Spiel wirklich löschen? Die Ratings werden neu berechnet." data-confirm-title="Spiel löschen" data-confirm-ok="Löschen" data-confirm-danger>{% csrf_token %}
     <button class="k-btn-secondary k-btn-danger"><i class="fa-solid fa-trash"></i> Löschen</button>
   </form>

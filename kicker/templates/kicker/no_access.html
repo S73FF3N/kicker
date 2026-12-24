@@ -3,8 +3,13 @@
 {% block kicker_content %}
 <h1 class="k-title">Kickerliga</h1>
 <div class="k-card k-form text-center">
-  <p class="lead">Dir fehlt noch die Berechtigung für die Kickerliga.</p>
-  <p>Bitte den Admin, dich freizuschalten.</p>
+  {% if org %}
+    <p class="lead">Für „{{ org.name }}“ ist die Kickerliga nicht freigeschaltet.</p>
+    {% if my_orgs %}<p>Wechsle auf der Website in eine andere Organisation.</p>{% endif %}
+  {% else %}
+    <p class="lead">Die Kickerliga gibt es nur innerhalb einer Organisation, und du gehörst noch zu keiner.</p>
+    <p>Bitte die Person, die eure Organisation verwaltet, dich einzuladen.</p>
+  {% endif %}
   {% include "kicker/partials/logout.html" %}
 </div>
 {% endblock %}

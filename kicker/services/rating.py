@@ -21,6 +21,7 @@ winner's score so that shortened games are treated fairly:
 from django.db import transaction
 from django.db.models import F
 from openskill.models import PlackettLuce
+from ..tenancy import per_org, sum_results
 
 MU = 25.0
 SIGMA = MU / 3
@@ -85,6 +86,7 @@ def rated_matches():
     )
 
 
+@per_org(sum_results)
 @transaction.atomic
 def recompute_ratings():
     """Rebuild all rating snapshots from the match history."""

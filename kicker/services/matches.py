@@ -19,6 +19,7 @@ from ..constants import (
 from ..models import Match, MatchEvent, Player
 from . import lineup
 from .recompute import recompute_all
+from ..tenancy import is_kicker_admin
 
 
 class StaleState(Exception):
@@ -124,7 +125,10 @@ def create_manual_match(*, blue, red, score_blue, score_red, played_at, user, ta
 
 # --------------------------------------------------------------- confirmation
 def _creator_team(match):
-    player = getattr(match.created_by, "kicker_player", None) if match.created_by else None
+    from ..models import Player
+
+    player = (Player.objects.filter(organization=match.organization_id, user=match.created_by).first()
+              if match.created_by_id else None)
     return match.team_of(player) if player else None
 
 
@@ -138,7 +142,7 @@ def confirmers(match):
     confirm; if nobody is left, the result counts without confirmation.
     """
     creator_team = _creator_team(match)
-    if creator_team is None and match.created_by is not None and match.created_by.is_staff:
+    if creator_team is None and match.created_by is not None and is_kicker_admin(match.created_by, match.organization_id):
         return []
     if creator_team == BLUE:
         candidates = match.red_players
@@ -154,7 +158,7 @@ def confirmers(match):
 def can_confirm(match, user):
     if match.status != Match.FINISHED or match.confirmation == Match.CONFIRMED:
         return False
-    if user.is_staff:
+    if is_kicker_admin(user, match.organization_id):
         return True
     # A disputed result may only be confirmed by staff.
     if match.confirmation == Match.DISPUTED:
@@ -167,7 +171,7 @@ def can_withdraw(match, user):
     return (
         match.status == Match.FINISHED
         and match.confirmation != Match.CONFIRMED
-        and (user.is_staff or match.created_by_id == user.pk)
+        and (is_kicker_admin(user, match.organization_id) or match.created_by_id == user.pk)
     )
 
 

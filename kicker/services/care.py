@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from .lineup import RuleError
 from .progress import recompute_progress
+from ..tenancy import is_kicker_admin
 
 
 def this_week():
@@ -39,10 +40,10 @@ def record(player, note=""):
 
 
 def can_withdraw(care, user):
-    """The player who entered it may undo it during the same week; staff always."""
+    """The player who entered it may undo it during the same week; the organisation's admins always."""
     if care is None or not user.is_authenticated:
         return False
-    if user.is_staff:
+    if is_kicker_admin(user, care.organization_id):
         return True
     return care.player.user_id == user.pk and care.week_start == care.week_of(timezone.now())
 

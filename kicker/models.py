@@ -7,6 +7,7 @@ from django.utils.functional import cached_property
 from django.urls import reverse
 from django.utils import timezone
 
+from .tenancy import OrgManager, org_manager, organization_field, organization_of_players
 from .constants import (
     BLUE,
     DEFAULT_TARGET_SCORE,
@@ -23,15 +24,20 @@ POSITION_CHOICES = list(POSITION_LABELS.items())
 
 
 class Player(models.Model):
-    user = models.OneToOneField(
+    organization = organization_field()
+    objects = OrgManager()
+    all_objects = models.Manager()  # every organisation, e.g. to find the organisations
+
+    user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name="kicker_player",
+        related_name="kicker_players",
         verbose_name="Benutzer",
+        help_text="Ein Spieler pro Person und Organisation.",
     )
-    name = models.CharField("Name", max_length=60, unique=True)
+    name = models.CharField("Name", max_length=60)
     nickname = models.CharField("Spitzname", max_length=40, blank=True)
     avatar = models.JSONField("Avatar", default=dict, blank=True)
     cosmetics = models.JSONField(
@@ -45,7 +51,11 @@ class Player(models.Model):
         ordering = ["name"]
         verbose_name = "Spieler"
         verbose_name_plural = "Spieler"
-        permissions = [("use_kicker", "Darf die Kickerliga nutzen")]
+        permissions = [("use_kicker", "Darf die Kickerliga nutzen")]  # no longer checked (organisations)
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "name"], name="kicker_player_name_per_org"),
+            models.UniqueConstraint(fields=["organization", "user"], name="kicker_one_player_per_org"),
+        ]
 
     def __str__(self):
         return self.display_name
@@ -145,6 +155,9 @@ class MatchQuerySet(models.QuerySet):
 
 
 class Match(models.Model):
+    organization = organization_field()
+    objects = OrgManager.from_queryset(MatchQuerySet)()
+
     LIVE = "live"
     FINISHED = "finished"
     STATUS_CHOICES = [(LIVE, "Läuft"), (FINISHED, "Beendet")]
@@ -218,12 +231,18 @@ class Match(models.Model):
         verbose_name="Bewährungsprobe für",
     )
 
-    objects = MatchQuerySet.as_manager()
 
     class Meta:
         ordering = ["-started_at", "-id"]
         verbose_name = "Spiel"
         verbose_name_plural = "Spiele"
+
+    def save(self, *args, **kwargs):
+        """The organisation is the one of the four players (never two)."""
+        if self.blue_defender_id:
+            self.organization_id = organization_of_players(
+                [self.blue_defender, self.blue_attacker, self.red_defender, self.red_attacker])
+        super().save(*args, **kwargs)
 
     def __str__(self):
         blue = " & ".join(p.display_name for p in self.blue_players)
@@ -293,6 +312,8 @@ class Match(models.Model):
 
 
 class MatchEvent(models.Model):
+    objects = org_manager("match__organization")
+
     GOAL = "goal"
     SWAP = "swap"
     KIND_CHOICES = [(GOAL, "Tor"), (SWAP, "Wechsel")]
@@ -346,8 +367,10 @@ class Season(models.Model):
 
     Seasons only group the match history; the all-time rating is unaffected.
     """
+    organization = organization_field()
+    objects = OrgManager()
 
-    name = models.CharField("Name", max_length=60, unique=True)
+    name = models.CharField("Name", max_length=60)
     start_date = models.DateField("Erster Tag")
     end_date = models.DateField("Letzter Tag")
     min_matches = models.PositiveSmallIntegerField(
@@ -358,6 +381,7 @@ class Season(models.Model):
 
     class Meta:
         ordering = ["-start_date"]
+        constraints = [models.UniqueConstraint(fields=["organization", "name"], name="kicker_season_name_per_org")]
         verbose_name = "Saison"
         verbose_name_plural = "Saisons"
 
@@ -372,7 +396,7 @@ class Season(models.Model):
             if self.end_date < self.start_date:
                 raise ValidationError("Der letzte Tag liegt vor dem ersten.")
             overlapping = Season.objects.filter(
-                start_date__lte=self.end_date, end_date__gte=self.start_date
+                organization=self.organization_id, start_date__lte=self.end_date, end_date__gte=self.start_date
             ).exclude(pk=self.pk)
             if overlapping.exists():
                 raise ValidationError(f"Überschneidet sich mit der Saison „{overlapping.first()}“.")
@@ -396,7 +420,8 @@ class Season(models.Model):
 
     def matches(self, qs=None):
         qs = Match.objects.all() if qs is None else qs
-        return qs.filter(ended_at__gte=self.starts_at, ended_at__lt=self.ends_before)
+        return qs.filter(organization=self.organization_id, ended_at__gte=self.starts_at,
+                         ended_at__lt=self.ends_before)
 
     @classmethod
     def current(cls):
@@ -406,6 +431,8 @@ class Season(models.Model):
 
 class RatingSnapshot(models.Model):
     """Rating of a player after a rated match. Fully derived; rebuilt on demand."""
+    objects = org_manager("player__organization")
+
 
     player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="ratings")
     match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="ratings")
@@ -432,6 +459,8 @@ class RatingOrigin(models.Model):
 
     Unlike :class:`RatingSnapshot` this is not rebuilt, so the match page can
     point out when a later correction changed the numbers."""
+    objects = org_manager("player__organization")
+
 
     player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="rating_origins")
     match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="rating_origins")
@@ -452,6 +481,8 @@ class TableCare(models.Model):
     levelled the table and cleaned the balls. Once per calendar week for the
     whole table; source data (not derived), XP, badges and Kickcoins follow
     from it in :func:`progress.recompute_progress`."""
+    organization = organization_field()
+    objects = OrgManager()
 
     TASKS = [
         ("surface", "Fläche gereinigt", "🧽"),
@@ -467,7 +498,7 @@ class TableCare(models.Model):
 
     class Meta:
         ordering = ["done_at", "id"]
-        constraints = [models.UniqueConstraint(fields=["week_start"], name="kicker_one_care_per_week")]
+        constraints = [models.UniqueConstraint(fields=["organization", "week_start"], name="kicker_one_care_per_week")]
         verbose_name = "Tischpflege"
         verbose_name_plural = "Tischpflegen"
 
@@ -486,6 +517,8 @@ class TableCare(models.Model):
 
     def save(self, *args, **kwargs):
         self.week_start = self.week_of(self.done_at)
+        if self.player_id:
+            self.organization_id = self.player.organization_id  # the table of the player's organisation
         super().save(*args, **kwargs)
 
 
@@ -493,6 +526,8 @@ class PlayerBadge(models.Model):
     """An unlocked badge (one row per player and badge, ``count`` for repeats).
 
     Fully derived from the match history; rebuilt on demand."""
+    objects = org_manager("player__organization")
+
 
     player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="badges")
     key = models.CharField("Badge", max_length=40)
@@ -520,6 +555,8 @@ class PlayerBadge(models.Model):
 
 class XPEntry(models.Model):
     """XP a player earned in one match. Fully derived; rebuilt on demand."""
+    objects = org_manager("player__organization")
+
 
     player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="xp_entries")
     match = models.ForeignKey(Match, on_delete=models.CASCADE, null=True, blank=True, related_name="xp_entries")
@@ -544,6 +581,8 @@ class XPEntry(models.Model):
 
 class CoinEntry(models.Model):
     """Kickcoins a player earned (one row per reason). Fully derived; rebuilt on demand."""
+    objects = org_manager("player__organization")
+
 
     player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="coin_entries")
     match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="coin_entries", null=True, blank=True)
@@ -564,6 +603,8 @@ class CoinEntry(models.Model):
 
 class Forecast(models.Model):
     """Pre-match forecast of a rated match (derived; rebuilt with the ratings)."""
+    objects = org_manager("match__organization")
+
 
     match = models.OneToOneField(Match, on_delete=models.CASCADE, related_name="forecast")
     p_blue = models.FloatField("Siegchance Weiß")
@@ -593,6 +634,8 @@ class Forecast(models.Model):
 class CoinTransaction(models.Model):
     """A Kickcoin booking that is *not* derived: purchases, stakes, winnings and
     refunds. The balance is the derived :class:`CoinEntry` sum plus these."""
+    objects = org_manager("player__organization")
+
 
     SHOP, MOTTO, CHALLENGE, BOUNTY, BET = "shop", "motto", "challenge", "bounty", "bet"
     KIND_CHOICES = [(SHOP, "Shop"), (MOTTO, "Profil-Spruch"), (CHALLENGE, "Herausforderung"),
@@ -618,6 +661,8 @@ class CoinTransaction(models.Model):
 class Challenge(models.Model):
     """Team challenge with a stake: every player pays ``stake`` when accepting,
     the winning team shares the pot. Settled in :mod:`services.wagers`."""
+    objects = org_manager("created_by__organization")
+
 
     OPEN, ACTIVE, WON, DECLINED, EXPIRED, CANCELLED = "open", "active", "won", "declined", "expired", "cancelled"
     STATUS_CHOICES = [(OPEN, "Wartet auf Zusagen"), (ACTIVE, "Angenommen"), (WON, "Entschieden"),
@@ -671,6 +716,8 @@ class Challenge(models.Model):
 
 class Bounty(models.Model):
     """Kickcoins put on a player: whoever beats them first shares it."""
+    objects = org_manager("target__organization")
+
 
     OPEN, CLAIMED, EXPIRED = "open", "claimed", "expired"
     STATUS_CHOICES = [(OPEN, "Offen"), (CLAIMED, "Kassiert"), (EXPIRED, "Abgelaufen")]
@@ -696,6 +743,8 @@ class Bounty(models.Model):
 
 class Bet(models.Model):
     """A spectator's tip on a live match, with odds from the pre-match forecast."""
+    objects = org_manager("player__organization")
+
 
     OPEN, WON, LOST, REFUNDED = "open", "won", "lost", "refunded"
     STATUS_CHOICES = [(OPEN, "Offen"), (WON, "Gewonnen"), (LOST, "Verloren"), (REFUNDED, "Erstattet")]
@@ -726,13 +775,16 @@ class MatchDay(models.Model):
     """Admin override of the default calendar (Mon–Fri are match days, Sat/Sun not).
 
     Only deviations are stored: a public holiday on a weekday, or an extra match day on a weekend."""
+    organization = organization_field()
+    objects = OrgManager()
 
-    date = models.DateField("Tag", unique=True)
+    date = models.DateField("Tag")
     is_match_day = models.BooleanField("Spieltag", default=False)
     note = models.CharField("Hinweis", max_length=80, blank=True, help_text="z. B. „Feiertag“ oder „Sommerfest“.")
 
     class Meta:
         ordering = ["date"]
+        constraints = [models.UniqueConstraint(fields=["organization", "date"], name="kicker_one_match_day_entry")]
         verbose_name = "Abweichender Spieltag"
         verbose_name_plural = "Abweichende Spieltage"
 
@@ -742,6 +794,8 @@ class MatchDay(models.Model):
 
 class Availability(models.Model):
     """A player is ready to play on a match day."""
+    objects = org_manager("player__organization")
+
 
     player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="availabilities", verbose_name="Spieler")
     date = models.DateField("Tag")
@@ -759,6 +813,8 @@ class Availability(models.Model):
 
 class ScheduledMatch(models.Model):
     """A match planned for a match day. Provisional until all four players confirmed on the day."""
+    organization = organization_field()
+    objects = OrgManager()
 
     PROVISIONAL, CONFIRMED, DECLINED = "provisional", "confirmed", "declined"
     STATUS_CHOICES = [(PROVISIONAL, "Vorläufig"), (CONFIRMED, "Bestätigt"), (DECLINED, "Abgesagt")]
@@ -790,6 +846,13 @@ class ScheduledMatch(models.Model):
         ordering = ["date", "slot", "id"]
         verbose_name = "Angesetztes Spiel"
         verbose_name_plural = "Angesetzte Spiele"
+
+    def save(self, *args, **kwargs):
+        """The organisation is the one of the four players (never two)."""
+        if self.blue_defender_id:
+            self.organization_id = organization_of_players(
+                [self.blue_defender, self.blue_attacker, self.red_defender, self.red_attacker])
+        super().save(*args, **kwargs)
 
     def __str__(self):
         blue = " & ".join(p.display_name for p in self.blue_players)
@@ -835,13 +898,16 @@ class ScheduledMatch(models.Model):
 
 class ScheduleRun(models.Model):
     """The daily planning ran on this day (so the 10 o'clock job runs once per day)."""
+    organization = organization_field()
+    objects = OrgManager()
 
-    date = models.DateField("Tag", unique=True)
+    date = models.DateField("Tag")
     ran_at = models.DateTimeField("Gelaufen um", default=timezone.now)
     planned = models.PositiveIntegerField("Berechnete Spiele", default=0)
 
     class Meta:
         ordering = ["-date"]
+        constraints = [models.UniqueConstraint(fields=["organization", "date"], name="kicker_one_schedule_run")]
         verbose_name = "Spielplan-Berechnung"
         verbose_name_plural = "Spielplan-Berechnungen"
 

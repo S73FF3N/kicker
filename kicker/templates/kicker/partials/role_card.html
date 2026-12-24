@@ -40,7 +40,7 @@
   <div class="k-pair"><span>Du {% if c.position == "defense" %}hinten{% else %}vorne{% endif %}, {% if c.partner %}<a href="{% url 'kicker:player' c.partner.pk %}">{{ c.partner|pname }}</a>{% else %}?{% endif %} {% if c.position == "defense" %}vorne{% else %}hinten{% endif %}</span><span>{{ c.for10 }} : {{ c.against10 }}</span></div>
   {% endfor %}
   {% endif %}
-  {% if request.user.kicker_player.pk == player.pk %}
+  {% if request.kicker_player.pk == player.pk %}
   <h3 class="k-subhead">Härteste Gegenspieler <span class="k-muted small">nur für dich sichtbar</span></h3>
   {% for r in role_rivals %}
   <div class="k-pair">{% if r.player %}<a href="{% url 'kicker:player' r.player.pk %}">{{ r.player|pname }}</a>{% else %}?{% endif %}<span>{{ r.conceded10 }} Tore je 10 gegen dich hinten</span></div>

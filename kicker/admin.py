@@ -13,8 +13,8 @@ from .services.recompute import recompute_all
 
 @admin.register(Player)
 class PlayerAdmin(admin.ModelAdmin):
-    list_display = ("name", "nickname", "user", "active", "created_at")
-    list_filter = ("active",)
+    list_display = ("name", "nickname", "user", "organization", "active", "created_at")
+    list_filter = ("organization", "active")
     search_fields = ("name", "nickname", "user__username", "user__email")
     autocomplete_fields = ("user",)
 
@@ -28,8 +28,8 @@ class MatchEventInline(admin.TabularInline):
 
 @admin.register(Match)
 class MatchAdmin(admin.ModelAdmin):
-    list_display = ("__str__", "status", "mode", "confirmation", "started_at", "ended_at")
-    list_filter = ("status", "mode", "confirmation")
+    list_display = ("__str__", "organization", "status", "mode", "confirmation", "started_at", "ended_at")
+    list_filter = ("organization", "status", "mode", "confirmation")
     date_hierarchy = "started_at"
     inlines = [MatchEventInline]
     actions = ["confirm", "recompute"]
@@ -86,7 +86,8 @@ class TableCareAdmin(admin.ModelAdmin):
 
 @admin.register(Season)
 class SeasonAdmin(admin.ModelAdmin):
-    list_display = ("name", "start_date", "end_date", "min_matches")
+    list_display = ("name", "organization", "start_date", "end_date", "min_matches")
+    list_filter = ("organization",)
 
 
 @admin.register(RatingSnapshot)
@@ -156,7 +157,7 @@ class MatchDayAdmin(admin.ModelAdmin):
     """Deviations from the default calendar (Mon–Fri match days, Sat/Sun not)."""
 
     list_display = ("date", "weekday", "is_match_day", "note")
-    list_filter = ("is_match_day",)
+    list_filter = ("organization", "is_match_day")
     date_hierarchy = "date"
 
     @admin.display(description="Wochentag")
@@ -166,7 +167,8 @@ class MatchDayAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
         if not obj.is_match_day:
-            schedule.remove(ScheduledMatch.objects.filter(date=obj.date), "Erstattung: Spieltag abgesagt")
+            schedule.remove(ScheduledMatch.objects.filter(organization=obj.organization_id, date=obj.date),
+                            "Erstattung: Spieltag abgesagt")
 
 
 @admin.register(Availability)
@@ -178,8 +180,8 @@ class AvailabilityAdmin(admin.ModelAdmin):
 
 @admin.register(ScheduledMatch)
 class ScheduledMatchAdmin(admin.ModelAdmin):
-    list_display = ("__str__", "date", "slot", "kind", "status", "declined_by")
-    list_filter = ("status", "kind")
+    list_display = ("__str__", "organization", "date", "slot", "kind", "status", "declined_by")
+    list_filter = ("organization", "status", "kind")
     date_hierarchy = "date"
     actions = ["replan"]
 

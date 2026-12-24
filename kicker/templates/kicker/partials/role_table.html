@@ -18,7 +18,7 @@
     </thead>
     <tbody>
       {% for r in board.ranked %}
-      <tr class="{% if r.player.pk == request.user.kicker_player.pk %}is-me{% endif %}">
+      <tr class="{% if r.player.pk == request.kicker_player.pk %}is-me{% endif %}">
         <td><span class="k-rank {% if r.rank <= 3 %}k-rank-{{ r.rank }}{% endif %}">{{ r.rank }}</span></td>
         <td><a href="{% url 'kicker:player' r.player.pk %}">{{ r.player|pname }}</a> <span class="k-muted small">{{ r.goals }} Tore</span></td>
         <td class="text-end k-rating">{{ r.for10 }} : {{ r.against10 }}</td>
