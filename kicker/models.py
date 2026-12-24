@@ -7,7 +7,8 @@ from django.utils.functional import cached_property
 from django.urls import reverse
 from django.utils import timezone
 
-from .tenancy import OrgManager, org_manager, organization_field, organization_of_players
+from .tenancy import (CompetitionManager, OrgManager, PlayerManager, competition_field, competition_manager,
+                      org_manager, organization_field, organization_of_players)
 from .constants import (
     BLUE,
     DEFAULT_TARGET_SCORE,
@@ -25,7 +26,7 @@ POSITION_CHOICES = list(POSITION_LABELS.items())
 
 class Player(models.Model):
     organization = organization_field()
-    objects = OrgManager()
+    objects = PlayerManager()
     all_objects = models.Manager()  # every organisation, e.g. to find the organisations
 
     user = models.ForeignKey(
@@ -156,7 +157,8 @@ class MatchQuerySet(models.QuerySet):
 
 class Match(models.Model):
     organization = organization_field()
-    objects = OrgManager.from_queryset(MatchQuerySet)()
+    objects = CompetitionManager.from_queryset(MatchQuerySet)()
+    competition = competition_field()
 
     LIVE = "live"
     FINISHED = "finished"
@@ -242,6 +244,8 @@ class Match(models.Model):
         if self.blue_defender_id:
             self.organization_id = organization_of_players(
                 [self.blue_defender, self.blue_attacker, self.red_defender, self.red_attacker])
+        if self.competition_id and self.competition.organization_id != self.organization_id:
+            raise ValueError("Der Wettbewerb gehört zu einer anderen Organisation.")
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -365,10 +369,11 @@ class MatchEvent(models.Model):
 class Season(models.Model):
     """A period with its own leaderboard, in which everyone starts at the default rating.
 
-    Seasons only group the match history; the all-time rating is unaffected.
+    Seasons only group the match history of their competition; the all-time rating is unaffected.
     """
     organization = organization_field()
-    objects = OrgManager()
+    objects = CompetitionManager()
+    competition = competition_field()
 
     name = models.CharField("Name", max_length=60)
     start_date = models.DateField("Erster Tag")
@@ -381,7 +386,11 @@ class Season(models.Model):
 
     class Meta:
         ordering = ["-start_date"]
-        constraints = [models.UniqueConstraint(fields=["organization", "name"], name="kicker_season_name_per_org")]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "competition", "name"], name="kicker_season_name"),
+            models.UniqueConstraint(fields=["organization", "name"], condition=models.Q(competition__isnull=True),
+                                    name="kicker_season_name_without_competition"),
+        ]
         verbose_name = "Saison"
         verbose_name_plural = "Saisons"
 
@@ -396,7 +405,8 @@ class Season(models.Model):
             if self.end_date < self.start_date:
                 raise ValidationError("Der letzte Tag liegt vor dem ersten.")
             overlapping = Season.objects.filter(
-                organization=self.organization_id, start_date__lte=self.end_date, end_date__gte=self.start_date
+                organization=self.organization_id, competition=self.competition_id,
+                start_date__lte=self.end_date, end_date__gte=self.start_date,
             ).exclude(pk=self.pk)
             if overlapping.exists():
                 raise ValidationError(f"Überschneidet sich mit der Saison „{overlapping.first()}“.")
@@ -420,8 +430,8 @@ class Season(models.Model):
 
     def matches(self, qs=None):
         qs = Match.objects.all() if qs is None else qs
-        return qs.filter(organization=self.organization_id, ended_at__gte=self.starts_at,
-                         ended_at__lt=self.ends_before)
+        return qs.filter(organization=self.organization_id, competition=self.competition_id,
+                         ended_at__gte=self.starts_at, ended_at__lt=self.ends_before)
 
     @classmethod
     def current(cls):
@@ -776,7 +786,8 @@ class MatchDay(models.Model):
 
     Only deviations are stored: a public holiday on a weekday, or an extra match day on a weekend."""
     organization = organization_field()
-    objects = OrgManager()
+    objects = CompetitionManager()
+    competition = competition_field()
 
     date = models.DateField("Tag")
     is_match_day = models.BooleanField("Spieltag", default=False)
@@ -784,7 +795,11 @@ class MatchDay(models.Model):
 
     class Meta:
         ordering = ["date"]
-        constraints = [models.UniqueConstraint(fields=["organization", "date"], name="kicker_one_match_day_entry")]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "competition", "date"], name="kicker_one_match_day_entry"),
+            models.UniqueConstraint(fields=["organization", "date"], condition=models.Q(competition__isnull=True),
+                                    name="kicker_one_match_day_entry_without_competition"),
+        ]
         verbose_name = "Abweichender Spieltag"
         verbose_name_plural = "Abweichende Spieltage"
 
@@ -794,7 +809,8 @@ class MatchDay(models.Model):
 
 class Availability(models.Model):
     """A player is ready to play on a match day."""
-    objects = org_manager("player__organization")
+    objects = competition_manager("player__organization")
+    competition = competition_field()
 
 
     player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="availabilities", verbose_name="Spieler")
@@ -803,7 +819,11 @@ class Availability(models.Model):
 
     class Meta:
         ordering = ["date", "player__name"]
-        constraints = [models.UniqueConstraint(fields=["player", "date"], name="kicker_one_availability_per_day")]
+        constraints = [
+            models.UniqueConstraint(fields=["player", "competition", "date"], name="kicker_one_availability_per_day"),
+            models.UniqueConstraint(fields=["player", "date"], condition=models.Q(competition__isnull=True),
+                                    name="kicker_one_availability_per_day_without_competition"),
+        ]
         verbose_name = "Bereitschaft"
         verbose_name_plural = "Bereitschaften"
 
@@ -814,7 +834,8 @@ class Availability(models.Model):
 class ScheduledMatch(models.Model):
     """A match planned for a match day. Provisional until all four players confirmed on the day."""
     organization = organization_field()
-    objects = OrgManager()
+    objects = CompetitionManager()
+    competition = competition_field()
 
     PROVISIONAL, CONFIRMED, DECLINED = "provisional", "confirmed", "declined"
     STATUS_CHOICES = [(PROVISIONAL, "Vorläufig"), (CONFIRMED, "Bestätigt"), (DECLINED, "Abgesagt")]
@@ -852,6 +873,8 @@ class ScheduledMatch(models.Model):
         if self.blue_defender_id:
             self.organization_id = organization_of_players(
                 [self.blue_defender, self.blue_attacker, self.red_defender, self.red_attacker])
+        if self.competition_id and self.competition.organization_id != self.organization_id:
+            raise ValueError("Der Wettbewerb gehört zu einer anderen Organisation.")
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -899,7 +922,8 @@ class ScheduledMatch(models.Model):
 class ScheduleRun(models.Model):
     """The daily planning ran on this day (so the 10 o'clock job runs once per day)."""
     organization = organization_field()
-    objects = OrgManager()
+    objects = CompetitionManager()
+    competition = competition_field()
 
     date = models.DateField("Tag")
     ran_at = models.DateTimeField("Gelaufen um", default=timezone.now)
@@ -907,7 +931,11 @@ class ScheduleRun(models.Model):
 
     class Meta:
         ordering = ["-date"]
-        constraints = [models.UniqueConstraint(fields=["organization", "date"], name="kicker_one_schedule_run")]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "competition", "date"], name="kicker_one_schedule_run"),
+            models.UniqueConstraint(fields=["organization", "date"], condition=models.Q(competition__isnull=True),
+                                    name="kicker_one_schedule_run_without_competition"),
+        ]
         verbose_name = "Spielplan-Berechnung"
         verbose_name_plural = "Spielplan-Berechnungen"
 

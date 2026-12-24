@@ -59,6 +59,9 @@ urlpatterns = [
     path("prognosen/", views.forecasts, name="forecasts"),
     path("paarungen/", views.pairings, name="pairings"),
     path("saisons/", views.seasons, name="seasons"),
+    path("saisons/verwalten/", views.season_admin, name="season_admin"),
+    path("saisons/verwalten/neu/", views.season_edit, name="season_new"),
+    path("saisons/verwalten/<int:pk>/", views.season_edit, name="season_edit"),
     path("export/", views.export_page, name="export"),
     re_path(r"^export/(?P<kind>spiele|tore|komplett)/$", views.export_file, name="export_file"),
     # JSON API for the live screen

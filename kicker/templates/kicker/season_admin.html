@@ -1,0 +1,23 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Saisons verwalten{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Saisons verwalten</h1>
+<section class="k-card">
+  <header class="k-card-head">
+    <h2>{{ request.kicker_competition.name|default:"Kickerliga" }}</h2>
+    <a href="{% url 'kicker:season_new' %}">Neue Saison</a>
+  </header>
+  <p class="k-muted">In jeder Saison starten alle bei 1000. Saisons eines Wettbewerbs dürfen sich nicht überschneiden. Den Wettbewerb wechselst du oben.</p>
+  <table class="table table-sm k-table">
+    <thead><tr><th>Saison</th><th>Zeitraum</th><th>Spiele bis zur Wertung</th><th></th></tr></thead>
+    <tbody>
+    {% for s in seasons %}
+      <tr><td>{{ s.name }}</td><td>{{ s.start_date|date:"d.m.Y" }} – {{ s.end_date|date:"d.m.Y" }}</td>
+        <td>{{ s.min_matches }}</td><td class="text-end"><a href="{% url 'kicker:season_edit' s.pk %}">Bearbeiten</a></td></tr>
+    {% empty %}
+      <tr><td colspan="4" class="k-empty">Noch keine Saison.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

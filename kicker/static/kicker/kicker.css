@@ -796,3 +796,7 @@ form.k-card .k-team-box { padding: 0.75rem; border-radius: 10px; margin-bottom: 
 .k-sched-duel.is-declined, .k-sched-duel.is-cancelled, .k-sched-duel.is-expired { background: var(--k-surface-2); color: var(--k-muted); }
 .k-sched-stake { display: flex; gap: 0.5rem; }
 .k-sched-stake .form-control { width: 5.5rem; }
+
+/* Competition switcher below the navigation (phase 3: competitions) */
+.k-competition { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: center; margin: .25rem 0 .75rem; }
+.k-competition .form-select { width: auto; min-width: 12rem; }

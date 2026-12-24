@@ -3,7 +3,7 @@ from django.utils import timezone
 
 from . import avatar
 from .constants import DEFAULT_TARGET_SCORE
-from .models import Player
+from .models import Player, Season
 
 
 class PlayerChoiceField(forms.ModelChoiceField):
@@ -33,14 +33,22 @@ def scope_choices(form):
     built at import time, outside any scope (see ``kicker.tenancy``)."""
     from .tenancy import OrgManager, current_org_id
 
-    org_id = current_org_id()
-    if org_id is None:
+    if current_org_id() is None:
         return
     for field in form.fields.values():
         queryset = getattr(field, "queryset", None)
         manager = getattr(getattr(queryset, "model", None), "_default_manager", None)
-        if isinstance(manager, OrgManager):
-            field.queryset = queryset.filter(**{manager.org_path: org_id})
+        if isinstance(manager, OrgManager):  # the scope's filters (players: only participants)
+            field.queryset = queryset.filter(pk__in=manager.get_queryset().values("pk"))
+
+
+def _archived_competition():
+    from organizations.models import Competition
+
+    from .tenancy import current_competition_id
+
+    competition_id = current_competition_id()
+    return bool(competition_id) and Competition.objects.filter(pk=competition_id, archived=True).exists()
 
 
 class _StyledMixin:
@@ -56,9 +64,12 @@ class _StyledMixin:
 
 class _LineupMixin(_StyledMixin):
     lineup_fields = ()
+    records = True  # creates matches or plans them: not in an archived competition
 
     def clean(self):
         cleaned = super().clean()
+        if self.records and _archived_competition():
+            raise forms.ValidationError("Dieser Wettbewerb ist archiviert und nimmt keine Spiele mehr an.")
         chosen = [cleaned.get(f) for f in self.lineup_fields if cleaned.get(f)]
         if len(chosen) == len(self.lineup_fields) and len({p.pk for p in chosen}) != len(chosen):
             raise forms.ValidationError("Jeder Spieler darf nur einmal ausgewählt werden.")
@@ -303,6 +314,8 @@ class AvatarForm(forms.Form):
 class RatingCalcForm(_LineupMixin, forms.Form):
     """What-if calculator on the rating explanation page."""
 
+    records = False  # only a calculator
+
     lineup_fields = ("blue_1", "blue_2", "red_1", "red_2")
 
     blue_1 = _player_field("Weiß – Spieler 1")
@@ -357,3 +370,19 @@ class ScheduleMatchForm(_LineupMixin, forms.Form):
     blue_attacker = _player_field("Weiß – vorne")
     red_defender = _player_field("Schwarz – hinten")
     red_attacker = _player_field("Schwarz – vorne")
+
+
+class SeasonForm(_StyledMixin, forms.ModelForm):
+    """A season of the competition in scope (organisation admins)."""
+
+    class Meta:
+        model = Season
+        fields = ["name", "start_date", "end_date", "min_matches"]
+        widgets = {"start_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+                   "end_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        if Season.objects.filter(name__iexact=name).exclude(pk=self.instance.pk).exists():  # in this competition
+            raise forms.ValidationError("Eine Saison mit diesem Namen gibt es schon.")
+        return name

@@ -3,6 +3,11 @@
 The views run in the scope of that organisation (``kicker.tenancy``): they only see its players,
 matches and seasons. ``request.kicker_player`` is the signed-in person's player there (``None`` if
 they have none yet), ``request.kicker_admin`` whether they administer the organisation.
+
+With competitions (phase 3) the views run in the competition the person looks at
+(``request.kicker_competition``, chosen with the switcher of ``request.kicker_competitions``):
+only its matches, seasons, match days and participating players. ``request.kicker_participant``
+says whether the person takes part in it.
 """
 
 from functools import wraps
@@ -16,7 +21,7 @@ from organizations.access import can_use_app
 from organizations.current import current_org
 from organizations.models import KICKER
 
-from .tenancy import is_kicker_admin, org_scope
+from .tenancy import competition_scope, is_kicker_admin, kicker_competitions, org_scope
 
 LOGIN_URL = reverse_lazy("kicker:login")
 
@@ -35,13 +40,30 @@ def has_access(request):
 
 
 def _run_in_scope(request, org, view, args, kwargs):
+    from organizations.access import is_participant
+    from organizations.current import current_competition
+
     from .models import Player
 
     with org_scope(org):
         request.kicker_org = org
+        # the person's player in the organisation, whether or not they take part in the competition
         request.kicker_player = Player.objects.filter(user=request.user).first()
         request.kicker_admin = is_kicker_admin(request.user)
+        competition = current_competition(request, KICKER)
+        request.kicker_competition = competition
+        request.kicker_competitions = _switchable(org, competition)
+        request.kicker_participant = competition is None or is_participant(request.user, competition)
+    with competition_scope(competition) if competition else org_scope(org):
         return view(request, *args, **kwargs)
+
+
+def _switchable(org, competition):
+    """Running competitions to switch between (the current one even if archived)."""
+    competitions = list(kicker_competitions(org))
+    if competition is not None and competition not in competitions:
+        competitions.append(competition)
+    return competitions
 
 
 def kicker_required(view):
@@ -72,3 +94,14 @@ def kicker_api_required(view):
 def current_player(request):
     """The signed-in person's player in the current organisation (set by the decorators)."""
     return getattr(request, "kicker_player", None)
+
+
+def org_wide(view):
+    """For views about the whole organisation (a player's profile: rating, XP, badges are not per
+    competition). Goes below ``kicker_required``."""
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        with org_scope(request.kicker_org):
+            return view(request, *args, **kwargs)
+
+    return wrapper

@@ -1,0 +1,21 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}{% if season %}{{ season.name }}{% else %}Neue Saison{% endif %}{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">{% if season %}{{ season.name }} bearbeiten{% else %}Neue Saison{% endif %}</h1>
+<form method="post" class="k-card k-form">
+  {% csrf_token %}
+  <p class="k-muted">Wettbewerb: {{ request.kicker_competition.name|default:"Kickerliga" }}</p>
+  {{ form.non_field_errors }}
+  {% for field in form %}
+  <div class="mb-3">
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+    {{ field.errors }}
+  </div>
+  {% endfor %}
+  <button type="submit" class="k-btn-big">Speichern</button>
+  {% if season %}<button type="submit" name="delete" value="1" class="k-btn-secondary" data-confirm="Saison „{{ season.name }}“ löschen?">Löschen</button>{% endif %}
+  <a href="{% url 'kicker:season_admin' %}" class="k-btn-secondary">Zurück</a>
+</form>
+{% endblock %}

@@ -3,6 +3,7 @@
 {% block kicker_title %}Saisons{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Saisons</h1>
+{% if request.kicker_admin %}<p class="text-center"><a class="k-btn-secondary k-btn-small" href="{% url 'kicker:season_admin' %}"><i class="fa-solid fa-pen" aria-hidden="true"></i> Saisons verwalten</a></p>{% endif %}
 {% for item in items %}
 {% with s=item.season %}
 <section class="k-card">
