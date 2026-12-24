@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from .lineup import RuleError
 from .wallet import book, spend
+from ..tenancy import per_org
 
 CHALLENGE_STAKES = (5, 100)
 CHALLENGE_DAYS = 7
@@ -253,6 +254,7 @@ def place_bet(player, match, team, stake):
 
 
 # ------------------------------------------------------------------ settlement
+@per_org(any)
 @transaction.atomic
 def settle(now=None, refresh_badges=True):
     """Pay out decided wagers and refund expired ones. Idempotent.

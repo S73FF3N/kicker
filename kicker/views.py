@@ -37,6 +37,7 @@ from .services.lineup import RuleError
 from .templatetags.kicker_origin import read_token as read_origin_token
 from .services.rating import MU, SIGMA, margin_factor
 from .services.teams import win_probability
+from .tenancy import is_kicker_admin
 
 _MATCH_RELATED = ("blue_defender", "blue_attacker", "red_defender", "red_attacker")
 
@@ -60,7 +61,7 @@ def dashboard(request):
     season = Season.current()
     board = stats.season_leaderboard(season) if season else stats.leaderboard()
     to_confirm = match_service.awaiting_confirmation(request.user)
-    me = current_player(request.user)
+    me = current_player(request)
     progress = None
     if me:
         progress = {
@@ -313,7 +314,7 @@ def _match_wagers(match):
 @kicker_required
 @require_POST
 def match_delete(request, pk):
-    if not request.user.is_staff:
+    if not is_kicker_admin(request.user):
         messages.error(request, "Nur Admins dürfen Spiele löschen.")
         return redirect("kicker:match", pk)
     match = get_object_or_404(Match, pk=pk)
@@ -455,7 +456,7 @@ def forecasts(request):
 
 @kicker_required
 def pairings(request):
-    return render(request, "kicker/pairings.html", matchmaker.pairing_matrix(current_player(request.user)))
+    return render(request, "kicker/pairings.html", matchmaker.pairing_matrix(current_player(request)))
 
 
 @kicker_required
@@ -538,7 +539,7 @@ def player_detail(request, pk):
     player = get_object_or_404(Player, pk=pk)
     profile = stats.player_profile(player)
     profile["recent_matches"] = profile["matches"][:10]
-    viewer = current_player(request.user)
+    viewer = current_player(request)
     profile.update(stats.player_gamification(player, viewer))
     profile.update(roles.player_roles(player, viewer))
     profile["tailwind"] = matchmaker.player_tailwind(player) if viewer and viewer.pk == player.pk else None
@@ -561,7 +562,7 @@ def table_care(request):
     from .gamification import BADGES
     from .models import PlayerBadge, TableCare
 
-    me = current_player(request.user)
+    me = current_player(request)
     checked, note = [], ""
     if request.method == "POST":
         action = request.POST.get("action")
@@ -604,7 +605,7 @@ def calendar_view(request):
     from datetime import timedelta
 
     schedule.run_if_due()
-    me = current_player(request.user)
+    me = current_player(request)
     today = timezone.localdate()
     start = today - timedelta(days=today.weekday())  # Monday of this week
     rows = [r for r in schedule.calendar(start, schedule.CALENDAR_DAYS + today.weekday(), me) if r["date"] >= today]
@@ -623,7 +624,7 @@ def calendar_view(request):
 
 @kicker_required
 def match_day_view(request, day):
-    me = current_player(request.user)
+    me = current_player(request)
     row = schedule.calendar(day, 1, me)[0]
     today = timezone.localdate()
     form = None
@@ -651,7 +652,7 @@ def match_day_view(request, day):
 @require_POST
 def match_day_ready(request, day):
     try:
-        schedule.set_available(current_player(request.user), day, request.POST.get("ready") == "1")
+        schedule.set_available(current_player(request), day, request.POST.get("ready") == "1")
     except RuleError as exc:
         messages.error(request, str(exc))
     return _back(request, day)
@@ -660,7 +661,7 @@ def match_day_ready(request, day):
 @kicker_required
 @require_POST
 def match_day_toggle(request, day):
-    if not request.user.is_staff:
+    if not is_kicker_admin(request.user):
         messages.error(request, "Nur Admins können Spieltage umstellen.")
     else:
         value = request.POST.get("match_day") == "1"
@@ -672,7 +673,7 @@ def match_day_toggle(request, day):
 @kicker_required
 @require_POST
 def calendar_replan(request):
-    if not request.user.is_staff:
+    if not is_kicker_admin(request.user):
         messages.error(request, "Nur Admins können den Spielplan neu berechnen.")
     else:
         n = schedule.run(force=True)
@@ -686,8 +687,8 @@ def scheduled_answer(request, pk):
     from .models import ScheduledMatch
 
     sm = get_object_or_404(ScheduledMatch, pk=pk)
-    player = current_player(request.user)
-    if request.POST.get("player", "").isdigit() and request.user.is_staff:
+    player = current_player(request)
+    if request.POST.get("player", "").isdigit() and is_kicker_admin(request.user):
         player = Player.objects.filter(pk=int(request.POST["player"])).first()
     answer = request.POST.get("answer")
     accept = answer in ("yes", "yes_take", "yes_stake")
@@ -740,7 +741,7 @@ def scheduled_delete(request, pk):
 
 @kicker_required
 def shop_view(request):
-    me = current_player(request.user)
+    me = current_player(request)
     if request.method == "POST":
         action = request.POST.get("action", "")
         try:
@@ -802,7 +803,7 @@ def shop_view(request):
 def wagers_view(request):
     from .models import Bet, Bounty, Challenge
 
-    me = current_player(request.user)
+    me = current_player(request)
     wagers.settle()
     challenge_form = ChallengeForm(me=me, prefix="c")
     bounty_form = BountyForm(me=me, prefix="b", initial={"target": request.GET.get("auf")})
@@ -867,7 +868,7 @@ def bet_view(request, pk):
     from .models import Bet
 
     match = get_object_or_404(Match.objects.select_related(*_MATCH_RELATED), pk=pk)
-    me = current_player(request.user)
+    me = current_player(request)
     if request.method == "POST":
         try:
             stake = int(request.POST.get("stake") or 0)
@@ -896,13 +897,13 @@ def bet_view(request, pk):
 
 @kicker_required
 def badges(request):
-    gallery = stats.badge_gallery(current_player(request.user))
+    gallery = stats.badge_gallery(current_player(request))
     return render(request, "kicker/badges.html", gallery)
 
 
 @kicker_required
 def claim_player(request):
-    me = current_player(request.user)
+    me = current_player(request)
     if me:
         return redirect("kicker:player", me.pk)
     form = ClaimPlayerForm(
@@ -924,7 +925,7 @@ def claim_player(request):
 
 @kicker_required
 def edit_profile(request):
-    me = current_player(request.user)
+    me = current_player(request)
     if not me:
         return redirect("kicker:claim")
     form = ProfileForm(request.POST or None, instance=me)
@@ -937,7 +938,7 @@ def edit_profile(request):
 
 @kicker_required
 def edit_avatar(request):
-    me = current_player(request.user)
+    me = current_player(request)
     if not me:
         return redirect("kicker:claim")
     if request.method == "POST" and "remove" in request.POST:

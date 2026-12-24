@@ -247,7 +247,7 @@ Unter `/kicker/tischpflege/` (Kachel auf der Startseite) trägt man ein, dass ma
 - Alle vier Aufgaben gehören dazu.
 - Das bringt **+20 Kickcoins**.
 - Die Tischpflege gibt es **einmal pro Kalenderwoche für den ganzen Tisch**. Wer zuerst einträgt, bekommt sie.
-- Wer eingetragen hat, kann es in derselben Woche zurücknehmen; Staff jederzeit, auch im Admin unter „Tischpflegen“.
+- Wer eingetragen hat, kann es in derselben Woche zurücknehmen; die Admins der Organisation jederzeit, auch im Django-Admin unter „Tischpflegen“.
 - Die Tischpflege ist Quelldaten (`TableCare`). Kickcoins, Badges und XP werden daraus wie bei Spielen neu berechnet.
 - Badges:
   - Hausmeister (1×), Platzwart (5×), Tischflüsterer (20×)
@@ -271,6 +271,16 @@ Jeder Spieler bedient zwei Stangen: hinten Torwart und Verteidiger, vorne Mittel
 - **Alte Tore** haben keine Stange. Die Migration ergänzt sie, wo Torart und Position nur eine Stange zulassen (z. B. Snake von vorne → Sturm).
 - **Stangen-Skills** mit Bronze bis Meister (Torwart-Tore sind seltener, daher niedrigere Schwellen), **Stangen-Kronen** und eine Stangenkarte im Profil mit der Lieblingsstange.
 - **Neue Badges:** Abgefangen, Mauer, Vom eigenen Kasten, Torwart-Doppelpack (geheim), Weitschütze, Mittelfeldmotor, Knipser, Rundumschlag, Volle Stangenbreite, Doppelrolle.
+
+## Organisationen
+
+Die Kickerliga gehört zu Organisationen (Paket [noxt-orgs](https://github.com/S73FF3N/noxt-orgs), Plan: `docs/ORGANISATIONEN_PLAN.md` in buzzinga-website).
+
+- Sie steht den Mitgliedern einer Organisation zur Verfügung, für die der Seiten-Admin sie freigeschaltet hat. Wer mehreren angehört, wechselt auf der Website die aktive Organisation.
+- Spieler, Spiele, Saisons, Spieltage, angesetzte Spiele und die Tischpflege gehören zu einer Organisation, alles andere über Spieler oder Spiel. Eine Person hat pro Organisation einen eigenen Spieler; Rating, XP, Badges, Kronen und Kickcoins sind damit pro Organisation getrennt. Spieler zweier Organisationen spielen nie zusammen, ein Spiel gehört zur Organisation seiner Spieler.
+- Rangliste, Statistiken, Matchmaker, Kalender und Export zeigen nur die aktive Organisation; Seiten zu Spielern oder Spielen anderer Organisationen ergeben 404.
+- Admin-Rechte in der App (Ergebnisse korrigieren oder löschen, Spieltage umstellen, für andere bestätigen) haben die Admins der Organisation und der Seiten-Admin, nicht mehr alle Staff-Nutzer.
+- Technik (`kicker/tenancy.py`): Die Zugangsprüfung setzt für die ganze Anfrage einen Organisations-Bereich; darin liefern die Standard-Manager nur Objekte dieser Organisation, und neue Objekte bekommen sie. `kicker_recompute`, `kicker_schedule` und die Admin-Aktionen rechnen jede Organisation einzeln. Ohne Bereich (Django-Admin, Shell) sieht man alles, neue Objekte gehen an `KICKER_DEFAULT_ORGANIZATION` (Standard: noxt!).
 
 ## Einbau in buzzinga-website (PythonAnywhere)
 
@@ -303,10 +313,10 @@ Jeder Spieler bedient zwei Stangen: hinten Torwart und Verteidiger, vorne Mittel
    python manage.py collectstatic --noinput
    ```
    Danach im PythonAnywhere-Dashboard die Web-App mit **Reload** neu laden.
-6. **Zugriff freischalten:** Im Django-Admin unter Gruppen eine Gruppe „Kicker“ anlegen. Ihr die Berechtigung *Kickerliga | Spieler | Darf die Kickerliga nutzen* geben und die Kollegen hinzufügen. Superuser haben automatisch Zugriff. Wer die Berechtigung nicht hat, bekommt eine 403-Seite.
+6. **Zugriff:** Die Kickerliga nutzen die Mitglieder einer Organisation, für die sie freigeschaltet ist (siehe „Organisationen“). Wer keine solche Organisation hat, bekommt eine 403-Seite. Die frühere Berechtigung `kicker.use_kicker` wird nicht mehr geprüft.
 7. **Optional: Link in der Navigation** (`gameFiles/templates/index.html`):
    ```django
-   {% if perms.kicker.use_kicker %}
+   {% if "kicker" in org_apps %}
      <li class="nav-item"><a class="nav-link" href="{% url 'kicker:dashboard' %}">Kicker</a></li>
    {% endif %}
    ```
@@ -316,7 +326,7 @@ Die Kickerliga hat ein eigenes Seitenlayout ohne die Navbar der Website, im selb
 - Wer nicht angemeldet ist, landet dort, und der „Ich“-Button heißt dann „Anmelden“.
 - Angemeldet führt „Ich“ zum eigenen Profil, ohne Spielerprofil zur Seite „Profil anlegen“. Dort gibt es auch „Abmelden“.
 - Gibt es auf der Website die URL `accounts:password_reset`, verlinkt die Anmeldeseite „Passwort vergessen?“.
-- **Mit Google anmelden:** Ist auf der Website die Google-Anmeldung über django-allauth eingerichtet, zeigt die Anmeldeseite zusätzlich „Mit Google anmelden“ (zurück nach `/kicker/`). Ohne allauth fehlt der Knopf einfach. Neue Konten, die so entstehen, brauchen für die Kickerliga trotzdem die Berechtigung `kicker.use_kicker`.
+- **Mit Google anmelden:** Ist auf der Website die Google-Anmeldung über django-allauth eingerichtet, zeigt die Anmeldeseite zusätzlich „Mit Google anmelden“ (zurück nach `/kicker/`). Ohne allauth fehlt der Knopf einfach. Neue Konten, die so entstehen, brauchen für die Kickerliga trotzdem eine Organisation mit Kickerliga.
 
 **Updates:**
 ```bash
@@ -335,7 +345,7 @@ Spieler ohne eigenen Login legt der Admin im Django-Admin an.
 ### Korrekturen
 
 Spiele lassen sich im Django-Admin bearbeiten oder löschen (inkl. einzelner Tore), danach werden alle Ratings neu berechnet.
-Staff-User haben außerdem einen „Löschen“-Button auf der Spielseite.
+Admins der Organisation haben außerdem einen „Löschen“-Button auf der Spielseite.
 Manuell neu berechnen (Ratings, XP, Badges): `python manage.py kicker_recompute`.
 
 ## Bestätigungsdialoge

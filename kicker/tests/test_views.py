@@ -6,7 +6,7 @@ from django.utils import timezone
 from kicker.models import Match, Player
 from kicker.services import matches as svc
 
-from .test_api import make_member
+from .test_api import make_member, make_admin
 
 
 class ViewTests(TestCase):
@@ -94,6 +94,7 @@ class ViewTests(TestCase):
         )
         self.client.post(reverse("kicker:match_delete", args=[m.pk]))
         self.assertTrue(Match.objects.exists())
+        make_admin(self.user)
         self.user.is_staff = True
         self.user.save()
         self.client.post(reverse("kicker:match_delete", args=[m.pk]))

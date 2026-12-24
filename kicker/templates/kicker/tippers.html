@@ -24,7 +24,7 @@
     </thead>
     <tbody>
       {% for r in board %}
-      <tr class="{% if r.player.pk == request.user.kicker_player.pk %}is-me{% endif %}">
+      <tr class="{% if r.player.pk == request.kicker_player.pk %}is-me{% endif %}">
         <td><span class="k-rank {% if r.rank <= 3 %}k-rank-{{ r.rank }}{% endif %}">{{ r.rank }}</span></td>
         <td><a href="{% url 'kicker:player' r.player.pk %}">{{ r.player|pname }}</a>
           <span class="k-muted small d-block">{{ r.bets }} Tipp{{ r.bets|pluralize:"s" }} · {{ r.hits }} richtig ({{ r.quote }} %)</span></td>

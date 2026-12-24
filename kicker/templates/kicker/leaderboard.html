@@ -19,7 +19,7 @@
     </thead>
     <tbody>
       {% for row in rows %}
-      <tr class="{% if row.provisional %}is-provisional{% endif %}{% if row.player.pk == request.user.kicker_player.pk %} is-me{% endif %}">
+      <tr class="{% if row.provisional %}is-provisional{% endif %}{% if row.player.pk == request.kicker_player.pk %} is-me{% endif %}">
         <td><span class="k-rank {% if not row.provisional and row.rank <= 3 %}k-rank-{{ row.rank }}{% endif %}">{% if row.provisional %}–{% else %}{{ row.rank }}{% endif %}</span></td>
         <td><a href="{% url 'kicker:player' row.player.pk %}" class="k-name-with-avatar">{% include "kicker/partials/avatar.html" with p=row.player size="k-avatar-sm" %}<span class="{{ row.player.name_class }}">{{ row.player|pname }}</span></a>{% if row.bounty %} <span class="k-bounty" title="Kopfgeld: {{ row.bounty }} Kickcoins">🎯</span>{% endif %} <span class="k-lv" title="Level {{ row.level }}">Lv {{ row.level }}</span>{% if row.provisional %} <span class="k-badge-soft" title="Weniger als {{ min_matches }} gewertete Spiele">vorläufig</span>{% endif %}</td>
         <td class="text-end k-rating"{% if row.spread %} title="{{ row.spread }}"{% endif %}>{{ row.rating }}</td>

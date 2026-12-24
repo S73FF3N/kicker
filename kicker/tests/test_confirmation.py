@@ -77,7 +77,7 @@ class ConfirmationTests(TestCase):
         self.assertEqual(set(svc.confirmers(m)), {self.a, self.c, self.d})
 
     def test_staff_not_playing_needs_no_confirmation(self):
-        staff = get_user_model().objects.create_user("admin", is_staff=True)
+        staff = make_member("admin", is_staff=True)
         self.assertEqual(self.enter(user=staff).confirmation, Match.CONFIRMED)
         self.a.user = staff
         self.a.save()
@@ -87,7 +87,7 @@ class ConfirmationTests(TestCase):
         m = svc.dispute(self.enter(), self.cem_user, "Es stand 10:8")
         self.assertEqual((m.confirmation, m.dispute_reason), (Match.DISPUTED, "Es stand 10:8"))
         self.assertFalse(svc.can_confirm(m, self.dana_user))
-        staff = get_user_model().objects.create_user("admin", is_staff=True)
+        staff = make_member("admin", is_staff=True)
         svc.confirm(m, staff)
         self.assertTrue(RatingSnapshot.objects.filter(match=m).exists())
 

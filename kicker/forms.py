@@ -28,11 +28,27 @@ def _player_field(label):
     )
 
 
+def scope_choices(form):
+    """Limit the choice fields to the organisation in scope. Querysets written on the form class are
+    built at import time, outside any scope (see ``kicker.tenancy``)."""
+    from .tenancy import OrgManager, current_org_id
+
+    org_id = current_org_id()
+    if org_id is None:
+        return
+    for field in form.fields.values():
+        queryset = getattr(field, "queryset", None)
+        manager = getattr(getattr(queryset, "model", None), "_default_manager", None)
+        if isinstance(manager, OrgManager):
+            field.queryset = queryset.filter(**{manager.org_path: org_id})
+
+
 class _StyledMixin:
-    """Add Bootstrap classes to all widgets."""
+    """Add Bootstrap classes to all widgets; choices only from the organisation in scope."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        scope_choices(self)
         for field in self.fields.values():
             css = "form-select" if isinstance(field.widget, forms.Select) else "form-control"
             field.widget.attrs.setdefault("class", css)
@@ -171,6 +187,7 @@ class MatchmakerForm(forms.Form):
         from .services.matchmaker import DEFAULT_MODE, MODES
 
         super().__init__(*args, **kwargs)
+        scope_choices(self)
         self.fields["mode"].choices = MODES
         self.fields["mode"].initial = DEFAULT_MODE
 

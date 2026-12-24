@@ -29,6 +29,7 @@ from ..gamification import (
 )
 from . import lineup, roles
 from .forecast import UPSET_BELOW
+from ..tenancy import per_org, sum_results
 
 COMEBACK_DEFICIT = 5
 NUMBER_ONE_MIN_FIELD = 4  # established players needed before "Thronfolger" can be earned
@@ -576,6 +577,7 @@ def replay_history():
     return progress, xp_entries, unlocked
 
 
+@per_org(sum_results)
 @transaction.atomic
 def recompute_progress():
     from ..models import CoinEntry, PlayerBadge, XPEntry

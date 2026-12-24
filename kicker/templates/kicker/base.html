@@ -14,7 +14,7 @@
 <body class="k-body">
 <div class="kicker container">
   <nav class="k-subnav" aria-label="Kickerliga">
-    {% with name=request.resolver_match.url_name me=request.user.kicker_player %}
+    {% with name=request.resolver_match.url_name me=request.kicker_player %}
     <a href="{% url 'kicker:dashboard' %}" class="{% if name == 'dashboard' %}active{% endif %}"><i class="fa-solid fa-futbol"></i><span>Start</span></a>
     <a href="{% url 'kicker:leaderboard' %}" class="{% if name == 'leaderboard' %}active{% endif %}"><i class="fa-solid fa-ranking-star"></i><span>Rangliste</span></a>
     <a href="{% url 'kicker:matches' %}" class="{% if name == 'matches' or name == 'match' %}active{% endif %}"><i class="fa-solid fa-clock-rotate-left"></i><span>Spiele</span></a>

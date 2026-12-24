@@ -12,7 +12,7 @@ from kicker.models import Availability, Match, MatchDay, Player, ScheduledMatch,
 from kicker.services import schedule
 from kicker.services.lineup import RuleError
 
-from .test_api import make_member
+from .test_api import make_member, make_admin
 
 BERLIN = ZoneInfo("Europe/Berlin")
 MON = date(2026, 11, 30)  # a Monday (in the past, so the test login session is still valid)
@@ -283,6 +283,7 @@ class ViewTests(TestCase):
         self.assertContains(resp, "warte auf die anderen")
 
     def test_staff_confirms_for_players_without_login_and_start_link(self):
+        make_admin(self.user)
         self.user.is_staff = True
         self.user.save()
         for p in [self.me] + self.others:
@@ -327,6 +328,7 @@ class ViewTests(TestCase):
         self.assertFalse(ScheduledMatch.objects.exists())
 
     def test_staff_toggles_a_day(self):
+        make_admin(self.user)
         self.user.is_staff = True
         self.user.save()
         with at(MON, 9):

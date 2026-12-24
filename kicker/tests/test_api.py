@@ -8,9 +8,25 @@ from django.urls import reverse
 from kicker.models import Match, MatchEvent, Player, RatingSnapshot
 
 
-def make_member(username="member", **extra):
+def make_member(username="member", org=None, **extra):
+    """A member of ``org`` (noxt! by default), which has the Kickerliga; staff become its admins."""
+    from organizations.models import KICKER, Membership, OrgApp
+
+    from kicker.tenancy import default_organization_id
+
+    org_id = getattr(org, "pk", org) or default_organization_id()
+    OrgApp.objects.get_or_create(organization_id=org_id, app=KICKER)
     user = get_user_model().objects.create_user(username, password="pw", **extra)
-    user.user_permissions.add(Permission.objects.get(codename="use_kicker"))
+    role = Membership.ADMIN if extra.get("is_staff") else Membership.MEMBER
+    Membership.objects.create(user=user, organization_id=org_id, role=role)
+    return user
+
+
+def make_admin(user):
+    """Make a member the admin of their organisation (formerly: staff)."""
+    from organizations.models import Membership
+
+    Membership.objects.filter(user=user).update(role=Membership.ADMIN)
     return user
 
 

@@ -59,7 +59,7 @@
     {% elif sm.is_mine and sm.status == "provisional" and not sm.is_today %}<span class="k-muted small">Bestätigen kannst du am Spieltag.</span>
     {% endif %}
     {% if sm.status == "confirmed" and sm.is_today %}{% include "kicker/partials/start_link.html" with pr=sm label="Starten" source="queue" %}{% endif %}
-    {% if full and request.user.is_staff and sm.is_today and sm.status == "provisional" %}
+    {% if full and request.kicker_admin and sm.is_today and sm.status == "provisional" %}
       {% for s in sm.slots %}{% if not s.confirmed and s.player.pk != me.pk %}
       <form method="post" action="{% url 'kicker:scheduled_answer' sm.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="answer" value="yes"><input type="hidden" name="player" value="{{ s.player.pk }}">
         <button class="k-btn-secondary k-btn-small" title="Admin: für {{ s.player.display_name }} bestätigen">✓ {{ s.player.display_name }}</button></form>
