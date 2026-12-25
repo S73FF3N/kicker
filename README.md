@@ -415,3 +415,14 @@ Dadurch nimmt „Rückgängig“ beim 5. Tor auch den automatischen Wechsel korr
 - ~~Matchmaker mit Bewährungsprobe, Prognosen, Paarungs-Matrix, Spielplan und Vorgabe~~ ✔
 - ~~Spieltagskalender mit Bereitschaft, täglicher Planung und Bestätigung~~ ✔
 - ~~Gemeinsame Avatare mit dem Buzzinga-Quiz (noxt-avatars)~~ ✔
+
+## Als App (PWA)
+
+Die Kickerliga lässt sich als App auf dem Handy installieren (nur `/kicker/`, nicht die übrige Website):
+
+- **Android (Chrome, Edge):** Auf der Startseite der Kickerliga erscheint „Kickerliga als App – Installieren“ (oder Menü → „App installieren“).
+- **iPhone/iPad (Safari):** Teilen → „Zum Home-Bildschirm“; die Seite zeigt dazu einen Hinweis.
+- Die App startet in `/kicker/` im Vollbild mit eigenem Symbol; lange Druck auf das Symbol bietet „Neues Spiel“ und „Rangliste“ (Android).
+- `kicker/pwa.py`: Manifest (`/kicker/manifest.webmanifest`), Service Worker (`/kicker/sw.js`, Gültigkeitsbereich `/kicker/`) und Offline-Seite (`/kicker/offline/`). Seiten und API kommen immer frisch vom Server; nur Stylesheets und Skripte (versionierte URLs) werden zwischengespeichert. Ohne Netz erscheint „Keine Verbindung“.
+- Symbole: `kicker/static/kicker/icons/` (192, 512, maskierbar 512, Apple 180).
+- Voraussetzung: HTTPS (auf PythonAnywhere gegeben) und `collectstatic` nach dem Einspielen.

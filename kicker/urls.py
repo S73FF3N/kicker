@@ -2,7 +2,7 @@ from datetime import date
 
 from django.urls import path, re_path, register_converter
 
-from . import api, views
+from . import api, pwa, views
 
 
 class DateConverter:
@@ -36,6 +36,9 @@ urlpatterns = [
     path("ich/avatar/vorschau/", views.avatar_preview, name="avatar_preview"),
     path("ich/bearbeiten/", views.edit_profile, name="profile_edit"),
     path("anmelden/", views.KickerLoginView.as_view(), name="login"),
+    path("manifest.webmanifest", pwa.manifest, name="manifest"),
+    path("sw.js", pwa.service_worker, name="service_worker"),
+    path("offline/", pwa.offline, name="offline"),
     path("abmelden/", views.KickerLogoutView.as_view(), name="logout"),
     path("spiel/<int:pk>/bestaetigen/", views.match_confirm, name="match_confirm"),
     path("spiel/<int:pk>/ablehnen/", views.match_dispute, name="match_dispute"),

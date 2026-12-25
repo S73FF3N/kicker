@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+{# Shown by the service worker when there is no network (cached at install, no login, no external files). #}
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="{{ theme }}">
+  <title>Keine Verbindung · Kickerliga</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center;
+           background: {{ theme }}; color: #f1f1f1; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; padding: 1.5rem; }
+    h1 { color: {{ accent }}; font-size: 1.6rem; margin: 0 0 .75rem; }
+    p { color: #a9a9a9; max-width: 22rem; margin: 0 auto 1.5rem; line-height: 1.5; }
+    button { background: {{ accent }}; color: #111; border: 0; border-radius: 999px; padding: .8rem 1.6rem; font-weight: 700; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Keine Verbindung</h1>
+    <p>Die Kickerliga braucht eine Internetverbindung. Sobald du wieder online bist, geht es weiter – ein laufendes Spiel ist auf dem Server gespeichert.</p>
+    <button type="button" onclick="location.reload()">Nochmal versuchen</button>
+  </main>
+</body>
+</html>

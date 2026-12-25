@@ -1,8 +1,18 @@
 {% extends "kicker/base.html" %}
+{% load kicker_static %}
 {% load kicker_names %}
 {% block kicker_title %}Start{% endblock %}
 {% block kicker_content %}
 <h1 class="k-title">Kickerliga</h1>
+<div class="k-install" data-install hidden>
+  <img src="{% kicker_static 'kicker/icons/icon-192.png' %}" alt="" width="44" height="44">
+  <div class="k-install-text">
+    <strong>Kickerliga als App</strong>
+    <span data-install-ios hidden>Auf dem iPhone: unten auf <i class="fa-solid fa-arrow-up-from-bracket" aria-label="Teilen"></i> tippen, dann „Zum Home-Bildschirm“.</span>
+  </div>
+  <button type="button" class="k-install-button" data-install-button hidden>Installieren</button>
+  <button type="button" class="k-install-close" data-install-dismiss aria-label="Hinweis ausblenden">&times;</button>
+</div>
 
 {% if not me %}
 <div class="k-card k-callout">
