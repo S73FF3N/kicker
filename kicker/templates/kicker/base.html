@@ -13,7 +13,7 @@
 </head>
 <body class="k-body">
 <div class="kicker container">
-  {% if current_org %}<div class="k-org"{% if current_org.primary_color %} style="--org-color: {{ current_org.primary_color }};"{% endif %}>{% if current_org.logo %}<img src="{{ current_org.logo.url }}" alt="">{% endif %}<span>{{ current_org.short_name|default:current_org.name }}</span></div>{% endif %}
+  {% if current_org %}<a class="k-org" href="/" title="Alle Apps"{% if current_org.primary_color %} style="--org-color: {{ current_org.primary_color }};"{% endif %}>{% if current_org.logo %}<img src="{{ current_org.logo.url }}" alt="">{% endif %}<span>{{ current_org.short_name|default:current_org.name }}</span></a>{% endif %}
   <nav class="k-subnav" aria-label="Kickerliga">
     {% with name=request.resolver_match.url_name me=request.kicker_player %}
     <a href="{% url 'kicker:dashboard' %}" class="{% if name == 'dashboard' %}active{% endif %}"><i class="fa-solid fa-futbol"></i><span>Start</span></a>
