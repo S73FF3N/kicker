@@ -134,7 +134,9 @@ def _origin_hint(prefill):
 
 @kicker_required
 def manual_match(request):
-    form = ManualMatchForm(request.POST or None)
+    # Tournament fixtures link here with the teams filled in.
+    prefill = {f: request.GET[f] for f in ("blue_1", "blue_2", "red_1", "red_2") if request.GET.get(f, "").isdigit()}
+    form = ManualMatchForm(request.POST or None, initial=prefill)
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         try:
@@ -318,6 +320,7 @@ def match_delete(request, pk):
         messages.error(request, "Nur Admins dürfen Spiele löschen.")
         return redirect("kicker:match", pk)
     match = get_object_or_404(Match, pk=pk)
+    _log(request, "match.deleted", f"hat das Spiel {match} vom {timezone.localtime(match.started_at):%d.%m.%Y} gelöscht")
     match_service.delete_match(match)
     messages.success(request, "Spiel gelöscht, Ratings neu berechnet.")
     return redirect("kicker:matches")
@@ -327,11 +330,14 @@ def match_delete(request, pk):
 @require_POST
 def match_confirm(request, pk):
     match = get_object_or_404(Match.objects.select_related(*_MATCH_RELATED), pk=pk)
+    disputed = match.confirmation == Match.DISPUTED
     try:
         match_service.confirm(match, request.user)
     except RuleError as exc:
         messages.error(request, str(exc))
     else:
+        if disputed:  # only admins confirm disputed results
+            _log(request, "match.confirmed", f"hat das abgelehnte Ergebnis {match} bestätigt")
         messages.success(request, "Ergebnis bestätigt – es zählt jetzt fürs Rating.")
     return redirect("kicker:match", pk)
 
@@ -667,6 +673,7 @@ def match_day_toggle(request, day):
     else:
         value = request.POST.get("match_day") == "1"
         schedule.set_match_day(day, value, request.POST.get("note", ""))
+        _log(request, "matchday.changed", f"hat den {day:%d.%m.%Y} {'zum' if value else 'aus dem'} Spieltag gemacht")
         messages.info(request, f"{day:%d.%m.} ist jetzt {'ein' if value else 'kein'} Spieltag.")
     return _back(request, day)
 
@@ -1033,8 +1040,18 @@ class KickerLogoutView(auth_views.LogoutView):
     next_page = reverse_lazy("kicker:login")
 
 
+def _log(request, action, what):
+    """Admin actions go to the organisation's log (``what`` follows the person's name)."""
+    from organizations.audit import log, name
+
+    competition = getattr(request, "kicker_competition", None)
+    where = f" ({competition})" if competition else ""
+    log(request.kicker_org, request.user, action, f"{name(request.user)} {what}{where}")
+
+
 def _admin_only(request):
-    if not request.kicker_admin:
+    """Seasons: the organisation's admins and the leads of the competition."""
+    if not (request.kicker_admin or request.kicker_lead):
         raise Http404
 
 
@@ -1052,11 +1069,70 @@ def season_edit(request, pk=None):
     season = get_object_or_404(Season, pk=pk) if pk else None
     if request.method == "POST" and request.POST.get("delete") and season is not None:
         season.delete()
+        _log(request, "season.deleted", f"hat die Kicker-Saison „{season.name}“ gelöscht")
         messages.success(request, f"Saison „{season.name}“ gelöscht.")
         return redirect("kicker:season_admin")
     form = SeasonForm(request.POST or None, instance=season)
     if request.method == "POST" and form.is_valid():
         season = form.save()
+        _log(request, "season.saved", f"hat die Kicker-Saison „{season.name}“ gespeichert")
         messages.success(request, f"Saison „{season.name}“ gespeichert.")
         return redirect("kicker:season_admin")
     return render(request, "kicker/season_form.html", {"form": form, "season": season})
+
+
+# ------------------------------------------------------------------------------------ tournaments
+@kicker_required
+def tournament(request):
+    """The tournament of the competition looked at (competitions of kind "Turnier")."""
+    from organizations.models import Competition
+
+    from .forms import TournamentSettingsForm, TournamentTeamForm
+    from .services import tournaments as svc
+
+    competition = request.kicker_competition
+    if competition is None or competition.kind != Competition.TOURNAMENT:
+        raise Http404
+    t = svc.tournament_for(competition)
+    can_manage = request.kicker_lead and not competition.archived
+    team_form = TournamentTeamForm(request.POST if request.POST.get("action") == "team" else None)
+    settings_form = TournamentSettingsForm(request.POST if request.POST.get("action") == "settings" else None,
+                                           instance=t)
+    if request.method == "POST":
+        if not can_manage:
+            raise Http404
+        action = request.POST.get("action")
+        try:
+            if action == "team" and team_form.is_valid():
+                d = team_form.cleaned_data
+                team = svc.add_team(t, d["name"], d["player_1"], d["player_2"])
+                messages.success(request, f"Team „{team.name}“ angemeldet.")
+                return redirect("kicker:tournament")
+            if action == "remove":
+                svc.remove_team(t, get_object_or_404(t.teams, pk=request.POST.get("team") or 0))
+                return redirect("kicker:tournament")
+            if action == "settings" and settings_form.is_valid():
+                if t.status != t.SETUP:
+                    raise svc.TournamentError("Das Turnier ist schon ausgelost.")
+                settings_form.save()
+                return redirect("kicker:tournament")
+            if action == "draw":
+                svc.draw(t)
+                _log(request, "tournament.drawn", f"hat das Turnier „{competition}“ ausgelost ({t.teams.count()} Teams)")
+                messages.success(request, "Ausgelost. Viel Erfolg!")
+                return redirect("kicker:tournament")
+        except svc.TournamentError as exc:
+            messages.error(request, str(exc))
+            return redirect("kicker:tournament")
+    else:
+        svc.sync(t)
+    groups = sorted(set(t.teams.exclude(group=None).values_list("group", flat=True)))
+    return render(request, "kicker/tournament.html", {
+        "t": t, "teams": list(t.teams.select_related("player_1", "player_2")), "can_manage": can_manage,
+        "team_form": team_form, "settings_form": settings_form,
+        "groups": [{"number": g, "letter": chr(64 + g), "table": svc.standings(t, g),
+                    "fixtures": t.fixtures.filter(stage="group", group=g).select_related("team_a", "team_b", "match",
+                                                                                          "winner")}
+                   for g in groups],
+        "rounds": svc.bracket(t),
+    })

@@ -1,0 +1,59 @@
+{% extends "kicker/base.html" %}
+{% load kicker_names %}
+{% block kicker_title %}{{ t.competition.name }}{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">{{ t.competition.name }}</h1>
+<p class="text-center k-muted">{{ t.get_format_display }}{% if t.format == "groups" %} · {{ t.groups }} Gruppen, je {{ t.advance }} weiter{% endif %} · {{ t.get_status_display }}</p>
+
+{% if t.winner %}
+<section class="k-card text-center"><h2>🏆 {{ t.winner.name }}</h2><p class="k-muted">{{ t.winner.player_1|pname }} &amp; {{ t.winner.player_2|pname }}</p></section>
+{% endif %}
+
+{% if t.status == "setup" %}
+<section class="k-card">
+  <header class="k-card-head"><h2>Teams ({{ teams|length }})</h2></header>
+  {% for team in teams %}
+  <div class="k-fixture"><span class="k-fixture-team">{{ team.name }}</span><span class="k-muted">{{ team.player_1|pname }} &amp; {{ team.player_2|pname }}</span>
+    {% if can_manage %}<form method="post" class="ms-auto">{% csrf_token %}<input type="hidden" name="team" value="{{ team.pk }}"><button name="action" value="remove" class="k-btn-secondary k-btn-small">Entfernen</button></form>{% endif %}
+  </div>
+  {% empty %}<p class="k-empty">Noch keine Teams.</p>{% endfor %}
+</section>
+{% if can_manage %}
+<form method="post" class="k-card k-form">
+  {% csrf_token %}<input type="hidden" name="action" value="team">
+  <h2 class="h6">Team anmelden</h2>
+  {{ team_form.non_field_errors }}
+  {% for field in team_form %}<div class="mb-2"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+  <button class="k-btn-big w-100">Anmelden</button>
+</form>
+<form method="post" class="k-card k-form">
+  {% csrf_token %}<input type="hidden" name="action" value="settings">
+  <h2 class="h6">Modus</h2>
+  {% for field in settings_form %}<div class="mb-2"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+  <button class="k-btn-secondary">Speichern</button>
+</form>
+<form method="post" class="text-center mb-4" data-confirm="Jetzt auslosen? Danach lassen sich Teams und Modus nicht mehr ändern.">
+  {% csrf_token %}<button name="action" value="draw" class="k-btn-big">Auslosen</button>
+</form>
+<p class="k-hint text-center">Gesetzt wird nach der Summe der Ratings beider Spieler. Die Spiele zählen wie jedes andere Spiel für Rating, XP und Badges.</p>
+{% endif %}
+{% endif %}
+
+{% for g in groups %}
+<section class="k-card">
+  <header class="k-card-head"><h2>Gruppe {{ g.letter }}</h2></header>
+  <table class="table table-sm k-table">
+    <thead><tr><th>#</th><th>Team</th><th>Sp</th><th>S</th><th>N</th><th>Tore</th><th>Pkt</th></tr></thead>
+    <tbody>{% for row in g.table %}<tr{% if forloop.counter <= t.advance %} class="is-me"{% endif %}><td>{{ forloop.counter }}</td><td>{{ row.team.name }}</td><td>{{ row.played }}</td><td>{{ row.won }}</td><td>{{ row.lost }}</td><td>{{ row.goals }}:{{ row.against }}</td><td>{{ row.points }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% for f in g.fixtures %}{% include "kicker/partials/fixture.html" %}{% endfor %}
+</section>
+{% endfor %}
+
+{% for round in rounds %}
+<section class="k-card">
+  <header class="k-card-head"><h2>{{ round.name }}</h2></header>
+  {% for f in round.fixtures %}{% include "kicker/partials/fixture.html" %}{% endfor %}
+</section>
+{% endfor %}
+{% endblock %}

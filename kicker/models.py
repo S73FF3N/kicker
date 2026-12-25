@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .tenancy import (CompetitionManager, OrgManager, PlayerManager, competition_field, competition_manager,
-                      org_manager, organization_field, organization_of_players)
+                      org_manager, organization_field, organization_of_players, scoped_manager)
 from .constants import (
     BLUE,
     DEFAULT_TARGET_SCORE,
@@ -108,7 +108,15 @@ class Player(models.Model):
 
         from .services.unlocks import shown
 
-        return render(shown(self)) if self.has_avatar else ""
+        return render(self._branded(shown(self))) if self.has_avatar else ""
+
+    def _branded(self, config):
+        """The standard shirt in the colour and short name of the player's organisation."""
+        from avatars.drawing import with_brand
+
+        from .tenancy import brand_organization
+
+        return with_brand(config, brand_organization(self.organization_id))
 
     @property
     def avatar_figure(self):
@@ -117,7 +125,7 @@ class Player(models.Model):
 
         from .services.unlocks import shown
 
-        return render(shown(self), full=True) if self.has_avatar else ""
+        return render(self._branded(shown(self)), full=True) if self.has_avatar else ""
 
     def get_absolute_url(self):
         return reverse("kicker:player", args=[self.pk])
@@ -941,3 +949,90 @@ class ScheduleRun(models.Model):
 
     def __str__(self):
         return f"{self.date:%d.%m.%Y}: {self.planned} Spiele"
+
+
+# ------------------------------------------------------------------------------------ tournaments
+class Tournament(models.Model):
+    """The tournament of a competition of kind "Turnier": fixed teams of two, knock-out, optionally
+    after a group stage. Its games are ordinary matches of the competition (they count for ratings,
+    XP and badges); :mod:`kicker.services.tournaments` links them to the fixtures."""
+
+    KO, GROUPS = "ko", "groups"
+    FORMAT_CHOICES = [(KO, "K.-o.-System"), (GROUPS, "Gruppenphase, dann K.-o.")]
+    SETUP, RUNNING, FINISHED = "setup", "running", "finished"
+    STATUS_CHOICES = [(SETUP, "Anmeldung"), (RUNNING, "Läuft"), (FINISHED, "Beendet")]
+
+    objects = scoped_manager("competition__organization", "competition")
+
+    competition = models.OneToOneField("organizations.Competition", on_delete=models.CASCADE,
+                                       related_name="kicker_tournament", verbose_name="Wettbewerb")
+    format = models.CharField("Modus", max_length=10, choices=FORMAT_CHOICES, default=KO)
+    groups = models.PositiveSmallIntegerField("Gruppen", default=2, help_text="Nur mit Gruppenphase.")
+    advance = models.PositiveSmallIntegerField("Weiter pro Gruppe", default=2, help_text="Nur mit Gruppenphase.")
+    status = models.CharField("Status", max_length=10, choices=STATUS_CHOICES, default=SETUP)
+    started_at = models.DateTimeField("Ausgelost", null=True, blank=True)
+    winner = models.ForeignKey("TournamentTeam", on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name="+", verbose_name="Sieger")
+
+    class Meta:
+        verbose_name = "Turnier"
+        verbose_name_plural = "Turniere"
+
+    def __str__(self):
+        return str(self.competition)
+
+
+class TournamentTeam(models.Model):
+    objects = scoped_manager("tournament__competition__organization", "tournament__competition")
+
+    tournament = models.ForeignKey(Tournament, on_delete=models.CASCADE, related_name="teams")
+    name = models.CharField("Teamname", max_length=40)
+    player_1 = models.ForeignKey(Player, on_delete=models.PROTECT, related_name="+", verbose_name="Spieler 1")
+    player_2 = models.ForeignKey(Player, on_delete=models.PROTECT, related_name="+", verbose_name="Spieler 2")
+    seed = models.PositiveSmallIntegerField("Setzplatz", null=True, blank=True)
+    group = models.PositiveSmallIntegerField("Gruppe", null=True, blank=True)
+
+    class Meta:
+        ordering = ["seed", "name", "id"]
+        verbose_name = "Turnierteam"
+        verbose_name_plural = "Turnierteams"
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def players(self):
+        return (self.player_1, self.player_2)
+
+    @property
+    def player_ids(self):
+        return frozenset((self.player_1_id, self.player_2_id))
+
+
+class Fixture(models.Model):
+    """One game of the tournament: in a group, or a knock-out round (round 1 = first round)."""
+
+    GROUP, KO = "group", "ko"
+    objects = scoped_manager("tournament__competition__organization", "tournament__competition")
+
+    tournament = models.ForeignKey(Tournament, on_delete=models.CASCADE, related_name="fixtures")
+    stage = models.CharField("Phase", max_length=8, choices=[(GROUP, "Gruppe"), (KO, "K.-o.")])
+    group = models.PositiveSmallIntegerField("Gruppe", null=True, blank=True)
+    round = models.PositiveSmallIntegerField("Runde", default=1)
+    slot = models.PositiveSmallIntegerField("Platz", default=0)
+    team_a = models.ForeignKey(TournamentTeam, on_delete=models.CASCADE, null=True, blank=True, related_name="+")
+    team_b = models.ForeignKey(TournamentTeam, on_delete=models.CASCADE, null=True, blank=True, related_name="+")
+    match = models.OneToOneField(Match, on_delete=models.SET_NULL, null=True, blank=True, related_name="fixture")
+    winner = models.ForeignKey(TournamentTeam, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        ordering = ["stage", "group", "round", "slot", "id"]
+        verbose_name = "Turnierspiel"
+        verbose_name_plural = "Turnierspiele"
+
+    def __str__(self):
+        return f"{self.team_a or '?'} – {self.team_b or '?'}"
+
+    @property
+    def is_bye(self):
+        return self.stage == self.KO and (self.team_a_id is None) != (self.team_b_id is None) and self.winner_id

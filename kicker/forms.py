@@ -3,7 +3,7 @@ from django.utils import timezone
 
 from . import avatar
 from .constants import DEFAULT_TARGET_SCORE
-from .models import Player, Season
+from .models import Player, Season, Tournament
 
 
 class PlayerChoiceField(forms.ModelChoiceField):
@@ -386,3 +386,28 @@ class SeasonForm(_StyledMixin, forms.ModelForm):
         if Season.objects.filter(name__iexact=name).exclude(pk=self.instance.pk).exists():  # in this competition
             raise forms.ValidationError("Eine Saison mit diesem Namen gibt es schon.")
         return name
+
+
+class TournamentTeamForm(_StyledMixin, forms.Form):
+    """A team of two players who take part in the competition."""
+
+    name = forms.CharField(label="Teamname", max_length=40, required=False,
+                           widget=forms.TextInput(attrs={"placeholder": "optional"}))
+    player_1 = PlayerChoiceField(queryset=Player.objects.filter(active=True), label="Spieler 1",
+                                 empty_label="– Spieler wählen –")
+    player_2 = PlayerChoiceField(queryset=Player.objects.filter(active=True), label="Spieler 2",
+                                 empty_label="– Spieler wählen –")
+
+
+class TournamentSettingsForm(_StyledMixin, forms.ModelForm):
+    class Meta:
+        model = Tournament
+        fields = ["format", "groups", "advance"]
+        widgets = {"groups": forms.NumberInput(attrs={"min": 1, "max": 8}),
+                   "advance": forms.NumberInput(attrs={"min": 1, "max": 4})}
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("format") == Tournament.GROUPS and (cleaned.get("groups") or 0) < 1:
+            self.add_error("groups", "Mindestens eine Gruppe.")
+        return cleaned

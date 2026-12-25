@@ -1,0 +1,12 @@
+{# One tournament game: teams, result and, while open, links to play or enter it (team A plays white). #}
+<div class="k-fixture{% if f.winner_id %} is-decided{% endif %}">
+  <span class="k-fixture-team{% if f.winner_id and f.winner_id == f.team_a_id %} is-winner{% endif %}">{{ f.team_a.name|default:"–" }}</span>
+  <span class="k-fixture-score">{% if f.match %}<a href="{% url 'kicker:match' f.match.pk %}">{% if f.team_a.player_1_id == f.match.blue_defender_id or f.team_a.player_1_id == f.match.blue_attacker_id %}{{ f.match.score_blue }}:{{ f.match.score_red }}{% else %}{{ f.match.score_red }}:{{ f.match.score_blue }}{% endif %}</a>{% elif f.team_a and not f.team_b and f.winner_id %}Freilos{% else %}–{% endif %}</span>
+  <span class="k-fixture-team k-fixture-team-b{% if f.winner_id and f.winner_id == f.team_b_id %} is-winner{% endif %}">{{ f.team_b.name|default:"–" }}</span>
+  {% if f.team_a and f.team_b and not f.match and not t.competition.archived %}
+  <span class="k-fixture-actions">
+    <a class="k-btn-secondary k-btn-small" href="{% url 'kicker:new_match' %}?blue_defender={{ f.team_a.player_1_id }}&amp;blue_attacker={{ f.team_a.player_2_id }}&amp;red_defender={{ f.team_b.player_1_id }}&amp;red_attacker={{ f.team_b.player_2_id }}"><i class="fa-solid fa-play"></i> Starten</a>
+    <a class="k-btn-secondary k-btn-small" href="{% url 'kicker:manual_match' %}?blue_1={{ f.team_a.player_1_id }}&amp;blue_2={{ f.team_a.player_2_id }}&amp;red_1={{ f.team_b.player_1_id }}&amp;red_2={{ f.team_b.player_2_id }}">Nachtragen</a>
+  </span>
+  {% endif %}
+</div>

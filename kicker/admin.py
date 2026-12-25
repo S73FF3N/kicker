@@ -4,7 +4,7 @@ from django.utils import timezone
 
 from .models import (
     Availability, Bet, Bounty, Challenge, CoinTransaction, Match, MatchDay, MatchEvent, Player, PlayerBadge,
-    RatingSnapshot, ScheduledMatch, ScheduleRun, Season, TableCare, XPEntry,
+    RatingSnapshot, ScheduledMatch, ScheduleRun, Season, TableCare, Fixture, Tournament, TournamentTeam, XPEntry,
 )
 from .services import schedule
 from .services.progress import recompute_progress
@@ -194,3 +194,23 @@ class ScheduledMatchAdmin(admin.ModelAdmin):
 @admin.register(ScheduleRun)
 class ScheduleRunAdmin(_DerivedAdmin):
     list_display = ("date", "ran_at", "planned")
+
+
+class TournamentTeamInline(admin.TabularInline):
+    model = TournamentTeam
+    extra = 0
+    fields = ("name", "player_1", "player_2", "seed", "group")
+
+
+@admin.register(Tournament)
+class TournamentAdmin(admin.ModelAdmin):
+    list_display = ("competition", "format", "status", "winner")
+    list_filter = ("status",)
+    inlines = [TournamentTeamInline]
+
+
+@admin.register(Fixture)
+class FixtureAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "tournament", "stage", "group", "round", "slot", "winner", "match")
+    list_filter = ("tournament", "stage")
+    raw_id_fields = ("match",)
