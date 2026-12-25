@@ -7,7 +7,8 @@ they have none yet), ``request.kicker_admin`` whether they administer the organi
 With competitions (phase 3) the views run in the competition the person looks at
 (``request.kicker_competition``, chosen with the switcher of ``request.kicker_competitions``):
 only its matches, seasons, match days and participating players. ``request.kicker_participant``
-says whether the person takes part in it.
+says whether the person takes part in it, ``request.kicker_lead`` whether they lead it (or are an
+admin): they manage its seasons and its tournament.
 """
 
 from functools import wraps
@@ -21,7 +22,7 @@ from organizations.access import can_use_app
 from organizations.current import current_org
 from organizations.models import KICKER
 
-from .tenancy import competition_scope, is_kicker_admin, kicker_competitions, org_scope
+from .tenancy import competition_scope, is_kicker_admin, kicker_competitions, org_scope, organization_object
 
 LOGIN_URL = reverse_lazy("kicker:login")
 
@@ -42,6 +43,7 @@ def has_access(request):
 def _run_in_scope(request, org, view, args, kwargs):
     from organizations.access import is_participant
     from organizations.current import current_competition
+    from organizations.joining import can_lead
 
     from .models import Player
 
@@ -54,7 +56,8 @@ def _run_in_scope(request, org, view, args, kwargs):
         request.kicker_competition = competition
         request.kicker_competitions = _switchable(org, competition)
         request.kicker_participant = competition is None or is_participant(request.user, competition)
-    with competition_scope(competition) if competition else org_scope(org):
+        request.kicker_lead = request.kicker_admin or (competition is not None and can_lead(request.user, competition))
+    with competition_scope(competition) if competition else org_scope(org), organization_object(org):
         return view(request, *args, **kwargs)
 
 

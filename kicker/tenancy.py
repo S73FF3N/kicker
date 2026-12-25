@@ -30,6 +30,7 @@ DEFAULT_ORGANIZATION = "noxt"
 
 _current = contextvars.ContextVar("kicker_organization", default=None)
 _competition = contextvars.ContextVar("kicker_competition", default=None)
+_org_object = contextvars.ContextVar("kicker_organization_object", default=None)
 
 
 def current_org_id():
@@ -68,6 +69,26 @@ def competition_scope(competition):
     finally:
         _competition.reset(competition_token)
         _current.reset(token)
+
+
+@contextmanager
+def organization_object(org):
+    """Keep the organisation object at hand during a request (its branding for every avatar)."""
+    token = _org_object.set(org)
+    try:
+        yield
+    finally:
+        _org_object.reset(token)
+
+
+def brand_organization(org_id):
+    """The organisation whose colour and short name the standard shirt shows (one query at most)."""
+    org = _org_object.get()
+    if org is not None and org.pk == org_id:
+        return org
+    from organizations.models import Organization
+
+    return Organization.objects.filter(pk=org_id).only("primary_color", "short_name").first()
 
 
 def default_organization_id():
@@ -163,6 +184,13 @@ def competition_manager(path):
     """A scoped manager for a competition's objects that reach their organisation through ``path``."""
     name = "CompetitionManager_" + path.replace("__", "_")
     return type(name, (CompetitionManager,), {"org_path": path, "__module__": __name__})()
+
+
+def scoped_manager(org_path, competition_path):
+    """A scoped manager for objects reaching organisation and competition through other paths."""
+    name = "ScopedManager_" + competition_path.replace("__", "_")
+    return type(name, (OrgManager,), {"org_path": org_path, "competition_path": competition_path,
+                                      "__module__": __name__})()
 
 
 def organization_field(**kwargs):

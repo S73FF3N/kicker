@@ -14,6 +14,9 @@ def _recompute_org():
     settle(refresh_badges=False)  # a newly counted match can decide challenges, bounties and tips; before the
     # progress, because settled tips earn badges
     xp_entries, badges = recompute_progress()
+    from .tournaments import sync_all
+
+    sync_all()  # a counted (or deleted) match can decide a tournament game
     return {"ratings": ratings, "xp_entries": xp_entries, "badges": badges}
 
 

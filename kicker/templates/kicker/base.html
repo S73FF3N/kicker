@@ -13,12 +13,17 @@
 </head>
 <body class="k-body">
 <div class="kicker container">
+  {% if current_org %}<div class="k-org"{% if current_org.primary_color %} style="--org-color: {{ current_org.primary_color }};"{% endif %}>{% if current_org.logo %}<img src="{{ current_org.logo.url }}" alt="">{% endif %}<span>{{ current_org.short_name|default:current_org.name }}</span></div>{% endif %}
   <nav class="k-subnav" aria-label="Kickerliga">
     {% with name=request.resolver_match.url_name me=request.kicker_player %}
     <a href="{% url 'kicker:dashboard' %}" class="{% if name == 'dashboard' %}active{% endif %}"><i class="fa-solid fa-futbol"></i><span>Start</span></a>
     <a href="{% url 'kicker:leaderboard' %}" class="{% if name == 'leaderboard' %}active{% endif %}"><i class="fa-solid fa-ranking-star"></i><span>Rangliste</span></a>
     <a href="{% url 'kicker:matches' %}" class="{% if name == 'matches' or name == 'match' %}active{% endif %}"><i class="fa-solid fa-clock-rotate-left"></i><span>Spiele</span></a>
+    {% if request.kicker_competition.kind == "tournament" %}
+    <a href="{% url 'kicker:tournament' %}" class="{% if name == 'tournament' %}active{% endif %}"><i class="fa-solid fa-sitemap"></i><span>Turnier</span></a>
+    {% else %}
     <a href="{% url 'kicker:badges' %}" class="{% if name == 'badges' %}active{% endif %}"><i class="fa-solid fa-medal"></i><span>Badges</span></a>
+    {% endif %}
     {# "Ich" is the login when logged out, the profile set-up without a player, and the own profile otherwise. #}
     {% if not request.user.is_authenticated %}
     <a href="{% url 'kicker:login' %}" class="{% if name == 'login' %}active{% endif %}"><i class="fa-solid fa-right-to-bracket"></i><span>Anmelden</span></a>
@@ -37,6 +42,7 @@
     {% endif %}
     {% if request.kicker_competition.archived %}<span class="k-hint">„{{ request.kicker_competition.name }}“ ist archiviert: nur lesen.</span>
     {% elif not request.kicker_participant %}<span class="k-hint">Du nimmst an „{{ request.kicker_competition.name }}“ nicht teil.</span>{% endif %}
+    {% if request.kicker_lead %}<a class="k-hint" href="{% url 'organizations:lead' request.kicker_competition.pk %}">Teilnehmer verwalten</a>{% endif %}
   </div>
   {% endif %}
 

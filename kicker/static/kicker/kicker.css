@@ -800,3 +800,16 @@ form.k-card .k-team-box { padding: 0.75rem; border-radius: 10px; margin-bottom: 
 /* Competition switcher below the navigation (phase 3: competitions) */
 .k-competition { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: center; margin: .25rem 0 .75rem; }
 .k-competition .form-select { width: auto; min-width: 12rem; }
+
+/* Tournaments */
+.k-fixture { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .4rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.k-fixture:last-child { border-bottom: 0; }
+.k-fixture-team { flex: 1 1 8rem; }
+.k-fixture-team:last-of-type { text-align: right; }
+.k-fixture-team.is-winner { font-weight: 700; }
+.k-fixture-score { min-width: 3.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+.k-fixture-actions { flex-basis: 100%; display: flex; gap: .4rem; justify-content: center; }
+/* Organisation above the navigation */
+.k-org { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: .4rem 0 0; font-weight: 600;
+  font-size: .85rem; border-bottom: 2px solid var(--org-color, transparent); padding-bottom: .2rem; }
+.k-org img { height: 22px; width: auto; max-width: 70px; object-fit: contain; }
