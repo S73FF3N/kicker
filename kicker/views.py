@@ -37,6 +37,7 @@ from .services.lineup import RuleError
 from .templatetags.kicker_origin import read_token as read_origin_token
 from .services.rating import MU, SIGMA, margin_factor
 from .services.teams import win_probability
+from .services import settings as settings_service
 from .tenancy import is_kicker_admin
 
 _MATCH_RELATED = ("blue_defender", "blue_attacker", "red_defender", "red_attacker")
@@ -78,7 +79,8 @@ def dashboard(request):
             "to_confirm": to_confirm[:3],
             "to_confirm_more": len(to_confirm) - 3,
             "progress": progress,
-            "crowns": sorted(stats.crowns().values(), key=lambda c: c["name"]),
+            "crowns": (sorted(stats.crowns().values(), key=lambda c: c["name"])
+                       if settings_service.shots_shown_here() else []),
             "top": board[:5],
             "proof": matchmaker.cached_proof_suggestion(),
             "care": care_service.this_week(),
@@ -624,7 +626,7 @@ def calendar_view(request):
         weeks[-1]["days"].append(r)
     return render(request, "kicker/calendar.html", {
         "me": me, "weeks": weeks, "today": today, "run_hour": schedule.RUN_HOUR,
-        "games_per_day": schedule.GAMES_PER_DAY, "horizon": schedule.HORIZON,
+        "games_per_day": settings_service.games_per_day(), "horizon": schedule.HORIZON,
         "next_run": schedule.next_run_at(),
     })
 
@@ -1136,3 +1138,27 @@ def tournament(request):
                    for g in groups],
         "rounds": svc.bracket(t),
     })
+
+
+# ------------------------------------------------------------------------------------ settings
+@kicker_required
+def competition_settings(request):
+    """Settings of the competition looked at: games per match day, shot types (leads and admins)."""
+    from .forms import CompetitionSettingsForm
+    from .models import CompetitionSettings
+
+    competition = request.kicker_competition
+    if competition is None or not request.kicker_lead:
+        raise Http404
+    current, _ = CompetitionSettings.objects.get_or_create(competition=competition)
+    before = (current.games_per_day, current.track_shots)
+    form = CompetitionSettingsForm(request.POST or None, instance=current)
+    if request.method == "POST" and form.is_valid():
+        saved = form.save()
+        if (saved.games_per_day, saved.track_shots) != before:
+            _log(request, "settings.changed",
+                 f"hat die Einstellungen geändert: {saved.games_per_day} Spiele pro Spieltag, "
+                 f"Schussarten {'an' if saved.track_shots else 'aus'}")
+        messages.success(request, "Einstellungen gespeichert.")
+        return redirect("kicker:competition_settings")
+    return render(request, "kicker/competition_settings.html", {"form": form, "competition": competition})

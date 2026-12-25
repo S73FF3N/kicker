@@ -1,0 +1,21 @@
+{% extends "kicker/base.html" %}
+{% block kicker_title %}Einstellungen{% endblock %}
+{% block kicker_content %}
+<h1 class="k-title">Einstellungen</h1>
+<form method="post" class="k-card k-form">
+  {% csrf_token %}
+  <p class="k-muted">Gilt für den Wettbewerb „{{ competition.name }}“. Den Wettbewerb wechselst du oben.</p>
+  <div class="mb-3">
+    <label class="form-label" for="{{ form.games_per_day.id_for_label }}">{{ form.games_per_day.label }}</label>
+    {{ form.games_per_day }}
+    <div class="form-text">{{ form.games_per_day.help_text }}</div>
+    {{ form.games_per_day.errors }}
+  </div>
+  <div class="form-check mb-3">
+    {{ form.track_shots }}
+    <label class="form-check-label" for="{{ form.track_shots.id_for_label }}">{{ form.track_shots.label }}</label>
+    <div class="form-text">{{ form.track_shots.help_text }} Badges und Skills aus anderen Wettbewerben der Organisation bleiben sichtbar, solange dort noch Schussarten erfasst werden.</div>
+  </div>
+  <button class="k-btn-big w-100">Speichern</button>
+</form>
+{% endblock %}

@@ -3,7 +3,8 @@
 * Monday to Friday are match days, Saturday and Sunday are not. Staff can switch
   single days (:class:`MatchDay` stores only the deviations).
 * Players say on which match days they are ready to play (:class:`Availability`).
-* Every day at 10 o'clock :func:`run` plans ``GAMES_PER_DAY`` matches for each of
+* Every day at 10 o'clock :func:`run` plans the competition's "games per match day" (default
+  ``GAMES_PER_DAY``) matches for each of
   the next ``HORIZON`` match days, only with the players who are ready on that
   day. Provisional matches computed earlier are overwritten. Today's matches
   are only planned if today has none yet, so confirmations are never lost.
@@ -36,6 +37,7 @@ from .matchmaker import Lineup, _proof_value, _start_positions, load_context, sp
 from .rating import MU, SIGMA
 from .teams import REPEAT_PENALTY, win_probability
 from ..tenancy import is_kicker_admin, per_competition, sum_results
+from . import settings
 
 GAMES_PER_DAY = 2
 HORIZON = 5  # match days planned ahead (after today)
@@ -406,7 +408,8 @@ def _plan_and_store(today):
 
     # Matches that stay (today's, individual ones) count as planned load.
     kept = {day: [sm.lineup for sm in sms if sm.status != sm.DECLINED] for day, sms in existing.items()}
-    need = {day: max(0, GAMES_PER_DAY - len(kept.get(day, ()))) for day in todo}
+    per_day = settings.games_per_day()  # of the competition in scope
+    need = {day: max(0, per_day - len(kept.get(day, ()))) for day in todo}
     if not any(need[d] and len(available[d]) >= 4 for d in todo):
         return 0
 

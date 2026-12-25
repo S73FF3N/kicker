@@ -305,11 +305,14 @@ def visible_badges(player, viewer):
     from ..gamification import BADGES_BY_KEY
     from ..models import PlayerBadge
 
+    from .settings import shots_shown
+
     own = viewer is not None and viewer.pk == player.pk
+    hidden = set() if shots_shown(player.organization_id) else {"shots"}
     out = []
     for pb in PlayerBadge.objects.filter(player=player).order_by("-unlocked_at"):
         badge = BADGES_BY_KEY.get(pb.key)
-        if badge and (own or not badge.private):
+        if badge and badge.category not in hidden and (own or not badge.private):
             out.append({"badge": badge, "unlocked_at": pb.unlocked_at, "match_id": pb.match_id, "count": pb.count})
     return out
 
@@ -418,6 +421,9 @@ def badge_progress(player):
 
 def player_gamification(player, viewer):
     from ..gamification import ROD_KEYS, SKILL_KEYS, level_info, rod_skill_info, skill_info
+    from .settings import shots_shown
+
+    shots = shots_shown(player.organization_id)  # off: no running competition records shot types
 
     xp = player_xp([player.pk]).get(player.pk, 0)
     counts = shot_counts([player.pk]).get(player.pk, {})
@@ -430,14 +436,15 @@ def player_gamification(player, viewer):
     held = [c for c in crowns().values() if c["player"].pk == player.pk]
     return {
         "level": level_info(xp),
-        "skills": skills,
-        "skills_any": any(s["count"] for s in skills),
+        "skills": skills if shots else [],
+        "skills_any": shots and any(s["count"] for s in skills),
         "radar": {"labels": [s["label"] for s in skills], "values": [s["radar"] for s in skills]},
         "rod_skills": rod_skills,
         "rods_any": rod_total > 0,
         "favourite_rod": max(rod_skills, key=lambda r: r["count"]) if rod_total else None,
         "badges": visible_badges(player, viewer),
-        "crowns": held,
+        "crowns": held if shots else [],
+        "shots_shown": shots,
         "attributes": player_attributes(player),
     }
 
@@ -495,7 +502,12 @@ def badge_gallery(viewer):
         return {"names": sorted(names[pid] for pid, c in counts.items() if c == best), "count": best}
 
     categories = []
+    from .settings import shots_shown
+
+    hidden = set() if shots_shown() else {"shots"}  # no competition records shot types any more
     for cat, label in CATEGORIES:
+        if cat in hidden:
+            continue
         items = []
         for badge in BADGES:
             if badge.category != cat:

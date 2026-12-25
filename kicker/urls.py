@@ -61,6 +61,7 @@ urlpatterns = [
     path("saisons/", views.seasons, name="seasons"),
     path("saisons/verwalten/", views.season_admin, name="season_admin"),
     path("turnier/", views.tournament, name="tournament"),
+    path("einstellungen/", views.competition_settings, name="competition_settings"),
     path("saisons/verwalten/neu/", views.season_edit, name="season_new"),
     path("saisons/verwalten/<int:pk>/", views.season_edit, name="season_edit"),
     path("export/", views.export_page, name="export"),

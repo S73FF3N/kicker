@@ -56,6 +56,7 @@
     <p class="k-hint mb-0 mt-2">Das Rating ist bewusst vorsichtig: Es zieht von der geschätzten Stärke einen Abschlag für die Unsicherheit ab. Neue Spieler starten mit 1000 Punkten Abschlag. Mit jedem Spiel wird er kleiner – das Rating steigt dadurch auch ohne Sieg ein wenig. Ganz verschwindet er nie, weil sich die Spielstärke mit der Zeit ändern kann.</p>
   </section>
 
+  {% if shots_shown %}{# off when no competition of the organisation records shot types #}
   <section class="k-card">
     <header class="k-card-head"><h2>Skills</h2></header>
     {% if skills_any %}
@@ -75,6 +76,7 @@
     {% if own_goals %}<p class="k-hint mb-0">Eigentore: {{ own_goals }}</p>{% endif %}
     {% if not skills_any %}<p class="k-hint mb-0">Skills wachsen mit live erfassten Toren.</p>{% endif %}
   </section>
+  {% endif %}
 
   <section class="k-card">
     <header class="k-card-head"><h2>Stangen</h2>{% if favourite_rod %}<span class="k-muted small">Lieblingsstange: {{ favourite_rod.label }}</span>{% endif %}</header>
