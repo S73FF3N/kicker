@@ -805,7 +805,7 @@ form.k-card .k-team-box { padding: 0.75rem; border-radius: 10px; margin-bottom: 
 .k-fixture { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .4rem 0; border-bottom: 1px solid rgba(255,255,255,.06); }
 .k-fixture:last-child { border-bottom: 0; }
 .k-fixture-team { flex: 1 1 8rem; }
-.k-fixture-team:last-of-type { text-align: right; }
+.k-fixture-team-b { text-align: right; }
 .k-fixture-team.is-winner { font-weight: 700; }
 .k-fixture-score { min-width: 3.5rem; text-align: center; font-variant-numeric: tabular-nums; }
 .k-fixture-actions { flex-basis: 100%; display: flex; gap: .4rem; justify-content: center; }
