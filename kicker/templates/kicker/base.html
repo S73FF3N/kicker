@@ -42,7 +42,8 @@
     {% endif %}
     {% if request.kicker_competition.archived %}<span class="k-hint">„{{ request.kicker_competition.name }}“ ist archiviert: nur lesen.</span>
     {% elif not request.kicker_participant %}<span class="k-hint">Du nimmst an „{{ request.kicker_competition.name }}“ nicht teil.</span>{% endif %}
-    {% if request.kicker_lead %}<a class="k-hint" href="{% url 'organizations:lead' request.kicker_competition.pk %}">Teilnehmer verwalten</a>{% endif %}
+    {% if request.kicker_lead %}<a class="k-hint" href="{% url 'organizations:lead' request.kicker_competition.pk %}">Teilnehmer verwalten</a>
+    <a class="k-hint" href="{% url 'kicker:competition_settings' %}">Einstellungen</a>{% endif %}
   </div>
   {% endif %}
 

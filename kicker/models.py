@@ -1036,3 +1036,25 @@ class Fixture(models.Model):
     @property
     def is_bye(self):
         return self.stage == self.KO and (self.team_a_id is None) != (self.team_b_id is None) and self.winner_id
+
+
+class CompetitionSettings(models.Model):
+    """Kickerliga settings of one competition (leads and organisation admins, ``/kicker/einstellungen/``)."""
+
+    competition = models.OneToOneField("organizations.Competition", on_delete=models.CASCADE,
+                                       related_name="kicker_settings", verbose_name="Wettbewerb")
+    games_per_day = models.PositiveSmallIntegerField(
+        "Spiele pro Spieltag", default=2,
+        help_text="So viele Spiele berechnet der automatische Spielplan höchstens pro Spieltag (0: keine). "
+                  "Individuell angesetzte Spiele zählen mit.")
+    track_shots = models.BooleanField(
+        "Schussarten erfassen", default=True,
+        help_text="Aus: Beim Tor wird nur „Tor“ oder „Eigentor“ erfasst; Schuss-Skills, Skill-Kronen und "
+                  "Schuss-Badges entfallen.")
+
+    class Meta:
+        verbose_name = "Einstellungen eines Wettbewerbs"
+        verbose_name_plural = "Einstellungen der Wettbewerbe"
+
+    def __str__(self):
+        return f"Einstellungen {self.competition}"

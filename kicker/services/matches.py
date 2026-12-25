@@ -20,6 +20,7 @@ from ..models import Match, MatchEvent, Player
 from . import lineup
 from .recompute import recompute_all
 from ..tenancy import is_kicker_admin
+from .settings import tracks_shots
 
 
 class StaleState(Exception):
@@ -233,6 +234,8 @@ def add_goal(match_id, *, scorer_id, shot_type, user, rod=None, expected_seq=Non
     scorer_team = state.team_of(scorer_id)
     if scorer_team is None:
         raise lineup.RuleError("Der Schütze spielt nicht in diesem Spiel.")
+    if shot_type not in UNTRACKED_KINDS and not tracks_shots(match.competition_id):
+        raise lineup.RuleError("In diesem Wettbewerb werden keine Schussarten erfasst.")
     if rod in ("", None):
         rod = infer_rod(shot_type, state.teams[scorer_team].position_of(scorer_id))
     team = lineup.other_team(scorer_team) if shot_type == "own" else scorer_team
@@ -317,6 +320,18 @@ def _player(players, pid):
     return {"id": p.pk, "name": p.display_name, "real_name": p.real_name, "initials": p.initials, "avatar": str(p.avatar_svg)}
 
 
+def shot_types_for(match):
+    """The goal kinds the live screen offers: every shot type, or only "Tor" and "Eigentor" in a
+    competition that does not record shot types."""
+    tracked = tracks_shots(match.competition_id)
+    labels = {} if tracked else {"other": "Tor"}
+    return [{"key": key, "label": labels.get(key, label), "positions": list(SHOT_TYPES[key][1]), "rods": list(rods)}
+            for key, (label, rods) in SHOT_RODS.items() if tracked or key in UNTRACKED_KINDS]
+
+
+UNTRACKED_KINDS = ("other", "own")
+
+
 def state_to_dict(match, state=None):
     state = state or build_state(match)
     players = {p.pk: p for p in Player.objects.filter(pk__in=match.lineup)}
@@ -369,10 +384,7 @@ def state_to_dict(match, state=None):
         "winner": state.winner,
         "teams": teams,
         "events": events,
-        "shot_types": [
-            {"key": key, "label": label, "positions": list(SHOT_TYPES[key][1]), "rods": list(rods)}
-            for key, (label, rods) in SHOT_RODS.items()
-        ],
+        "shot_types": shot_types_for(match),
         "rods": [
             {"key": key, "label": label, "position": position, "default": DEFAULT_ROD[position] == key}
             for key, (label, position) in RODS.items()

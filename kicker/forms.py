@@ -3,7 +3,7 @@ from django.utils import timezone
 
 from . import avatar
 from .constants import DEFAULT_TARGET_SCORE
-from .models import Player, Season, Tournament
+from .models import CompetitionSettings, Player, Season, Tournament
 
 
 class PlayerChoiceField(forms.ModelChoiceField):
@@ -411,3 +411,22 @@ class TournamentSettingsForm(_StyledMixin, forms.ModelForm):
         if cleaned.get("format") == Tournament.GROUPS and (cleaned.get("groups") or 0) < 1:
             self.add_error("groups", "Mindestens eine Gruppe.")
         return cleaned
+
+
+class CompetitionSettingsForm(_StyledMixin, forms.ModelForm):
+    class Meta:
+        model = CompetitionSettings
+        fields = ["games_per_day", "track_shots"]
+        widgets = {"games_per_day": forms.NumberInput(attrs={"min": 0, "max": 8})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["track_shots"].widget.attrs["class"] = "form-check-input"
+
+    def clean_games_per_day(self):
+        from .services.settings import MAX_GAMES_PER_DAY
+
+        value = self.cleaned_data["games_per_day"]
+        if value > MAX_GAMES_PER_DAY:
+            raise forms.ValidationError(f"Höchstens {MAX_GAMES_PER_DAY} Spiele pro Spieltag.")
+        return value
