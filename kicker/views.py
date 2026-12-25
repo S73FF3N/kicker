@@ -903,6 +903,7 @@ def badges(request):
 
 
 @kicker_required
+@org_wide  # guest players (no account) take part in no competition but can be claimed
 def claim_player(request):
     me = current_player(request)
     if me:
@@ -925,6 +926,7 @@ def claim_player(request):
 
 
 @kicker_required
+@org_wide  # guest players (no account) take part in no competition but can be claimed
 def edit_profile(request):
     me = current_player(request)
     if not me:

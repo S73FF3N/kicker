@@ -186,3 +186,24 @@ class MigrationTests(TransactionTestCase):
         self.assertEqual(list(apps.get_model("organizations", "CompetitionMember").objects
                               .values_list("user__username", flat=True)), ["anna"])
         self.assertEqual(apps.get_model("kicker", "Match").objects.get().competition_id, competition.pk)
+
+
+class ClaimTests(Fixtures, TestCase):
+    def test_new_member_claims_a_guest_player(self):
+        newbie = make_member("neu")
+        set_participants(self.cup, [self.users[n] for n in ("anna", "ben", "cem", "emil")] + [newbie])
+        self.look_at(newbie, self.cup)
+        form = self.client.get(reverse("kicker:claim")).context["form"]
+        self.assertEqual([p.name for p in form.fields["existing"].queryset], ["Gast"])
+        self.client.post(reverse("kicker:claim"), {"existing": self.guest.pk, "name": "", "nickname": ""})
+        self.guest.refresh_from_db()
+        self.assertEqual(self.guest.user, newbie)
+        with competition_scope(self.cup):
+            self.assertIn(self.guest, Player.objects.all())  # takes part now, through the account
+
+    def test_name_clash_across_competitions(self):
+        newbie = make_member("neu")
+        self.look_at(newbie, self.cup)
+        response = self.client.post(reverse("kicker:claim"), {"existing": "", "name": "Dana", "nickname": ""})
+        self.assertEqual(response.status_code, 200)  # Dana plays in the league only, the name is still taken
+        self.assertFalse(Player.objects.filter(user=newbie).exists())
