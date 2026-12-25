@@ -30,6 +30,8 @@
 .kicker h2 { font-size: 1rem; letter-spacing: 0.04em; margin: 0; }
 .k-muted { color: var(--k-muted); }
 .k-hint { color: var(--k-muted); font-size: 0.875rem; }
+/* Help texts under form fields (Bootstrap's grey is too dark on the dark background) */
+.kicker .form-text { color: var(--k-muted); }
 .k-empty { color: var(--k-muted); margin: 0.5rem 0; }
 .k-up { color: var(--k-up); }
 .k-down { color: var(--k-down); }
