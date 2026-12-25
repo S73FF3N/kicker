@@ -30,6 +30,16 @@
     {% endwith %}
   </nav>
 
+  {% if request.kicker_competition %}
+  <div class="k-competition">
+    {% if request.kicker_competitions|length > 1 %}
+      {% include "organizations/_competition_switcher.html" with competitions=request.kicker_competitions competition=request.kicker_competition %}
+    {% endif %}
+    {% if request.kicker_competition.archived %}<span class="k-hint">„{{ request.kicker_competition.name }}“ ist archiviert: nur lesen.</span>
+    {% elif not request.kicker_participant %}<span class="k-hint">Du nimmst an „{{ request.kicker_competition.name }}“ nicht teil.</span>{% endif %}
+  </div>
+  {% endif %}
+
   {% if messages %}
   <div class="k-messages">
     {% for message in messages %}

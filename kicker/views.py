@@ -1,13 +1,13 @@
 from django.contrib import messages
 from django.contrib.auth import views as auth_views
 from django.core.paginator import Paginator
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .access import current_player, kicker_required
+from .access import current_player, kicker_required, org_wide
 from .constants import PROVISIONAL_MATCHES, TEAM_LABELS
 from .forms import (
     ClaimPlayerForm,
@@ -535,6 +535,7 @@ def export_file(request, kind):
 
 
 @kicker_required
+@org_wide
 def player_detail(request, pk):
     player = get_object_or_404(Player, pk=pk)
     profile = stats.player_profile(player)
@@ -1028,3 +1029,32 @@ def google_login_url(request, next_url):
 
 class KickerLogoutView(auth_views.LogoutView):
     next_page = reverse_lazy("kicker:login")
+
+
+def _admin_only(request):
+    if not request.kicker_admin:
+        raise Http404
+
+
+@kicker_required
+def season_admin(request):
+    _admin_only(request)
+    return render(request, "kicker/season_admin.html", {"seasons": Season.objects.all()})
+
+
+@kicker_required
+def season_edit(request, pk=None):
+    from .forms import SeasonForm
+
+    _admin_only(request)
+    season = get_object_or_404(Season, pk=pk) if pk else None
+    if request.method == "POST" and request.POST.get("delete") and season is not None:
+        season.delete()
+        messages.success(request, f"Saison „{season.name}“ gelöscht.")
+        return redirect("kicker:season_admin")
+    form = SeasonForm(request.POST or None, instance=season)
+    if request.method == "POST" and form.is_valid():
+        season = form.save()
+        messages.success(request, f"Saison „{season.name}“ gespeichert.")
+        return redirect("kicker:season_admin")
+    return render(request, "kicker/season_form.html", {"form": form, "season": season})

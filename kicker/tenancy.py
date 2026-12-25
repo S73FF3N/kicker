@@ -1,19 +1,27 @@
-"""The organisation the Kickerliga is working in (docs/ORGANISATIONEN_PLAN.md in buzzinga-website).
+"""The organisation and the competition the Kickerliga is working in (docs/ORGANISATIONEN_PLAN.md in
+buzzinga-website).
 
-Every Kickerliga object belongs to one organisation: players, matches, seasons, match days and the
+Organisation: every Kickerliga object belongs to one; players, matches, seasons, match days and the
 schedule directly, everything else through its player or match. Each person has one player per
 organisation, so ratings, XP, badges and Kickcoins are separate per organisation by themselves.
 
-While a scope is set (:func:`org_scope`), the default managers only return objects of that
-organisation, and new objects without an organisation get it. The access decorators in
-``kicker.access`` set the scope for the whole request (rendering included), the recompute and the
-daily schedule run once per organisation. Without a scope (Django admin, migrations, shell)
-everything is visible; new objects then go to :data:`DEFAULT_ORGANIZATION` (setting
-``KICKER_DEFAULT_ORGANIZATION``).
+Competition (phase 3): matches, seasons, match days, availabilities, scheduled matches and schedule
+runs belong to a competition of the organisation. Its participants are user accounts; a player
+takes part if their account does. An organisation without competitions uses the Kickerliga as a
+whole (fresh installations, tests): its objects have no competition.
+
+While a scope is set (:func:`org_scope`, :func:`competition_scope`), the default managers only
+return objects of that organisation and competition (players: only those taking part), and new
+objects get them. The access decorators in ``kicker.access`` set the scope for the whole request
+(rendering included). Work for the whole organisation (recompute, settling stakes) always runs
+without a competition (:func:`per_org`), the daily schedule once per competition
+(:func:`per_competition`). Without a scope (Django admin, migrations, shell) everything is visible;
+new objects then go to :data:`DEFAULT_ORGANIZATION` (setting ``KICKER_DEFAULT_ORGANIZATION``).
 """
 
 import contextvars
 from contextlib import contextmanager
+from functools import wraps
 
 from django.conf import settings
 from django.db import models
@@ -21,6 +29,7 @@ from django.db import models
 DEFAULT_ORGANIZATION = "noxt"
 
 _current = contextvars.ContextVar("kicker_organization", default=None)
+_competition = contextvars.ContextVar("kicker_competition", default=None)
 
 
 def current_org_id():
@@ -28,13 +37,36 @@ def current_org_id():
     return _current.get()
 
 
+def current_competition_id():
+    """Id of the competition in scope, or ``None`` (no scope, or the whole organisation)."""
+    return _competition.get()
+
+
 @contextmanager
 def org_scope(org):
-    """Work in ``org`` (an organisation or its id) inside the ``with`` block."""
+    """Work in ``org`` (an organisation or its id), across all its competitions."""
     token = _current.set(getattr(org, "pk", org))
+    competition_token = _competition.set(None)
     try:
         yield
     finally:
+        _competition.reset(competition_token)
+        _current.reset(token)
+
+
+@contextmanager
+def competition_scope(competition):
+    """Work in ``competition`` (and its organisation); ``None``: the whole organisation in scope."""
+    if competition is None:
+        with org_scope(current_org_id()):
+            yield
+        return
+    token = _current.set(competition.organization_id)
+    competition_token = _competition.set(competition.pk)
+    try:
+        yield
+    finally:
+        _competition.reset(competition_token)
         _current.reset(token)
 
 
@@ -60,6 +92,14 @@ def kicker_organizations():
     return list(Organization.objects.filter(pk__in=ids).order_by("pk"))
 
 
+def kicker_competitions(org, include_archived=False):
+    """The organisation's Kickerliga competitions."""
+    from organizations.access import competitions
+    from organizations.models import KICKER
+
+    return competitions(org, KICKER, include_archived).order_by("name")
+
+
 def for_each_org(func, *args, **kwargs):
     """Call ``func`` once per organisation with Kickerliga data, in its scope. Returns the results."""
     results = []
@@ -70,18 +110,47 @@ def for_each_org(func, *args, **kwargs):
 
 
 class OrgManager(models.Manager):
-    """Default manager: only the scope's organisation. ``org_path`` leads from the model to it.
+    """Default manager: only the scope's organisation and competition.
 
-    The path is a class attribute (see :func:`org_manager`): Django builds the managers of reverse
-    relations (``match.ratings``) from this class without calling ``__init__`` with arguments.
+    ``org_path`` leads from the model to its organisation, ``competition_path`` to its competition
+    (``None``: the model does not belong to a competition). Both are class attributes (see
+    :func:`org_manager`): Django builds the managers of reverse relations (``match.ratings``) from
+    this class without calling ``__init__`` with arguments.
     """
 
     org_path = "organization"
+    competition_path = None
 
     def get_queryset(self):
         qs = super().get_queryset()
         org_id = current_org_id()
-        return qs if org_id is None else qs.filter(**{self.org_path: org_id})
+        if org_id is None:
+            return qs
+        qs = qs.filter(**{self.org_path: org_id})
+        competition_id = current_competition_id()
+        if competition_id is not None and self.competition_path:
+            qs = qs.filter(**{self.competition_path: competition_id})
+        return qs
+
+
+class CompetitionManager(OrgManager):
+    """For objects of a competition (matches, seasons, match days …)."""
+
+    competition_path = "competition"
+
+
+class PlayerManager(OrgManager):
+    """Players; in a competition only those whose account takes part in it."""
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        competition_id = current_competition_id()
+        if competition_id is None:
+            return qs
+        from organizations.models import CompetitionMember
+
+        entries = CompetitionMember.objects.current().filter(competition=competition_id).values("user")
+        return qs.filter(user__in=entries)
 
 
 def org_manager(path):
@@ -90,11 +159,25 @@ def org_manager(path):
     return type(name, (OrgManager,), {"org_path": path, "__module__": __name__})()
 
 
+def competition_manager(path):
+    """A scoped manager for a competition's objects that reach their organisation through ``path``."""
+    name = "CompetitionManager_" + path.replace("__", "_")
+    return type(name, (CompetitionManager,), {"org_path": path, "__module__": __name__})()
+
+
 def organization_field(**kwargs):
     """``organization`` of a model that belongs to an organisation directly; new objects get the
     scope's organisation (see :func:`default_organization_id`)."""
     return models.ForeignKey("organizations.Organization", on_delete=models.CASCADE, related_name="+",
                              default=default_organization_id, verbose_name="Organisation", **kwargs)
+
+
+def competition_field(**kwargs):
+    """``competition`` of a model that belongs to a competition; new objects get the scope's one
+    (none in an organisation without competitions)."""
+    return models.ForeignKey("organizations.Competition", on_delete=models.PROTECT, related_name="+",
+                             null=True, blank=True, default=current_competition_id, verbose_name="Wettbewerb",
+                             **kwargs)
 
 
 def is_kicker_admin(user, org=None):
@@ -111,19 +194,49 @@ def is_kicker_admin(user, org=None):
 
 
 def per_org(combine):
-    """Decorator for work that must only see one organisation (recompute, settling, schedule).
+    """Decorator for work on a whole organisation (recompute, settling stakes).
 
-    In a scope the function runs as is; without one (Django admin, management commands) it runs
-    once per organisation and ``combine`` merges the results.
+    In a scope the function runs for its organisation, across all competitions; without one
+    (Django admin, management commands) once per organisation, and ``combine`` merges the results.
     """
-    from functools import wraps
 
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
-            if current_org_id() is not None:
-                return func(*args, **kwargs)
+            org_id = current_org_id()
+            if org_id is not None:
+                with org_scope(org_id):
+                    return func(*args, **kwargs)
             return combine(for_each_org(func, *args, **kwargs))
+
+        return wrapper
+
+    return decorator
+
+
+def per_competition(combine):
+    """Decorator for work on one competition (the daily schedule).
+
+    In a competition scope it runs for it; otherwise once per running competition of the
+    organisation in scope (or of every organisation), or once for an organisation without any.
+    """
+
+    def decorator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            if current_competition_id() is not None:
+                return func(*args, **kwargs)
+            org_ids = [current_org_id()] if current_org_id() is not None else [o.pk for o in kicker_organizations()]
+            results = []
+            for org_id in org_ids:
+                with org_scope(org_id):
+                    competitions = list(kicker_competitions(org_id))
+                    if not competitions:
+                        results.append(func(*args, **kwargs))
+                    for competition in competitions:
+                        with competition_scope(competition):
+                            results.append(func(*args, **kwargs))
+            return combine(results)
 
         return wrapper
 
